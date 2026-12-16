@@ -9,6 +9,8 @@ Read the coding section of docs/WORKFLOWS.ko.md. Default to Ponytail full and li
 
 ## Start here
 
+기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.
 3. Read the original skill from its linked path. Resolve its scripts and references relative to that original file, not this routing skill or the project directory.

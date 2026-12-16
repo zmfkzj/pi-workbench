@@ -32,6 +32,9 @@ def main():
             "---", "", f"# {profile['title']}", "",
             profile["guidance"], "",
             "## Start here", "",
+            *([] if profile["id"] == "requirements" else [
+                catalog["requirementsCheck"] + " [wb-requirements](../wb-requirements/SKILL.md)", "",
+            ]),
             "1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).",
             "2. Choose only the skills needed for this request from the table below; do not read every skill.",
             "3. Read the original skill from its linked path. Resolve its scripts and references relative to that original file, not this routing skill or the project directory.",

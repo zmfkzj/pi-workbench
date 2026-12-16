@@ -42,6 +42,21 @@ test("routing descriptions are generated from the catalog, name requests and sta
   assert(total < 3_000, `routing descriptions total ${total} characters`);
 });
 
+test("native and pinned profiles share the conditional requirements check without self-reference", async () => {
+  const catalog = await readCatalog(root);
+  const { description } = frontmatter(await route("requirements"));
+  for (const phrase of ["기능 기획", "개선안 구체화", "출시까지 해야 할 일"]) assert(description.includes(phrase));
+  assert.match(catalog.requirementsCheck, /완료 조건.*우선순위.*명확한 버그 수정·단순 변경·사실 조회는 건너뛴다/);
+  for (const { id } of catalog.profiles) {
+    const native = await route(id);
+    const pinned = await profileGuidance(root, catalog, id);
+    const expected = id !== "requirements";
+    for (const text of [native, pinned]) assert.equal(text.includes(catalog.requirementsCheck), expected, id);
+    assert.equal(native.includes("(../wb-requirements/SKILL.md)"), expected, id);
+    assert.equal(pinned.includes(JSON.stringify(join(root, "skills/wb-requirements/SKILL.md"))), expected, id);
+  }
+});
+
 test("the native skill surface stays the eight routing skills", async () => {
   const manifest = await json("package.json");
   assert.deepEqual(manifest.pi.skills, ["./skills"]);
