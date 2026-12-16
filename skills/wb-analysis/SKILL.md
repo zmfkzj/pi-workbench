@@ -1,6 +1,6 @@
 ---
 name: wb-analysis
-description: "원인·솔루션·대안 비교. 경쟁 가설·판별 검증·해결책·추천이 바뀌는 조건. 버그·장애·성능 저하·간헐 오류의 근본 원인 분석, 재발 방지, 가설 판별과 검증 설계, 해결책·대안·기술 선택 비교와 추천, 5-Why·Is/Is-Not·Fishbone 원인 정리, 아키텍처·흐름 다이어그램이 필요할 때 (root cause, recurring or intermittent failures, comparing options, 5 Whys, fishbone, diagrams). Use for the analysis workflow; select only relevant bundled skills and their references."
+description: "원인·솔루션·대안 비교. 경쟁 가설·판별 검증·해결책·추천이 바뀌는 조건. 버그·장애·성능 저하·간헐 오류의 근본 원인, 재발 방지, 가설 판별, 해결책·기술 선택의 비용·위험 비교와 추천, 5-Why·Is/Is-Not·Fishbone, 아키텍처·흐름 다이어그램 (root cause, intermittent failures, comparing options, 5 Whys, fishbone, diagrams). Use for the analysis workflow; select only relevant bundled skills and their references."
 ---
 
 # 원인·솔루션·대안 비교
@@ -9,7 +9,16 @@ Read the analysis and comparison sections of docs/WORKFLOWS.ko.md. Separate fact
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+재발·간헐 장애→`structured-root-cause-research`, 대안·비용·가역성 비교→`problem-solving`, 원인 사슬→`5why-root-cause`, 원인 분류→`fishbone-analysis`, 발생 범위→`is-is-not-scoping`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 공정 발생·검출 실패, 측정계 또는 고객 보고 → [wb-manufacturing](../wb-manufacturing/SKILL.md)
+- 라벨·모델 오검출·배포 성능 평가 → [wb-vision](../wb-vision/SKILL.md)
+- 플레이 루프·밸런스 설계 → [wb-game](../wb-game/SKILL.md)
+- 원인 분석을 넘어 실제 코드 수정까지 요청한 경우 → [wb-coding](../wb-coding/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

@@ -68,7 +68,7 @@ export function grepReturnedIndex(searchPath, text, pkgDir) {
  * @param {{ pkg: { dir: string, catalog: any }, cwd: string, home: string, mask?: (text: string) => string }} options
  */
 export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
-  /** @type {Map<string, { toolName: string, args: any }>} */
+  /** @type {Map<string, { toolName: string, args: any, priorReads: number }>} */
   const pending = new Map();
   const opened = [];
   const calls = [];
@@ -83,7 +83,8 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
   function handle(event) {
     if (event?.type === "tool_execution_start") {
       toolStarts++;
-      pending.set(event.toolCallId, { toolName: event.toolName, args: event.args ?? {} });
+      // A parallel read cannot have used a router whose result had not arrived when it started.
+      pending.set(event.toolCallId, { toolName: event.toolName, args: event.args ?? {}, priorReads: opened.length });
       const shown = event.toolName === "bash" ? event.args?.command : (event.args?.path ?? event.args?.file_path ?? event.args?.pattern);
       calls.push(`${event.toolName} ${mask(String(shown ?? "")).replace(/\s+/g, " ").slice(0, 200)}`);
       return;
@@ -102,9 +103,9 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
         if (toolName === "bash" && /archify\.mjs/.test(args.command ?? "")) noteArchify(args.command, text);
         return;
       }
-      if (toolName === "read" && path) {
+      if (toolName === "read" && start && path) {
         const c = classify(path, pkg);
-        if (c) opened.push(c);
+        if (c) opened.push({ ...c, priorReads: start.priorReads });
       }
       if (toolName === "grep" && path) {
         const rel = relative(pkg.dir, path);
@@ -143,7 +144,7 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
     }
   }
 
-  /** @param {{ profiles: string[], skills: string[], specialist?: string, avoidSkills?: string[] }} request */
+  /** @param {{ profiles: string[], skills: string[], specialist?: string, avoidSkills?: string[], avoidProfiles?: string[] }} request */
   function summary(request) {
     const routers = opened.filter((o) => o.router).map((o) => o.router);
     const skills = opened.filter((o) => o.skill).map((o) => o.skill);
@@ -160,6 +161,10 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
       routerHit: routers.some((p) => request.profiles.includes(p)),
       primaryRouterHit: request.profiles.length ? routers.includes(request.profiles[0]) : false,
       skillHit: request.skills.length ? request.skills.some((s) => reached.has(s)) : null,
+      routedSkillHit: request.skills.length ? opened.some(({ skill, priorReads }) =>
+        request.skills.includes(skill) && opened.slice(0, priorReads).some(({ router }) =>
+          request.profiles.includes(router) && pkg.catalog.profiles.some((p) => p.id === router && p.skills.includes(skill)))) : null,
+      avoidedProfileOpened: request.avoidProfiles?.filter((id) => routers.includes(id)) ?? null,
       specialistHit: request.specialist ? specialists.includes(request.specialist) : null,
       avoidedSkillOpened: (request.avoidSkills ?? []).filter((s) => reached.has(s)),
       invalidPaths, failedCalls, written,

@@ -11,7 +11,7 @@ const cwd = "/scratch/runs/r1/work";
 const home = "/scratch/runs/r1/home";
 const pkg = {
   dir: pkgDir,
-  catalog: { skills: [
+  catalog: { profiles: [{ id: "research", skills: ["research-agent-skills", "statistical-power"] }], skills: [
     { id: "research-agent-skills", path: "vendor/research-agent-skills/skills/research-agent-skills/SKILL.md" },
     { id: "statistical-power", path: "vendor/research-agent-skills/skills/statistical-power/SKILL.md" },
     { id: "archify", path: "vendor/archify/archify/SKILL.md" },
@@ -64,6 +64,34 @@ test("only successful reads count; failed reads of wrong paths are invalid-path 
   assert.equal(summary.invalidPaths.length, 3);
   assert(summary.invalidPaths.includes(join(cwd, "missing-dir")), "relative paths resolve against the working directory");
   assert.equal(summary.toolCalls, 5);
+});
+
+test("ordered routing requires a completed linked router before the target read and tracks excess profiles separately", () => {
+  const observer = createObserver({ pkg, cwd, home });
+  const start = (id, path) => observer.handle({ type: "tool_execution_start", toolCallId: id, toolName: "read", args: { path: join(pkgDir, path) } });
+  const end = (id, isError = false) => observer.handle({ type: "tool_execution_end", toolCallId: id, isError });
+  const target = pkg.catalog.skills[0].path;
+  const check = () => observer.summary({ ...request, avoidProfiles: ["requirements"] });
+  start("router", "skills/wb-research/SKILL.md");
+  start("parallel", target);
+  end("router");
+  end("parallel");
+  assert(check().routerHit && check().skillHit && !check().routedSkillHit);
+  start("failed", target);
+  end("failed", true);
+  assert.equal(check().routedSkillHit, false);
+  start("later", target);
+  end("later");
+  assert.equal(check().routedSkillHit, true);
+  start("wrong", pkg.catalog.skills[2].path);
+  end("wrong");
+  assert.equal(observer.summary({ profiles: ["research"], skills: ["archify"] }).routedSkillHit, false);
+  assert.deepEqual(check().avoidedProfileOpened, []);
+  start("extra", "skills/wb-requirements/SKILL.md");
+  end("extra");
+  assert.deepEqual(check().avoidedProfileOpened, ["requirements"]);
+  assert.equal(observer.summary(request).avoidedProfileOpened, null);
+  assert.equal(observer.summary({ profiles: ["research"], skills: [] }).routedSkillHit, null);
 });
 
 test("an unfinished call does not count as opened", () => {

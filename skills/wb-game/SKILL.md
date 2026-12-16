@@ -1,6 +1,6 @@
 ---
 name: wb-game
-description: "게임 제작·분석. 레퍼런스 판단, 게임 설계·밸런스·에셋·VFX·사운드·UI. 게임 기획·코어 루프·레벨·밸런스, 레퍼런스 게임 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라 연출, HUD·메뉴, 화염·연기 VFX, 효과음·BGM, 게임 코드 구현과 수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code). Use for the game workflow; select only relevant bundled skills and their references."
+description: "게임 제작·분석. 레퍼런스 판단, 게임 설계·밸런스·에셋·VFX·사운드·UI. 게임 기획·코어 루프·레벨·밸런스, 레퍼런스 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라, 인게임 HUD·메뉴, 화염·연기 VFX, 효과음·BGM, 게임 코드 구현·수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code). Use for the game workflow; select only relevant bundled skills and their references."
 ---
 
 # 게임 제작·분석
@@ -9,7 +9,14 @@ Read the game section of docs/WORKFLOWS.ko.md and applicable adapter notes. Insp
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+루프·밸런스→`game-design`, 구현→`ponytail`·`search-first`, 그래픽→`create-game-assets`, 타격감·카메라→`game-feel`, 화염·연기→`fire-smoke-skill-vfx`, HUD→`game-ui-ux`, 효과음→`sound-effects`, BGM→`music`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 인게임 자산이 아니라 출시용 스토어·광고 소재가 필요한 경우 → [wb-promo](../wb-promo/SKILL.md)
+- 게임 규칙 밖의 플랫폼 이식·코드 리뷰·대규모 리팩터링 → [wb-coding](../wb-coding/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

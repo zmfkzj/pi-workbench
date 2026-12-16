@@ -35,6 +35,13 @@ for (const [model, items] of group(records, (r) => `${r.model}:${r.thinking}`)) 
     const finalized = (r) => (r.finalizeReceiptPass ?? null) !== null ? r.finalizeReceiptPass : r.finalizePassed > 0;
     console.log(`| ${variant}${accounting} | ${all.length} (${all.filter((r) => r.stop).length}/${all.filter((r) => r.exit !== 0 || r.error).length}) | ${rate(runs, (r) => r.routerHit)} | ${rate(runs, (r) => r.primaryRouterHit)} | ${rate(positives, (r) => r.skillHit)} | ${rate(research, (r) => r.specialistHit)} | ${rate(runs, (r) => r.researchIndex)} (${runs.filter((r) => r.researchIndexRead).length} / ${runs.filter((r) => r.researchIndexGrep).length}) | ${runs.reduce((n, r) => n + (r.invalidPaths?.length ?? 0), 0)} in ${rate(runs, (r) => r.invalidPaths?.length)} | ${negatives.length ? rate(negatives, (r) => r.avoidedSkillOpened?.length) : "-"} | ${archify.length ? `${archify.filter(finalized).length}/${archify.length} runs` : "-"} | ${mean(runs.map((r) => r.usage?.firstPromptTokens).filter((n) => typeof n === "number"))} | $${cost(all).toFixed(3)} |`);
   }
+  // Older records have neither field. Never treat those runs as misses or clean boundary checks.
+  for (const [variant, runs] of group(items.filter(finished), (r) => r.variant)) {
+    const ordered = runs.filter((r) => typeof r.routedSkillHit === "boolean");
+    const boundaries = runs.filter((r) => Array.isArray(r.avoidedProfileOpened));
+    if (!ordered.length && !boundaries.length) continue;
+    console.log(`\n${variant}: router before linked skill ${ordered.length ? rate(ordered, (r) => r.routedSkillHit) : "-"}; unwanted profile ${boundaries.length ? rate(boundaries, (r) => r.avoidedProfileOpened.length) : "-"}`);
+  }
   const variants = [...group(items, (r) => r.variant).keys()];
   console.log(`\n| request | ${variants.map((v) => `${v} router / skill / specialist / index`).join(" | ")} |`);
   console.log(`|---|${variants.map(() => "---").join("|")}|`);

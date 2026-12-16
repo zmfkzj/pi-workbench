@@ -1,6 +1,6 @@
 ---
 name: wb-manufacturing
-description: "제조업 SW 분석. 발생 원인·검출 실패·측정 신뢰성·현장 개선. 불량·고객 클레임·품질 유출(escape), 특정 로트·라인·교대에서만 생기는 문제, 발생 원인과 검출 실패 구분, 5-Why·Is/Is-Not·Fishbone(6M) 원인 분석, 8D·G8D 조사와 고객 8D 보고서, DMAIC·Six Sigma, 게이지 R&R·공정능력·SPC, 측정 불확실성·측정법 비교, 검사 장비·센서·SW 문제 (defects, quality escapes, customer complaints, 8D reports, gauge R&R, SPC). Use for the manufacturing workflow; select only relevant bundled skills and their references."
+description: "제조업 SW 분석. 발생 원인·검출 실패·측정 신뢰성·현장 개선. 양산 불량·고객 클레임·품질 유출, 특정 로트·라인·설비·교대에서만 재현, 작업자별 검사 편차, 발생 원인과 검출 실패, 5-Why·Is/Is-Not·Fishbone(6M), 8D·G8D·고객 8D 보고서, DMAIC·Six Sigma, 게이지 R&R·공정능력·SPC, 측정 불확실성·측정법 비교, 검사 장비·센서·SW (defects, quality escapes, customer complaints, 8D reports, gauge R&R, SPC). Use for the manufacturing workflow; select only relevant bundled skills and their references."
 ---
 
 # 제조업 SW 분석
@@ -9,7 +9,14 @@ Read the manufacturing and comparison sections of docs/WORKFLOWS.ko.md. Separate
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+로트·교대 차이→`is-is-not-scoping`, 6M 분류→`fishbone-analysis`, 원인 사슬→`5why-root-cause`, 발생·유출 조사→`8d-problem-solving`, 고객 보고서→`8d-report-writing`, 작업자 편차·게이지 R&R→`dmaic`, 짝지은 정량 측정법 비교→`analytical-method-validation`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 비전 장비라는 이유만으로는 참조하지 말고 라벨·FP/FN·임계값 평가가 필요할 때 → [wb-vision](../wb-vision/SKILL.md)
+- 현장 재현을 넘어 검사 SW 패치까지 요청한 경우 → [wb-coding](../wb-coding/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

@@ -57,6 +57,31 @@ test("native and pinned profiles share the conditional requirements check withou
   }
 });
 
+test("task choices point to local skills and consultations link only direct profiles in both modes", async () => {
+  const catalog = await readCatalog(root);
+  assert.match(catalog.selectionRule, /주 프로필에서만.*한 곳만.*연쇄 참조/);
+  for (const profile of catalog.profiles) {
+    const native = await route(profile.id);
+    const pinned = await profileGuidance(root, catalog, profile.id);
+    const choices = [...profile.focus.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+    assert(choices.length > 0, profile.id);
+    for (const id of choices) assert(profile.skills.includes(id), `${profile.id}: unknown choice ${id}`);
+    for (const text of [native, pinned]) {
+      assert(text.includes(catalog.selectionRule) && text.includes(profile.focus), profile.id);
+    }
+    assert(Buffer.byteLength(pinned) < 12_000, profile.id);
+    for (const [target, condition] of Object.entries(profile.consult ?? {})) {
+      assert.notEqual(target, profile.id);
+      assert.notEqual(target, "requirements", "requirements has its own conditional check");
+      const other = catalog.profiles.find((entry) => entry.id === target);
+      assert(other && condition.trim(), `${profile.id}: ${target}`);
+      assert(native.includes(`${condition} → [wb-${target}](../wb-${target}/SKILL.md)`));
+      assert(pinned.includes(`${condition} → ${JSON.stringify(join(root, `skills/wb-${target}/SKILL.md`))}`));
+      for (const text of [native, pinned]) assert(!text.includes(other.focus), `do not inline ${target}`);
+    }
+  }
+});
+
 test("the native skill surface stays the eight routing skills", async () => {
   const manifest = await json("package.json");
   assert.deepEqual(manifest.pi.skills, ["./skills"]);
@@ -161,14 +186,26 @@ test("representative requests map onto routing wording and catalog membership (s
   const { requests, scenarios } = await json("tests/routing-requests.json");
   assert.equal(new Set(requests.map((item) => item.id)).size, requests.length, "unique request ids");
   assert(scenarios.readonly && scenarios.readonly.tools === "read,grep,find,ls", "the default scenario stays the read-only routing measurement");
-  assert(requests.length >= 28);
+  for (const { id } of catalog.profiles) {
+    const solo = requests.filter((r) => r.profiles.length === 1 && r.profiles[0] === id && r.skills.length);
+    assert(solo.length >= 2, `${id} needs two standalone positive requests`);
+    assert(requests.some((r) => r.profiles[0] === id && r.avoidProfiles?.length), `${id} needs a boundary case`);
+  }
   const count = (test) => requests.filter(test).length;
   assert(count((item) => item.specialist && item.round === 2) >= 4, "specialists whose names the request does not suggest");
   assert(count((item) => item.skills.includes("statistical-power")) >= 5, "sample-size requests, Korean and English, explicit and indirect");
   assert(count((item) => item.avoidSkills?.includes("archify")) >= 2, "diagram requests where Archify should stay closed");
   const index = await readFile(join(root, "vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md"), "utf8");
   for (const item of requests) {
-    for (const id of item.profiles) assert(catalog.profiles.some((profile) => profile.id === id), `${item.id}: profile ${id}`);
+    for (const id of item.profiles) {
+      const profile = catalog.profiles.find((entry) => entry.id === id);
+      assert(profile, `${item.id}: profile ${id}`);
+      if (item.skills.length) assert(item.skills.some((skill) => profile.skills.includes(skill)),
+        `${item.id}: ${id} cannot directly reach any expected skill`);
+    }
+    for (const id of item.avoidProfiles ?? []) {
+      assert(catalog.profiles.some((profile) => profile.id === id) && !item.profiles.includes(id), `${item.id}: invalid exclusion ${id}`);
+    }
     const { description } = frontmatter(await route(item.profiles[0]));
     for (const cue of item.cues) assert(description.includes(cue), `${item.id}: wb-${item.profiles[0]} description names "${cue}"`);
     for (const id of item.skills) {

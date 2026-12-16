@@ -98,12 +98,17 @@ try {
     for (const sent of requests.slice(0, 3)) {
       assert.equal(count(all(sent), PROFILE), 1, "exactly one profile guidance per request");
       assert.match(all(sent), /\(coding\)/);
+      assert(all(sent).includes("`ponytail-review`"), "review choice reaches the model");
+      assert.equal(count(all(sent), JSON.stringify(join(root, "skills/wb-game/SKILL.md"))), 1);
+      assert(!all(sent).includes("wb-promo/SKILL.md"), "coding → game does not inline game's promo link");
     }
     const codingLeaf = session.sessionManager.getLeafId();
     await session.prompt("/workbench use game");
     await session.prompt("four");
     assert.equal(count(all(requests[3]), PROFILE), 1);
     assert.match(all(requests[3]), /\(game\)/);
+    assert(all(requests[3]).includes("`game-feel`"));
+    assert.equal(count(all(requests[3]), JSON.stringify(join(root, "skills/wb-promo/SKILL.md"))), 1);
     assert.doesNotMatch(all(requests[3]), /\(coding\)/);
     await session.navigateTree(codingLeaf, { summarize: false });
     await session.prompt("five");

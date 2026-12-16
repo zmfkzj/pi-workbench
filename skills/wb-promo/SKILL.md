@@ -1,6 +1,6 @@
 ---
 name: wb-promo
-description: "홍보 스틸·배너·영상. 실제 게임의 장점을 전달하는 이미지·음향·영상 제작. 게임 트레일러·홍보 영상, 스토어 스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 홍보용 음악·효과음, 출시 홍보물 제작 (trailers, store screenshots, key art, banners, promotional audio). Use for the promo workflow; select only relevant bundled skills and their references."
+description: "홍보 스틸·배너·영상. 실제 게임의 장점을 전달하는 이미지·음향·영상 제작. 게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음 (trailers, store screenshots, key art, banners, promotional audio). Use for the promo workflow; select only relevant bundled skills and their references."
 ---
 
 # 홍보 스틸·배너·영상
@@ -9,7 +9,13 @@ Read the promo section of docs/WORKFLOWS.ko.md and provider adapters. Establish 
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+트레일러 구성·편집→`video-director`, 스토어 이미지 준비→`create-game-assets`, 신규 이미지 생성→`imagegen`, 홍보 음악→`music`, 효과음→`sound-effects`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 홍보물 편집 외에 실제 게임의 HUD·연출·플레이 수정이 필요할 때 → [wb-game](../wb-game/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

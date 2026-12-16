@@ -1,6 +1,6 @@
 ---
 name: wb-vision
-description: "비전 AI 분석. 데이터·라벨·모델·평가·배포를 잇는 진단과 비교. 객체 검출·분류·세그멘테이션 모델의 정확도 저하, FP/FN·오검출·미검출, 라벨 품질, 데이터 누수·분할 중복, 전처리·학습·배포 결과 불일치, 임계값·모델 비교, FiftyOne·TAO 평가를 다룰 때 (object detection, segmentation, false positives and negatives, label noise, data leakage, model evaluation). Use for the vision workflow; select only relevant bundled skills and their references."
+description: "비전 AI 분석. 데이터·라벨·모델·평가·배포를 잇는 진단과 비교. 객체 검출·분류·세그멘테이션 정확도 저하, FP/FN·오검출·미검출, 라벨 품질, 데이터 누수·분할 중복, 전처리·학습·배포 결과 불일치, 판정 임계값·모델 비교, FiftyOne·TAO 평가 (object detection, segmentation, false positives and negatives, label noise, data leakage, model evaluation). Use for the vision workflow; select only relevant bundled skills and their references."
 ---
 
 # 비전 AI 분석
@@ -9,7 +9,14 @@ Read the vision and comparison sections of docs/WORKFLOWS.ko.md. Check capture, 
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+라벨·FP/FN·임계값→`fiftyone-model-evaluation`, 분할 중복→`exploratory-data-analysis`, 전처리·배포 차이→`tao-validate-recipe-transfer`, 간헐 성능 저하→`structured-root-cause-research`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 모델 지표가 아니라 공정·교대별 6M 분류, 검출 실패 또는 게이지 R&R → [wb-manufacturing](../wb-manufacturing/SKILL.md)
+- 평가를 넘어 검사 프로그램 수정까지 요청한 경우 → [wb-coding](../wb-coding/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

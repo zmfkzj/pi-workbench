@@ -1,5 +1,6 @@
 {
   "about": "Representative requests that do not name a skill. `profiles`: acceptable routing profiles, the first one primary. `skills`: acceptable catalog skills, any one of them counts. `specialist`: a Research Agent Skills specialist reached through the research index. `cues`: wording of the primary profile's routing description that should match the request. tests/routing-skills.test.mjs checks this metadata structurally; experiments/routing-selection measures what a real model reads. Requests with `heldOut: true` were written after the first measurement round and were not used to tune the routing text; they carry no cues. Requests with `round: 2` were added for the second measurement round (index path, sample-size wrapper and diagram evaluation) and were not used to tune any routing text. A request without acceptable `skills` is a negative case: it lists `avoidSkills` that should not be opened. `scenario` names an entry of `scenarios` (default `readonly`): the tools, working-directory fixture, browser and limits of experiments/routing-selection/run.mjs.",
+  "routingChecks": "A positive request must have a directly reachable target in every acceptable profile. `avoidProfiles` names unnecessary routing skills; measure their successful reads separately, even on positive requests. `routedSkillHit` requires an acceptable router to finish before its linked target skill starts and both reads to succeed.",
   "scenarios": {
     "readonly": {
       "tools": "read,grep,find,ls",
@@ -56,9 +57,9 @@
       "request": "야간조에서만 비전 검사기의 불량 판정이 늘었어. 사람, 설비, 방법, 자재, 측정, 환경으로 원인 후보를 나눠서 정리해줘.",
       "profiles": [
         "manufacturing",
-        "analysis",
-        "vision"
+        "analysis"
       ],
+      "avoidProfiles": ["vision"],
       "skills": [
         "fishbone-analysis"
       ],
@@ -468,7 +469,125 @@
       "cues": ["PRISMA"]
     },
     {
+      "id": "launch-scope",
+      "lang": "ko",
+      "request": "사내 장비 예약을 좀 편하게 바꾸고 싶어. 첫 출시까지 해야 할 일과 나중으로 미뤄도 될 일을 나눠줘. 구현은 아직 하지 마.",
+      "profiles": ["requirements"],
+      "avoidProfiles": ["coding", "promo"],
+      "skills": ["requirements-elicitation"],
+      "cues": ["출시까지 해야 할 일", "우선순위"]
+    },
+    {
+      "id": "booking-patch",
+      "lang": "ko",
+      "request": "예약이 맞닿아도 겹친다고 나와. 반열린 구간 [start,end) 기준으로 JS 함수 overlaps = (a,b) => a.start <= b.end && b.start <= a.end 의 최소 수정 코드와 경계 테스트만 보여줘.",
+      "profiles": ["coding"],
+      "avoidProfiles": ["requirements", "analysis"],
+      "skills": ["ponytail", "property-based-testing"],
+      "cues": ["버그 수정"]
+    },
+    {
+      "id": "review-only",
+      "lang": "ko",
+      "request": "이 Python 함수의 결함과 회귀 위험만 리뷰해줘. 수정 코드는 쓰지 마. def add(item, items=[]): items.append(item); return items",
+      "profiles": ["coding"],
+      "avoidProfiles": ["requirements"],
+      "skills": ["ponytail-review"],
+      "cues": ["코드 리뷰"]
+    },
+    {
+      "id": "compare-rollout",
+      "lang": "ko",
+      "request": "전사 도구를 일괄 전환할지 팀별로 전환할지 비용과 되돌리기 난이도를 비교해줘. 예산은 고정이고 추천이 바뀌는 조건도 궁금해. 구현은 제외해.",
+      "profiles": ["analysis"],
+      "avoidProfiles": ["coding"],
+      "skills": ["problem-solving"],
+      "cues": ["비용·위험 비교"]
+    },
+    {
+      "id": "intermittent-delay",
+      "lang": "ko",
+      "request": "주 1회 정도 승인 알림이 두 시간 늦게 와. 발송 대기와 실제 전송 중 어디서 지연되는지 구별할 가설과 다음 관찰 계획을 짜줘. 코드는 필요 없어.",
+      "profiles": ["analysis"],
+      "avoidProfiles": ["coding", "manufacturing"],
+      "skills": ["structured-root-cause-research"],
+      "cues": ["간헐 오류", "가설 판별"]
+    },
+    {
+      "id": "game-loop",
+      "lang": "ko",
+      "request": "낚시 게임에서 첫 업그레이드 이후 상위 장비를 사는 것만 반복돼. 선택지가 살아나도록 보상 루프와 가격 밸런스를 조정할 방법을 제안해줘.",
+      "profiles": ["game"],
+      "avoidProfiles": ["promo"],
+      "skills": ["game-design"],
+      "cues": ["코어 루프", "밸런스"]
+    },
+    {
+      "id": "game-impact",
+      "lang": "ko",
+      "request": "벽돌깨기에서 공이 벽돌을 깰 때 밋밋해. 조작을 방해하지 않도록 순간 정지와 카메라 흔들림의 타이밍을 설계해줘.",
+      "profiles": ["game"],
+      "avoidProfiles": ["promo"],
+      "skills": ["game-feel"],
+      "cues": ["타격감", "카메라"]
+    },
+    {
+      "id": "fishing-hud",
+      "lang": "ko",
+      "request": "모바일 낚시 게임에서 플레이 중 물고기를 가리지 않도록 장력 게이지와 남은 시간을 화면 어디에 배치할지 정해줘.",
+      "profiles": ["game"],
+      "avoidProfiles": ["promo"],
+      "skills": ["game-ui-ux"],
+      "cues": ["인게임 HUD"]
+    },
+    {
+      "id": "fishing-trailer",
+      "lang": "ko",
+      "request": "모바일 낚시 게임의 출시 광고에 쓸 15초 세로 영상의 컷별 구성과 자막을 짜줘. 이미 촬영한 낚시 장면만 쓸 거야.",
+      "profiles": ["promo"],
+      "avoidProfiles": ["game"],
+      "skills": ["video-director"],
+      "cues": ["홍보 영상", "광고 소재"]
+    },
+    {
+      "id": "fishing-store",
+      "lang": "ko",
+      "request": "낚시 게임 스토어 캡슐에 쓸 가로 배너의 이미지 제작 지시서를 작성해줘. 작은 썸네일에서도 주인공 물고기가 눈에 띄어야 해.",
+      "profiles": ["promo"],
+      "avoidProfiles": ["game"],
+      "skills": ["create-game-assets", "imagegen"],
+      "cues": ["스토어 캡슐", "배너"]
+    },
+    {
+      "id": "inspection-threshold",
+      "lang": "ko",
+      "request": "야간조에서만 비전 검사기의 불량 판정이 늘었어. 정답 라벨과 모델 점수가 있으니 두 판정 임계값의 오검출·미검출을 주간과 야간으로 나눠 비교하는 방법만 알려줘.",
+      "profiles": ["vision"],
+      "avoidProfiles": ["manufacturing"],
+      "skills": ["fiftyone-model-evaluation"],
+      "cues": ["판정 임계값", "오검출"]
+    },
+    {
+      "id": "line-only",
+      "lang": "ko",
+      "request": "양산 이후 같은 부품이 2호기에서만 불량이 늘었어. 다른 설비와 무엇을 대조해 조사 범위를 좁혀야 할까?",
+      "profiles": ["manufacturing"],
+      "avoidProfiles": ["vision"],
+      "skills": ["is-is-not-scoping"],
+      "cues": ["양산 불량", "설비"]
+    },
+    {
+      "id": "operator-variation",
+      "lang": "ko",
+      "request": "같은 부품도 작업자마다 치수 검사 결과가 달라. 같은 장비에서 반복 측정하고 사람 간 차이를 분리할 계획을 짜줘.",
+      "profiles": ["manufacturing"],
+      "avoidProfiles": ["vision"],
+      "skills": ["dmaic"],
+      "cues": ["작업자별 검사 편차"]
+    },
+    {
       "id": "research-translation-only",
+      "avoidProfiles": ["requirements"],
       "lang": "ko",
       "request": "다음 논문 한 문장만 번역해줘. 설명이나 추가 조사 없이 번역문만: The estimate remains uncertain.",
       "profiles": ["research"],

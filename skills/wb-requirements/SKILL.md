@@ -1,6 +1,6 @@
 ---
 name: wb-requirements
-description: "요구사항 도출. 사용자의 목적에서 기능·비기능 요구사항과 수용 기준을 만든다. 서비스·기능 기획, 개선안 구체화, 출시까지 해야 할 일 정리, 요구사항 명세, PRD·사용자 스토리, 범위·우선순위·완료 조건 설정 (requirements, user stories, acceptance criteria, scope). Use for the requirements workflow; select only relevant bundled skills and their references."
+description: "요구사항 도출. 사용자의 목적에서 기능·비기능 요구사항과 수용 기준을 만든다. 서비스·기능 기획, 개선안 구체화, 출시까지 해야 할 일 정리, PRD·사용자 스토리, 범위·우선순위·완료 조건 명세 (requirements, user stories, acceptance criteria, scope). Use for the requirements workflow; select only relevant bundled skills and their references."
 ---
 
 # 요구사항 도출
@@ -8,6 +8,12 @@ description: "요구사항 도출. 사용자의 목적에서 기능·비기능 �
 Read the requirements section of docs/WORKFLOWS.ko.md. Elicit user outcomes, functional and nonfunctional requirements, sources, conflicts and acceptance criteria. Unknown metrics remain TBD; do not choose a technology stack unless asked.
 
 ## Start here
+
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+목표·행동·수용 기준→`requirements-elicitation`, 요구 충돌→`problem-solving`, 기존 기능 조사→`search-first`.
+
+- 요구 정리 외에 해결 대안의 비용·위험 비교까지 요청한 경우 → [wb-analysis](../wb-analysis/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.

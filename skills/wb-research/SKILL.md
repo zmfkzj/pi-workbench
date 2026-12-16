@@ -1,15 +1,19 @@
 ---
 name: wb-research
-description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향 탐색·문제 재정의·계획 전환 조건, 근거 평가, 논문·문헌 조사, 체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 탐색적 데이터 분석·측정 불확실성, 논문 작성·그림·LaTeX 투고·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, contingency planning, literature review, experimental design, sample size, power analysis, EDA, statistics, paper writing, evidence audit, grants, peer review and responses). Use for the research workflow; select only relevant bundled skills and their references."
+description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향·문제 재정의·계획 전환 조건, 근거 평가, 문헌 조사·체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 탐색적 데이터 분석·측정 불확실성, 논문 작성·그림·LaTeX·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비·동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML (research directions, reframing, contingency planning, literature review, experimental design, sample size, power analysis, EDA, statistics, paper writing, evidence audit, grants, peer review and responses). Use for the research workflow; select only relevant bundled skills and their references."
 ---
 
 # 연구·학술
 
-Use the research decision table in docs/WORKFLOWS.ko.md. Stop at the requested output. Use Research formulation only for new directions, stalls or reframing. For plan changes under uncertainty use Research scenarios in Pi adapters, not a loop. Skip both for translation, summaries and fixed calculations. Use the package index for specialists. Preserve Korean originals, claim IDs, source locations and limits. Distinguish lookup, support and independent replication. No paid calls, uploads, loops or submission without permission.
+Use the research table in docs/WORKFLOWS.ko.md; stop at the requested output. Pi adapters: Research formulation only for new directions, stalls or reframing; Research scenarios for uncertain plan changes. Skip both for translation, summaries or fixed calculations. Keep Korean originals, claim IDs, source locations and limits. Separate lookup, support and independent replication. No paid calls, uploads, loops or submission without permission.
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+방향→`scientific-brainstorming`, 문헌→`literature-review`, 가설→`hypothesis-generation`, 설계→`experimental-design`, 표본 수→`statistical-power`, 분석→`statistical-analysis`, 작성→`scientific-writing`, 인용→`citation-verification`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.
@@ -19,7 +23,7 @@ Use the research decision table in docs/WORKFLOWS.ko.md. Stop at the requested o
 
 ## Indexes
 
-- [Research Agent Skills index](../../vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md) (package path `vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md`): 280 specialists by field and output; read or grep it for the field or tool, then read vendor/research-agent-skills/skills/<name>/SKILL.md for each chosen specialist.
+- [Research Agent Skills index](../../vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md) (package path `vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md`): read or grep by field/tool, then read vendor/research-agent-skills/skills/<name>/SKILL.md for the chosen specialist.
 
 ## Available skills
 

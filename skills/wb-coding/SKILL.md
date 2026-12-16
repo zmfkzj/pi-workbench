@@ -1,6 +1,6 @@
 ---
 name: wb-coding
-description: "코딩·리뷰·검증. Ponytail 중심의 재사용·문서 조회·웹 플랫폼·UI·구조 검색·다이어그램·테스트. 코드 구현·수정·리팩터링·버그 수정·코드 리뷰, 라이브러리 문서와 버전 확인, React·Next.js, 라이브러리 없이 표준 HTML·CSS·브라우저 API로 구현하는 방법과 접근성, Chrome 확장(Manifest V3), 구문 기반 코드 검색·대량 변경, 아키텍처 다이어그램, property-based 테스트와 완료 전 검증 (implementation, code review, library docs, current web platform how-to questions, Chrome extensions, structural search, diagrams, tests). Use for the coding workflow; select only relevant bundled skills and their references."
+description: "코딩·리뷰·검증. Ponytail 중심의 재사용·문서 조회·웹 플랫폼·UI·구조 검색·다이어그램·테스트. 코드 구현·리팩터링·버그 수정·코드 리뷰, 라이브러리 문서·버전, React·Next.js, 라이브러리 없이 표준 HTML·CSS·브라우저 API와 접근성, Chrome 확장(Manifest V3), 구문 검색·대량 변경, 아키텍처 다이어그램, property-based 테스트와 완료 검증 (implementation, code review, library docs, current web platform how-to questions, Chrome extensions, structural search, diagrams, tests). Use for the coding workflow; select only relevant bundled skills and their references."
 ---
 
 # 코딩·리뷰·검증
@@ -9,7 +9,14 @@ Read the coding section of docs/WORKFLOWS.ko.md. Default to Ponytail full and li
 
 ## Start here
 
-기존 맥락을 확인해도 필요한 기능·범위·완료 조건이 불명확하거나 요구 충돌·우선순위를 풀어야 할 때만 wb-requirements를 먼저 읽는다. 필요한 결정과 확인 기준만 정리한 뒤 현재 작업을 계속한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
+
+구현·수정→`ponytail`·`search-first`, 리뷰만→`ponytail-review`, 버전별 문서→`find-docs`, 구문 단위 대량 변경→`ast-grep`, 복잡한 경계·불변식→`property-based-testing`, 완료 근거 확인→`verification-before-completion`.
+
+기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
+
+- 명확한 패치가 아니라 재발 원인의 경쟁 가설·해결책 비교가 필요할 때 → [wb-analysis](../wb-analysis/SKILL.md)
+- 게임 코드에서 플레이 규칙·타격감·밸런스 설계까지 필요할 때 → [wb-game](../wb-game/SKILL.md)
 
 1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
 2. Choose only the skills needed for this request from the table below; do not read every skill.
