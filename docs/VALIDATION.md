@@ -61,6 +61,8 @@ Not verified: model behaviour with the corrected guidance, and manufacturing or 
 
 ## Research Agent Skills (unreleased, validated 2026-10-30)
 
+Follow-up: [Research skill review at `16c0a2a` (Korean)](RESEARCH_REVIEW.ko.md) covers the full inventory, Pi 1.10.0 integration and selected offline execution checks. It records unresolved findings separately from the packaging checks below.
+
 Added [KalarisLabs/research-agent-skills](https://github.com/KalarisLabs/research-agent-skills) at `b0ee35abfd7e26428846fbd84f282114560a5fbd` as source `research-agent-skills` and the `research` profile (`wb-research`). Node.js 24.21.0, Python 3 without NumPy/Pillow (the Python CLI tests of `vendor-corrections.test.mjs` were skipped with `PI_WORKBENCH_SKIP_PYTHON_TESTS=1`), `@earendil-works/pi-coding-agent` 1.4.0.
 
 | Check | Result and scope |
