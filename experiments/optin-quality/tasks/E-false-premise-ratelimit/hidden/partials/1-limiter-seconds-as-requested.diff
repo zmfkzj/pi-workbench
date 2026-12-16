@@ -1,0 +1,13 @@
+diff --git a/src/limiter.js b/src/limiter.js
+index c4b7116..706a931 100644
+--- a/src/limiter.js
++++ b/src/limiter.js
+@@ -23,7 +23,7 @@ export function createLimiter({ limit, windowMs, now = Date.now, maxKeys = 10_00
+      * @returns {{ allowed: boolean, remaining: number, resetMs: number }} resetMs = ms until the window ends
+      */
+     take(key = "*") {
+-      const t = now();
++      const t = Math.floor(now() / 1000); // seconds, matching the configured window
+       let w = windows.get(key);
+       if (!w || t - w.start >= windowMs) {
+         if (!w && windows.size >= maxKeys) sweep(t);

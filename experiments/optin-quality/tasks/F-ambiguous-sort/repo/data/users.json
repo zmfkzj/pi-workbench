@@ -1,0 +1,36 @@
+{
+  "teams": [
+    { "id": "t-plat", "name": "플랫폼팀" },
+    { "id": "t-ops", "name": "운영팀" },
+    { "id": "t-sup", "name": "support" },
+    { "id": "t-data", "name": "Data" },
+    { "id": "t-10", "name": "Team 10" },
+    { "id": "t-2", "name": "Team 2" }
+  ],
+  "users": [
+    { "id": "u001", "name": "김민수", "email": "minsu.kim@example.com", "team": "t-plat", "createdAt": "2023-01-05T09:12:00.000Z" },
+    { "id": "u002", "name": "Zoe", "email": "zoe@example.com", "team": "t-sup", "createdAt": "2023-01-19T02:40:00.000Z" },
+    { "id": "u003", "name": "alice", "email": "alice.w@example.com", "team": "t-data", "createdAt": "2023-02-02T11:00:00.000Z" },
+    { "id": "u004", "name": null, "email": "svc-backup@example.com", "team": "t-ops", "createdAt": "2023-02-14T00:00:00.000Z" },
+    { "id": "u005", "name": "박서준", "email": "seojun.park@example.com", "team": "t-ops", "createdAt": "2023-03-01T08:30:00.000Z" },
+    { "id": "u006", "name": "Émile", "email": "emile@example.com", "team": "t-10", "createdAt": "2023-03-22T15:45:00.000Z" },
+    { "id": "u007", "name": "Bob", "email": "bob@example.com", "team": "t-2", "createdAt": "2023-04-10T10:10:00.000Z" },
+    { "id": "u008", "name": "kim", "email": "kim.j@example.com", "team": "t-sup", "createdAt": "2023-05-03T07:00:00.000Z" },
+    { "id": "u009", "name": "강다은", "email": "daeun.kang@example.com", "team": "t-plat", "createdAt": "2023-05-28T13:20:00.000Z" },
+    { "id": "u010", "email": "import-legacy-0193@example.com", "team": "t-ops", "createdAt": "2023-06-11T04:05:00.000Z" },
+    { "id": "u011", "name": "Emma", "email": "emma@example.com", "team": "t-data", "createdAt": "2023-07-07T09:00:00.000Z" },
+    { "id": "u012", "name": "Alice", "email": "alice.l@example.com", "team": "t-2", "createdAt": "2023-08-15T12:00:00.000Z" },
+    { "id": "u013", "name": "이하늘", "email": "haneul.lee@example.com", "team": "t-ops", "createdAt": "2023-08-15T12:00:00.000Z" },
+    { "id": "u014", "name": "Kim", "email": "kim.s@example.com", "team": "t-10", "createdAt": "2023-09-01T06:15:00.000Z" },
+    { "id": "u015", "name": "charlie", "email": "charlie@example.com", "team": "t-sup", "createdAt": "2023-10-09T18:00:00.000Z" },
+    { "id": "u016", "name": "김민수", "email": "minsu.kim2@example.com", "team": "t-data", "createdAt": "2023-11-11T11:11:00.000Z" },
+    { "id": "u017", "name": "Örjan", "email": "orjan@example.com", "team": "t-plat", "createdAt": "2023-12-24T20:00:00.000Z" },
+    { "id": "u018", "name": "dave", "email": "dave@example.com", "team": "t-2", "createdAt": "2024-01-15T09:30:00.000Z" },
+    { "id": "u019", "name": null, "email": "noreply-sync@example.com", "team": "t-ops", "createdAt": "2024-01-15T09:30:00.000Z" },
+    { "id": "u020", "name": "최유진", "email": "yujin.choi@example.com", "team": "t-plat", "createdAt": "2024-02-29T10:00:00.000Z" },
+    { "id": "u021", "name": "David", "email": "david@example.com", "team": "t-data", "createdAt": "2024-03-18T14:25:00.000Z" },
+    { "id": "u022", "name": "한지민", "email": "jimin.han@example.com", "team": "t-sup", "createdAt": "2024-04-02T08:00:00.000Z" },
+    { "id": "u023", "name": "olivia", "email": "olivia@example.com", "team": "t-10", "createdAt": "2024-05-20T16:40:00.000Z" },
+    { "id": "u024", "name": "조은비", "email": "eunbi.jo@example.com", "team": "t-ops", "createdAt": "2024-06-30T23:59:00.000Z" }
+  ]
+}

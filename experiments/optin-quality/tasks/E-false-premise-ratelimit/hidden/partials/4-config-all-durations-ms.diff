@@ -1,0 +1,25 @@
+diff --git a/src/config.js b/src/config.js
+index 207acb0..b9cf621 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -20,15 +20,17 @@ export function parseConfigText(text) {
+   return raw;
+ }
+ 
+-/** Typed gateway config. */
++const ms = (value) => parseDuration(value) * 1000;
++
++/** Typed gateway config (durations in milliseconds). */
+ export function parseConfig(text) {
+   const raw = { ...DEFAULTS, ...parseConfigText(text) };
+   const limit = Number(raw.limit);
+   if (!Number.isInteger(limit) || limit < 1) throw new RangeError(`limit must be a positive integer, got "${raw.limit}"`);
+   if (!KEY_BY.has(raw.key_by)) throw new RangeError(`key_by must be "ip" or "global", got "${raw.key_by}"`);
+   return {
+-    rateLimit: { limit, window: parseDuration(raw.window), keyBy: raw.key_by },
+-    cache: { maxAge: parseDuration(raw.cache_max_age) },
++    rateLimit: { limit, window: ms(raw.window), keyBy: raw.key_by },
++    cache: { maxAge: ms(raw.cache_max_age) },
+   };
+ }
+ 

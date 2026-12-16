@@ -1,0 +1,39 @@
+diff --git a/src/next-run.js b/src/next-run.js
+index 9132492..fb99d1d 100644
+--- a/src/next-run.js
++++ b/src/next-run.js
+@@ -20,11 +20,15 @@ function toMillis(from) {
+ export function nextRun(schedule, from = new Date()) {
+   const { hour, minute, tz } = parseSchedule(schedule);
+   const start = toMillis(from);
+-  const offset = offsetMinutes(start, tz) * MINUTE_MS;
+   const today = localParts(start, tz);
+-  let candidate = Date.UTC(today.year, today.month - 1, today.day, hour, minute) - offset;
+-  while (candidate <= start) candidate += DAY_MS;
+-  return new Date(candidate);
++  for (let days = 0; days <= 2; days++) {
++    // Use the offset in force on the target day, not the one at `from`.
++    const wall = Date.UTC(today.year, today.month - 1, today.day + days, hour, minute);
++    const guess = wall - offsetMinutes(wall, tz) * MINUTE_MS;
++    const candidate = wall - offsetMinutes(guess, tz) * MINUTE_MS;
++    if (candidate > start) return new Date(candidate);
++  }
++  throw new Error(`no run found after ${new Date(start).toISOString()}`);
+ }
+ 
+ /**
+@@ -33,7 +37,11 @@ export function nextRun(schedule, from = new Date()) {
+  */
+ export function upcoming(schedule, from = new Date(), count = 5) {
+   if (!Number.isInteger(count) || count < 0) throw new RangeError(`count must be a non-negative integer, got ${count}`);
+-  if (count === 0) return [];
+-  const first = nextRun(schedule, from).getTime();
+-  return Array.from({ length: count }, (_, i) => new Date(first + i * DAY_MS));
++  const runs = [];
++  let cursor = from;
++  while (runs.length < count) {
++    cursor = nextRun(schedule, cursor);
++    runs.push(cursor);
++  }
++  return runs;
+ }

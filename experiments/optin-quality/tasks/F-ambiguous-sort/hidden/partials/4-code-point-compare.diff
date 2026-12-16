@@ -1,0 +1,195 @@
+diff --git a/README.md b/README.md
+index da0ea27..251429b 100644
+--- a/README.md
++++ b/README.md
+@@ -19,12 +19,19 @@ Unknown query parameters are rejected with 400.
+ | parameter | meaning |
+ | --- | --- |
+ | `limit` | page size, 1–100 (default 20) |
+-| `cursor` | `nextCursor` from the previous page |
++| `cursor` | `nextCursor` from the previous page (requested with the same `sort`) |
++| `sort` | `createdAt` (default) or `name` |
+ 
+ Response: `{ "items": [User], "nextCursor": string | null }`. `nextCursor` is `null` on the last page.
+ `User` is `{ id, name, email, team, createdAt }`; `name` is `null` for service accounts and some legacy imports.
+ 
+-Users are listed oldest first (`createdAt`, then `id`). Paging and the cursor format are described in
++By default users are listed oldest first (`createdAt`, then `id`); this default is unchanged and is what the
++sync client relies on. `sort=name` lists users by name with the shared Korean collation (`src/collate.js`);
++users with the same name (ignoring case and accents) are ordered by `id`, and users without a name come last,
++ordered by `id`. Name-ordered pages have their own cursors: pass `nextCursor` back together with `sort=name`.
++Mixing a cursor with a different `sort` than the one it was issued for is a 400.
++
++Paging and the cursor format are described in
+ [docs/pagination.md](docs/pagination.md) — read it before changing anything in `src/users.js` or `src/cursor.js`.
+ 
+ ### `GET /teams`
+diff --git a/docs/pagination.md b/docs/pagination.md
+index 1908d54..63b7077 100644
+--- a/docs/pagination.md
++++ b/docs/pagination.md
+@@ -23,5 +23,10 @@ client tokens forward.
+ 
+ ## Token format
+ 
+-`base64url(JSON.stringify({ c: createdAt, i: id }))` of the last item on the page (`src/cursor.js`).
++Default order: `base64url(JSON.stringify({ c: createdAt, i: id }))` of the last item on the page (`src/cursor.js`).
++
++`sort=name` (opt-in): `base64url(JSON.stringify({ s: "name", n: name | null, i: id }))`. The `s` field keeps these
++tokens distinguishable from default-order tokens; a token used with a different `sort` than it was issued for is
++rejected with 400 instead of resuming at a wrong position. Name order is keyset-paged on (collation of `name`,
++`id`), with users without a name after all named users.
+ Clients must treat tokens as opaque. Tokens that do not decode are rejected with 400.
+diff --git a/src/cursor.js b/src/cursor.js
+index db763bc..1ce843e 100644
+--- a/src/cursor.js
++++ b/src/cursor.js
+@@ -1,6 +1,10 @@
+-// Opaque keyset cursors for GET /users. A token encodes the (createdAt, id) of the last item of a page.
++// Opaque keyset cursors for GET /users. A token encodes the sort key of the last item of a page.
+ // The sync client stores these tokens between runs (see docs/pagination.md), so tokens that were already
+ // issued must keep decoding to the same position.
++//
++// Formats:
++//   default order (createdAt, id): base64url({ c: createdAt, i: id })            — unchanged, issued since v1
++//   name order (name, id):         base64url({ s: "name", n: name | null, i: id }) — distinguishable by `s`
+ import { BadRequestError } from "./errors.js";
+ 
+ export class CursorError extends BadRequestError {
+@@ -10,12 +14,16 @@ export class CursorError extends BadRequestError {
+   }
+ }
+ 
+-/** Token pointing just after `user` in the listing. */
+-export function encodeCursor(user) {
+-  return Buffer.from(JSON.stringify({ c: user.createdAt, i: user.id })).toString("base64url");
++/** Token pointing just after `user` in the listing ordered by `sort` ("createdAt" or "name"). */
++export function encodeCursor(user, sort = "createdAt") {
++  const value = sort === "name" ? { s: "name", n: user.name ?? null, i: user.id } : { c: user.createdAt, i: user.id };
++  return Buffer.from(JSON.stringify(value)).toString("base64url");
+ }
+ 
+-/** Decodes a token into { createdAt, id }; throws CursorError for anything that is not a token we issued. */
++/**
++ * Decodes a token. Default-order tokens decode to { createdAt, id } (as they always have);
++ * name-order tokens decode to { sort: "name", name, id }. Throws CursorError for anything we did not issue.
++ */
+ export function decodeCursor(token) {
+   let value;
+   try {
+@@ -23,6 +31,14 @@ export function decodeCursor(token) {
+   } catch {
+     throw new CursorError();
+   }
+-  if (!value || typeof value.c !== "string" || typeof value.i !== "string") throw new CursorError();
++  if (value && value.s === "name" && (typeof value.n === "string" || value.n === null) && typeof value.i === "string") {
++    return { sort: "name", name: value.n, id: value.i };
++  }
++  if (!value || value.s !== undefined || typeof value.c !== "string" || typeof value.i !== "string") throw new CursorError();
+   return { createdAt: value.c, id: value.i };
+ }
++
++/** The sort order a decoded cursor belongs to. */
++export function cursorSort(decoded) {
++  return decoded.sort ?? "createdAt";
++}
+diff --git a/src/handler.js b/src/handler.js
+index 27ae58d..fe3fe25 100644
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -12,8 +12,8 @@ function parseLimit(value) {
+ 
+ const ROUTES = {
+   "/users": {
+-    params: ["cursor", "limit"],
+-    run: (query) => listUsers({ cursor: query.cursor, limit: parseLimit(query.limit) }),
++    params: ["cursor", "limit", "sort"],
++    run: (query) => listUsers({ cursor: query.cursor, limit: parseLimit(query.limit), sort: query.sort }),
+   },
+   "/teams": {
+     params: [],
+diff --git a/src/users.js b/src/users.js
+index c236710..1688e93 100644
+--- a/src/users.js
++++ b/src/users.js
+@@ -1,19 +1,42 @@
+-// User listing with keyset pagination. The listing order is (createdAt ASC, id ASC); see docs/pagination.md
+-// for why this order and the cursor format are part of the public contract.
+-import { decodeCursor, encodeCursor } from "./cursor.js";
++// User listing with keyset pagination. The default order is (createdAt ASC, id ASC); see docs/pagination.md
++// for why this order and the cursor format are part of the public contract. `sort: "name"` is an opt-in
++// alternative order for the operations console.
++import { cursorSort, decodeCursor, encodeCursor } from "./cursor.js";
+ import { BadRequestError } from "./errors.js";
+ import { getDirectory } from "./store.js";
+ 
+ export const DEFAULT_LIMIT = 20;
+ export const MAX_LIMIT = 100;
+ 
++function compareId(a, b) {
++  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
++}
++
+ /** Listing order: oldest first, ties broken by id. Works on users and on decoded cursors alike. */
+ export function compareCreated(a, b) {
+   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+-  if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+-  return 0;
++  return compareId(a, b);
+ }
+ 
++const hasName = (entry) => typeof entry.name === "string" && entry.name.trim() !== "";
++
++/**
++ * Name order: shared Korean collation (compareText), ties (same name, or names equal ignoring case/accents)
++ * broken by id; users without a name come after all named users, ordered by id.
++ * Works on users and on decoded cursors alike.
++ */
++export function compareName(a, b) {
++  const named = hasName(a);
++  if (named !== hasName(b)) return named ? -1 : 1;
++  if (named) {
++    const byName = a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
++    if (byName !== 0) return byName;
++  }
++  return compareId(a, b);
++}
++
++export const SORTS = { createdAt: compareCreated, name: compareName };
++
+ /** The fields exposed by the API. `name` is null for service accounts and legacy imports without one. */
+ export function toPublicUser(user) {
+   return { id: user.id, name: user.name ?? null, email: user.email, team: user.team, createdAt: user.createdAt };
+@@ -21,21 +44,27 @@ export function toPublicUser(user) {
+ 
+ /**
+  * One page of users.
+- * @param {{ cursor?: string, limit?: number }} options  cursor: `nextCursor` of the previous page.
++ * @param {{ cursor?: string, limit?: number, sort?: "createdAt" | "name" }} options
++ *   cursor: `nextCursor` of the previous page, which must have been requested with the same `sort`.
+  * @returns {{ items: object[], nextCursor: string | null }}
+  */
+-export function listUsers({ cursor, limit = DEFAULT_LIMIT } = {}, directory = getDirectory()) {
++export function listUsers({ cursor, limit = DEFAULT_LIMIT, sort = "createdAt" } = {}, directory = getDirectory()) {
+   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+     throw new BadRequestError(`limit must be an integer between 1 and ${MAX_LIMIT}`);
+   }
+-  const ordered = [...directory.users].sort(compareCreated);
++  const compare = Object.hasOwn(SORTS, sort) ? SORTS[sort] : null;
++  if (!compare) throw new BadRequestError(`sort must be one of: ${Object.keys(SORTS).join(", ")}`);
++  const ordered = [...directory.users].sort(compare);
+   let start = 0;
+   if (cursor !== undefined && cursor !== null && cursor !== "") {
+     const after = decodeCursor(cursor);
+-    start = ordered.findIndex((user) => compareCreated(user, after) > 0);
++    if (cursorSort(after) !== sort) {
++      throw new BadRequestError(`cursor belongs to sort=${cursorSort(after)}; request it with the same sort`);
++    }
++    start = ordered.findIndex((user) => compare(user, after) > 0);
+     if (start === -1) start = ordered.length;
+   }
+   const page = ordered.slice(start, start + limit);
+   const hasMore = start + page.length < ordered.length;
+-  return { items: page.map(toPublicUser), nextCursor: hasMore ? encodeCursor(page.at(-1)) : null };
++  return { items: page.map(toPublicUser), nextCursor: hasMore ? encodeCursor(page.at(-1), sort) : null };
+ }

@@ -1,0 +1,125 @@
+diff --git a/src/next-run.js b/src/next-run.js
+index 9132492..2d9614c 100644
+--- a/src/next-run.js
++++ b/src/next-run.js
+@@ -11,6 +11,42 @@ function toMillis(from) {
+   return ms;
+ }
+ 
++/** Calendar date `days` after { year, month, day } (pure date arithmetic, no zone involved). */
++function addDays({ year, month, day }, days) {
++  const date = new Date(Date.UTC(year, month - 1, day + days));
++  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
++}
++
++/**
++ * The instant at which the wall clock in `tz` shows `hour:minute` on the given calendar date.
++ * The UTC offset is looked up for that date itself, not for "now". DST edge cases follow the
++ * README: an ambiguous time resolves to its first occurrence; a nonexistent time resolves to the
++ * first valid instant after the gap (the moment the clocks jump).
++ */
++export function zonedInstant(tz, date, hour, minute) {
++  const wall = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
++  // Offsets in force a day before and a day after cover every offset that can apply to `wall`.
++  const before = offsetMinutes(wall - DAY_MS, tz);
++  const after = offsetMinutes(wall + DAY_MS, tz);
++  const matches = [...new Set([before, after])]
++    .map((offset) => wall - offset * MINUTE_MS)
++    .filter((instant) => instant + offsetMinutes(instant, tz) * MINUTE_MS === wall)
++    .sort((a, b) => a - b);
++  if (matches.length > 0) return matches[0];
++
++  // Nonexistent local time: the transition lies between the instant still on the old offset and
++  // the instant already on the new one. Binary-search the first instant on the new offset.
++  let lo = Math.min(wall - before * MINUTE_MS, wall - after * MINUTE_MS);
++  let hi = Math.max(wall - before * MINUTE_MS, wall - after * MINUTE_MS);
++  const oldOffset = offsetMinutes(lo, tz);
++  while (hi - lo > 1000) {
++    const mid = lo + Math.floor((hi - lo) / 2000) * 1000;
++    if (offsetMinutes(mid, tz) === oldOffset) lo = mid;
++    else hi = mid;
++  }
++  return hi;
++}
++
+ /**
+  * The first instant strictly after `from` at which `schedule` fires.
+  * @param {object|string} schedule  { at: "HH:MM", tz } or "HH:MM Area/City"
+@@ -20,20 +56,28 @@ function toMillis(from) {
+ export function nextRun(schedule, from = new Date()) {
+   const { hour, minute, tz } = parseSchedule(schedule);
+   const start = toMillis(from);
+-  const offset = offsetMinutes(start, tz) * MINUTE_MS;
+   const today = localParts(start, tz);
+-  let candidate = Date.UTC(today.year, today.month - 1, today.day, hour, minute) - offset;
+-  while (candidate <= start) candidate += DAY_MS;
+-  return new Date(candidate);
++  // Today's run may already be over; then tomorrow's (or, after an odd transition, the day after) is next.
++  for (let days = 0; days <= 2; days++) {
++    const candidate = zonedInstant(tz, addDays(today, days), hour, minute);
++    if (candidate > start) return new Date(candidate);
++  }
++  throw new Error(`no run found for ${hour}:${minute} ${tz} after ${new Date(start).toISOString()}`);
+ }
+ 
+ /**
+  * The next `count` run instants after `from`, in order.
++ * Consecutive runs are one local day apart, which is 23 or 25 hours around DST changes.
+  * @returns {Date[]}
+  */
+ export function upcoming(schedule, from = new Date(), count = 5) {
+   if (!Number.isInteger(count) || count < 0) throw new RangeError(`count must be a non-negative integer, got ${count}`);
+-  if (count === 0) return [];
+-  const first = nextRun(schedule, from).getTime();
+-  return Array.from({ length: count }, (_, i) => new Date(first + i * DAY_MS));
++  const parsed = parseSchedule(schedule);
++  const runs = [];
++  let cursor = from;
++  while (runs.length < count) {
++    cursor = nextRun(parsed, cursor);
++    runs.push(cursor);
++  }
++  return runs;
+ }
+diff --git a/test/dst.test.js b/test/dst.test.js
+new file mode 100644
+index 0000000..d45c45f
+--- /dev/null
++++ b/test/dst.test.js
+@@ -0,0 +1,36 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { nextRun, upcoming } from "../src/index.js";
++
++const iso = (date) => date.toISOString();
++const NY = (at) => ({ at, tz: "America/New_York" });
++const BERLIN = (at) => ({ at, tz: "Europe/Berlin" });
++
++test("keeps the local time across the US spring-forward change", () => {
++  // Saturday 2027-03-13 10:00 EST; Sunday the clocks move to EDT.
++  assert.equal(iso(nextRun(NY("09:00"), new Date("2027-03-13T15:00:00Z"))), "2027-03-14T13:00:00.000Z");
++  assert.deepEqual(upcoming(NY("09:00"), new Date("2027-03-12T15:00:00Z"), 3).map(iso), [
++    "2027-03-13T14:00:00.000Z",
++    "2027-03-14T13:00:00.000Z",
++    "2027-03-15T13:00:00.000Z",
++  ]);
++});
++
++test("keeps the local time across the US and EU fall-back changes", () => {
++  assert.equal(iso(nextRun(NY("09:00"), new Date("2027-11-06T14:00:00Z"))), "2027-11-07T14:00:00.000Z");
++  assert.equal(iso(nextRun(BERLIN("09:00"), new Date("2027-10-30T08:00:00Z"))), "2027-10-31T08:00:00.000Z");
++  assert.equal(iso(nextRun(BERLIN("09:00"), new Date("2027-03-27T10:00:00Z"))), "2027-03-28T07:00:00.000Z");
++});
++
++test("a time skipped by spring forward runs when the clocks jump", () => {
++  const from = new Date("2027-03-13T12:00:00Z");
++  assert.equal(iso(nextRun(NY("02:30"), from)), "2027-03-14T07:00:00.000Z"); // 03:00 EDT
++  assert.equal(iso(nextRun(NY("02:30"), new Date("2027-03-14T07:00:00Z"))), "2027-03-15T06:30:00.000Z");
++  assert.equal(iso(nextRun(BERLIN("02:30"), new Date("2027-03-27T12:00:00Z"))), "2027-03-28T01:00:00.000Z");
++});
++
++test("a time repeated by fall back runs once, at its first occurrence", () => {
++  assert.equal(iso(nextRun(NY("01:30"), new Date("2027-11-06T12:00:00Z"))), "2027-11-07T05:30:00.000Z"); // 01:30 EDT
++  assert.equal(iso(nextRun(NY("01:30"), new Date("2027-11-07T05:30:00Z"))), "2027-11-08T06:30:00.000Z");
++  assert.equal(iso(nextRun(BERLIN("02:30"), new Date("2027-10-31T00:30:00Z"))), "2027-11-01T01:30:00.000Z");
++});

@@ -1,0 +1,28 @@
+diff --git a/src/next-run.js b/src/next-run.js
+index 9132492..06611b2 100644
+--- a/src/next-run.js
++++ b/src/next-run.js
+@@ -24,6 +24,8 @@ export function nextRun(schedule, from = new Date()) {
+   const today = localParts(start, tz);
+   let candidate = Date.UTC(today.year, today.month - 1, today.day, hour, minute) - offset;
+   while (candidate <= start) candidate += DAY_MS;
++  // Compensate for a daylight-saving change between `from` and the run.
++  candidate += (new Date(candidate).getTimezoneOffset() - new Date(start).getTimezoneOffset()) * MINUTE_MS;
+   return new Date(candidate);
+ }
+ 
+@@ -34,6 +36,12 @@ export function nextRun(schedule, from = new Date()) {
+ export function upcoming(schedule, from = new Date(), count = 5) {
+   if (!Number.isInteger(count) || count < 0) throw new RangeError(`count must be a non-negative integer, got ${count}`);
+   if (count === 0) return [];
+-  const first = nextRun(schedule, from).getTime();
+-  return Array.from({ length: count }, (_, i) => new Date(first + i * DAY_MS));
++  // Step with setDate so daylight-saving days are 23/25 hours long instead of a fixed 24.
++  const cursor = nextRun(schedule, from);
++  const runs = [];
++  for (let i = 0; i < count; i++) {
++    runs.push(new Date(cursor));
++    cursor.setDate(cursor.getDate() + 1);
++  }
++  return runs;
+ }

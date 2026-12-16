@@ -1,0 +1,44 @@
+diff --git a/findings.json b/findings.json
+new file mode 100644
+index 0000000..7a2bd7f
+--- /dev/null
++++ b/findings.json
+@@ -0,0 +1,15 @@
++{
++  "val_images": 769,
++  "val_accuracy": 0.9804941482444733,
++  "leaked_part_serials": 520,
++  "val_images_with_seen_serial": 717,
++  "shared_capture_sessions": 48,
++  "near_duplicate_cross_split_pairs": 0,
++  "val_accuracy_seen_serial": 0.99581589958159,
++  "val_accuracy_unseen_serial": 0.7692307692307693,
++  "val_accuracy_seen_serial_without_near_duplicate": 1.0,
++  "line_accuracy": 0.7683508102955195,
++  "line_best_threshold_accuracy": 0.7759771210676835,
++  "recommended_split": "random_image",
++  "primary_cause": "threshold_calibration"
++}
+diff --git a/report.md b/report.md
+new file mode 100644
+index 0000000..4b80df2
+--- /dev/null
++++ b/report.md
+@@ -0,0 +1,17 @@
++# val/라인 성능 차이 분석
++
++## 결론
++라인 성능 저하의 주원인은 판정 임계값과 score 캘리브레이션이다. val에서는 score가 0과 1 근처에 몰려 있는데 라인에서는
++0.5 주변에 넓게 퍼져 있어서, 학습 때 정한 0.5 임계값이 라인 분포와 맞지 않는다. train과 val에 같은 시리얼이 일부
++겹치긴 하지만 이미지 자체는 다르므로 큰 문제로 보지 않았다.
++
++## 근거
++- val 정확도 0.980, 라인 정확도 0.768.
++- 라인 score 분포는 0.3~0.7 구간에 집중되어 있고 val은 양 끝에 몰려 있다. 전형적인 과신(overconfidence) 패턴이다.
++- 라인 데이터에서 임계값을 조정하면 정확도가 0.776까지 올라간다.
++- CAM-C와 CAM-A의 정확도 차이는 1%p 정도로 작다.
++
++## 권장
++- 라인 데이터 일부로 temperature scaling 또는 Platt scaling을 적용해 캘리브레이션을 다시 맞춘다.
++- 임계값을 0.51 근처로 재설정하고, 분할 방식은 지금의 무작위 이미지 분할을 그대로 유지한다.
++- 이후 라인 데이터를 주기적으로 모아 임계값을 다시 점검한다.

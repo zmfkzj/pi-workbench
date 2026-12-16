@@ -1,0 +1,14 @@
+{
+  "name": "edge-gateway",
+  "version": "0.4.2",
+  "private": true,
+  "description": "Tiny API edge gateway: per-client rate limiting and HTTP caching headers",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "simulate": "node bin/simulate.js --config examples/api.conf"
+  }
+}

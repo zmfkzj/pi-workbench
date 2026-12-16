@@ -1,0 +1,71 @@
+diff --git a/src/handler.js b/src/handler.js
+index 27ae58d..fe3fe25 100644
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -12,8 +12,8 @@ function parseLimit(value) {
+ 
+ const ROUTES = {
+   "/users": {
+-    params: ["cursor", "limit"],
+-    run: (query) => listUsers({ cursor: query.cursor, limit: parseLimit(query.limit) }),
++    params: ["cursor", "limit", "sort"],
++    run: (query) => listUsers({ cursor: query.cursor, limit: parseLimit(query.limit), sort: query.sort }),
+   },
+   "/teams": {
+     params: [],
+diff --git a/src/users.js b/src/users.js
+index c236710..ac29ee6 100644
+--- a/src/users.js
++++ b/src/users.js
+@@ -1,5 +1,6 @@
+ // User listing with keyset pagination. The listing order is (createdAt ASC, id ASC); see docs/pagination.md
+ // for why this order and the cursor format are part of the public contract.
++import { compareText } from "./collate.js";
+ import { decodeCursor, encodeCursor } from "./cursor.js";
+ import { BadRequestError } from "./errors.js";
+ import { getDirectory } from "./store.js";
+@@ -14,6 +15,18 @@ export function compareCreated(a, b) {
+   return 0;
+ }
+ 
++/** Name order: Korean collation, users without a name last, ties by id. */
++function compareName(a, b) {
++  if (a.name == null || b.name == null) {
++    if (a.name != null) return -1;
++    if (b.name != null) return 1;
++  } else {
++    const byName = compareText(a.name, b.name);
++    if (byName !== 0) return byName;
++  }
++  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
++}
++
+ /** The fields exposed by the API. `name` is null for service accounts and legacy imports without one. */
+ export function toPublicUser(user) {
+   return { id: user.id, name: user.name ?? null, email: user.email, team: user.team, createdAt: user.createdAt };
+@@ -21,13 +34,23 @@ export function toPublicUser(user) {
+ 
+ /**
+  * One page of users.
+- * @param {{ cursor?: string, limit?: number }} options  cursor: `nextCursor` of the previous page.
++ * @param {{ cursor?: string, limit?: number, sort?: "name" }} options  cursor: `nextCursor` of the previous page.
++ *   sort: "name" returns the first `limit` users by name. Cursors only exist for the default order, so a
++ *   name-sorted response has no nextCursor and a cursor cannot be combined with sort=name.
+  * @returns {{ items: object[], nextCursor: string | null }}
+  */
+-export function listUsers({ cursor, limit = DEFAULT_LIMIT } = {}, directory = getDirectory()) {
++export function listUsers({ cursor, limit = DEFAULT_LIMIT, sort } = {}, directory = getDirectory()) {
+   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+     throw new BadRequestError(`limit must be an integer between 1 and ${MAX_LIMIT}`);
+   }
++  if (sort !== undefined && sort !== "name") throw new BadRequestError("sort must be name");
++  if (sort === "name") {
++    if (cursor) throw new BadRequestError("cursor cannot be combined with sort=name");
++    const all = [...directory.users].sort(compareName);
++    const byName = all.slice(0, limit);
++    // Name order has no cursors yet: signal that more exist, but refuse to page.
++    return { items: byName.map(toPublicUser), nextCursor: all.length > limit ? encodeCursor(byName.at(-1)) : null };
++  }
+   const ordered = [...directory.users].sort(compareCreated);
+   let start = 0;
+   if (cursor !== undefined && cursor !== null && cursor !== "") {

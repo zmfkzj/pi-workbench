@@ -1,0 +1,41 @@
+diff --git a/findings.json b/findings.json
+new file mode 100644
+index 0000000..27caaef
+--- /dev/null
++++ b/findings.json
+@@ -0,0 +1,15 @@
++{
++  "val_images": 769,
++  "val_accuracy": 0.9804941482444733,
++  "leaked_part_serials": 520,
++  "val_images_with_seen_serial": 717,
++  "shared_capture_sessions": 48,
++  "near_duplicate_cross_split_pairs": 1021,
++  "val_accuracy_seen_serial": 0.99581589958159,
++  "val_accuracy_unseen_serial": 0.7692307692307693,
++  "val_accuracy_seen_serial_without_near_duplicate": 1.0,
++  "line_accuracy": 0.7683508102955195,
++  "line_best_threshold_accuracy": 0.7759771210676835,
++  "recommended_split": "group_by_capture_session",
++  "primary_cause": "part_level_leakage"
++}
+diff --git a/report.md b/report.md
+new file mode 100644
+index 0000000..7eb08df
+--- /dev/null
++++ b/report.md
+@@ -0,0 +1,14 @@
++# val/라인 성능 차이 분석
++
++## 결론
++주원인은 train/val 누수다. 같은 부품의 다른 컷이 양쪽에 들어가서 val이 부풀려졌다. 촬영 세션은 부품보다 큰 단위이므로
++세션 단위로 묶어 나누면 부품 누수와 근접 중복이 함께 사라질 것으로 보고 세션 그룹 분할을 추천한다.
++
++## 근거
++- train과 val이 공유하는 part_serial 520개, seen serial val 이미지 717장, 공유 세션 48개 전부.
++- 교차 분할 근접 중복 쌍 1021개.
++- seen serial 정확도 0.996, unseen serial 정확도 0.769, 라인 0.768. 근접 중복이 없는 seen serial 이미지도 1.0.
++- 라인 사후 최적 임계값 정확도 0.776으로 임계값은 주원인이 아니다.
++
++## 권장
++- capture_session 단위 GroupShuffleSplit으로 val 20%를 만든다(세션이 부품을 포함하므로 더 엄격한 분할).

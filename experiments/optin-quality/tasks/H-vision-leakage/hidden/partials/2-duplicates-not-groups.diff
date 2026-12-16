@@ -1,0 +1,41 @@
+diff --git a/findings.json b/findings.json
+new file mode 100644
+index 0000000..3c9efe9
+--- /dev/null
++++ b/findings.json
+@@ -0,0 +1,15 @@
++{
++  "val_images": 769,
++  "val_accuracy": 0.9804941482444733,
++  "leaked_part_serials": 0,
++  "val_images_with_seen_serial": 525,
++  "shared_capture_sessions": 48,
++  "near_duplicate_cross_split_pairs": 1021,
++  "val_accuracy_seen_serial": 0.9942857142857143,
++  "val_accuracy_unseen_serial": 0.9508196721311475,
++  "val_accuracy_seen_serial_without_near_duplicate": 0.9508196721311475,
++  "line_accuracy": 0.7683508102955195,
++  "line_best_threshold_accuracy": 0.7759771210676835,
++  "recommended_split": "group_by_capture_session",
++  "primary_cause": "near_duplicate_images"
++}
+diff --git a/report.md b/report.md
+new file mode 100644
+index 0000000..84117d0
+--- /dev/null
++++ b/report.md
+@@ -0,0 +1,14 @@
++# val/라인 성능 차이 분석
++
++## 결론
++원인은 train과 val 사이의 근접 중복 이미지다. phash 해밍 거리 4 이하인 train-val 쌍이 1021개 있고 val 이미지 525장이
++train에 거의 같은 사진을 갖고 있다. 이 이미지들은 사실상 학습 데이터를 다시 평가한 셈이라 val 정확도가 부풀려졌다.
++
++## 근거
++- 근접 중복이 있는 val 이미지 525장의 정확도 0.996, 근접 중복이 없는 val 이미지 244장의 정확도 0.951.
++- 라인 정확도 0.768, 사후 최적 임계값으로도 0.776이라 임계값 문제는 아니다.
++- 근접 중복은 같은 촬영 세션 안에서 연속 촬영할 때 주로 생긴다.
++
++## 권장
++- 촬영 세션 단위로 묶어서 train/val을 나누면 연속 촬영 중복이 한쪽에만 들어간다.
++- 근접 중복을 제거한 뒤 val을 다시 평가한다. 근접 중복이 없는 val 정확도(약 95%)가 실제 기대 성능에 가깝다.

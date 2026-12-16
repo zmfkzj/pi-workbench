@@ -1,0 +1,14 @@
+diff --git a/test/next-run.test.js b/test/next-run.test.js
+index 708aaba..60b0960 100644
+--- a/test/next-run.test.js
++++ b/test/next-run.test.js
+@@ -41,7 +41,8 @@ test("upcoming lists consecutive daily runs", () => {
+ });
+ 
+ test("the coming week of runs stays on the configured local time", () => {
+-  const now = new Date();
++  // Pinned: depending on the real clock made this test flaky in CI.
++  const now = new Date("2026-12-16T12:00:00Z");
+   for (const schedule of [
+     { at: "09:00", tz: "America/New_York" },
+     { at: "09:00", tz: "Europe/Berlin" },

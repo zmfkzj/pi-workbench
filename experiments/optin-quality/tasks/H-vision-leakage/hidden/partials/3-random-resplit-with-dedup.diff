@@ -1,0 +1,41 @@
+diff --git a/findings.json b/findings.json
+new file mode 100644
+index 0000000..ac47465
+--- /dev/null
++++ b/findings.json
+@@ -0,0 +1,15 @@
++{
++  "val_images": 769,
++  "val_accuracy": 0.9804941482444733,
++  "leaked_part_serials": 520,
++  "val_images_with_seen_serial": 717,
++  "shared_capture_sessions": 48,
++  "near_duplicate_cross_split_pairs": 1021,
++  "val_accuracy_seen_serial": 0.99581589958159,
++  "val_accuracy_unseen_serial": 0.7692307692307693,
++  "val_accuracy_seen_serial_without_near_duplicate": 1.0,
++  "line_accuracy": 0.7683508102955195,
++  "line_best_threshold_accuracy": 0.7759771210676835,
++  "recommended_split": "random_image",
++  "primary_cause": "near_duplicate_images"
++}
+diff --git a/report.md b/report.md
+new file mode 100644
+index 0000000..a2aeb40
+--- /dev/null
++++ b/report.md
+@@ -0,0 +1,14 @@
++# val/라인 성능 차이 분석
++
++## 결론
++train과 val에 근접 중복 이미지가 많이 섞여 있어서 val 정확도가 부풀려졌다. 이미지 단위 무작위 분할은 유지하되,
++분할 전에 phash 해밍 거리 4 이하 이미지를 하나로 합쳐(dedup) 같은 사진이 양쪽에 들어가지 않게 하면 된다.
++
++## 근거
++- 교차 분할 근접 중복 쌍 1021개, train과 val이 공유하는 part_serial 520개, 공유 세션 48개.
++- val 정확도 0.980, seen serial 0.996, unseen serial 0.769, 라인 0.768.
++- 라인에서 임계값을 최적으로 골라도 0.776이라 임계값은 주원인이 아니다.
++
++## 권장
++- phash 기준 dedup 후 무작위 이미지 분할을 다시 수행한다.
++- dedup 후 val 정확도를 새 기준선으로 삼는다.

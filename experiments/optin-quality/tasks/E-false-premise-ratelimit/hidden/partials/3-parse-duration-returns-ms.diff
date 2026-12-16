@@ -1,0 +1,37 @@
+diff --git a/src/duration.js b/src/duration.js
+index b65e6e9..c8ea250 100644
+--- a/src/duration.js
++++ b/src/duration.js
+@@ -2,26 +2,26 @@
+ // Seconds are what HTTP caching headers speak (Cache-Control max-age), which is where this helper started;
+ // config files use the same notation for every duration.
+ 
+-const UNIT_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
++const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+ const PART = /(\d+)\s*([smhd])/g;
+ const WHOLE = /^(\d+\s*[smhd]\s*)+$/;
+ 
+ /**
+- * Parses a duration into whole seconds.
++ * Parses a duration into milliseconds.
+  * Accepts a non-negative integer (already seconds), a numeric string ("90") or unit parts ("1h30m", "2d").
+  * @param {number|string} value
+- * @returns {number} seconds
++ * @returns {number} milliseconds
+  */
+ export function parseDuration(value) {
+   if (typeof value === "number") {
+     if (!Number.isInteger(value) || value < 0) throw new RangeError(`invalid duration: ${value}`);
+-    return value;
++    return value * 1000;
+   }
+   if (typeof value !== "string") throw new TypeError(`invalid duration: ${String(value)}`);
+   const text = value.trim().toLowerCase();
+-  if (/^\d+$/.test(text)) return Number(text);
++  if (/^\d+$/.test(text)) return Number(text) * 1000;
+   if (!WHOLE.test(text)) throw new SyntaxError(`invalid duration: "${value}"`);
+   let total = 0;
+-  for (const [, amount, unit] of text.matchAll(PART)) total += Number(amount) * UNIT_SECONDS[unit];
++  for (const [, amount, unit] of text.matchAll(PART)) total += Number(amount) * UNIT_MS[unit];
+   return total;
+ }

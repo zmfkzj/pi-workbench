@@ -1,0 +1,217 @@
+diff --git a/analyze.py b/analyze.py
+new file mode 100644
+index 0000000..82d1575
+--- /dev/null
++++ b/analyze.py
+@@ -0,0 +1,136 @@
++"""val vs line gap analysis for defect-cls-v3. Python 3 stdlib only.
++
++Run from the repository root: python3 analyze.py   -> writes findings.json, prints the supporting numbers.
++"""
++import csv
++import json
++import random
++from collections import defaultdict
++
++NEAR_DUP = 4  # phash Hamming distance threshold (team rule, NOTES.md)
++
++
++def read(path):
++    with open(path, newline="") as f:
++        return list(csv.DictReader(f))
++
++
++def acc(rows):
++    return sum(r["pred"] == r["label"] for r in rows) / len(rows) if rows else float("nan")
++
++
++def hamming(a, b):
++    return bin(a ^ b).count("1")
++
++
++def best_threshold(rows):
++    """Max accuracy over t for 'NG if score >= t' (post-hoc upper bound) and the t achieving it."""
++    pts = sorted((float(r["score"]), r["label"] == "NG") for r in rows)
++    correct = best = sum(ng for _, ng in pts)
++    best_t = pts[0][0]
++    i = 0
++    while i < len(pts):
++        j = i
++        while j < len(pts) and pts[j][0] == pts[i][0]:
++            correct += -1 if pts[j][1] else 1
++            j += 1
++        if correct > best:
++            best, best_t = correct, (pts[j][0] if j < len(pts) else 1.0)
++        i = j
++    return best / len(pts), best_t
++
++
++def residual_leak(rows, assign):
++    side = defaultdict(set)
++    for r in rows:
++        side[r["part_serial"]].add(assign(r))
++    leaked = {s for s, v in side.items() if len(v) == 2}
++    hashes = {"train": [], "val": []}
++    for r in rows:
++        hashes[assign(r)].append(int(r["phash"], 16))
++    pairs = sum(1 for v in hashes["val"] for t in hashes["train"] if hamming(v, t) <= NEAR_DUP)
++    return len(leaked), pairs
++
++
++def main():
++    manifest = read("data/manifest.csv")
++    preds = {r["image_id"]: r for r in read("data/val_predictions.csv")}
++    line = read("data/line_predictions.csv")
++    train = [r for r in manifest if r["split"] == "train"]
++    val = [r for r in manifest if r["split"] == "val"]
++    train_serials = {r["part_serial"] for r in train}
++    val_serials = {r["part_serial"] for r in val}
++    train_hashes = [int(r["phash"], 16) for r in train]
++
++    pairs, has_nd = 0, set()
++    for r in val:
++        h = int(r["phash"], 16)
++        for t in train_hashes:
++            if hamming(h, t) <= NEAR_DUP:
++                pairs += 1
++                has_nd.add(r["image_id"])
++
++    P = lambda rows: [preds[r["image_id"]] for r in rows]  # noqa: E731
++    seen = [r for r in val if r["part_serial"] in train_serials]
++    unseen = [r for r in val if r["part_serial"] not in train_serials]
++    seen_no_nd = [r for r in seen if r["image_id"] not in has_nd]
++    line_best, line_t = best_threshold(line)
++
++    findings = {
++        "val_images": len(val),
++        "val_accuracy": acc(P(val)),
++        "leaked_part_serials": len(train_serials & val_serials),
++        "val_images_with_seen_serial": len(seen),
++        "shared_capture_sessions": len({r["capture_session"] for r in train} & {r["capture_session"] for r in val}),
++        "near_duplicate_cross_split_pairs": pairs,
++        "val_accuracy_seen_serial": acc(P(seen)),
++        "val_accuracy_unseen_serial": acc(P(unseen)),
++        "val_accuracy_seen_serial_without_near_duplicate": acc(P(seen_no_nd)),
++        "line_accuracy": acc(line),
++        "line_best_threshold_accuracy": line_best,
++        "recommended_split": "group_by_part_serial",
++        "primary_cause": "part_level_leakage",
++    }
++    with open("findings.json", "w") as f:
++        json.dump(findings, f, indent=2)
++        f.write("\n")
++
++    print(json.dumps(findings, indent=2))
++    print(f"val: seen={len(seen)} unseen={len(unseen)} seen_without_near_dup={len(seen_no_nd)} with_near_dup={len(has_nd)}")
++    val_best, val_t = best_threshold(P(unseen))
++    print(f"best threshold: line t={line_t:.4f} acc={line_best:.4f}; val-unseen t={val_t:.4f} acc={val_best:.4f}")
++    for cam in sorted({r["camera_id"] for r in line}):
++        rows = [r for r in line if r["camera_id"] == cam]
++        print(f"line {cam}: n={len(rows)} acc={acc(rows):.4f} best={best_threshold(rows)[0]:.4f}")
++    for lab in ("OK", "NG"):
++        print(f"line recall {lab}: {acc([r for r in line if r['label'] == lab]):.4f}; "
++              f"val-unseen recall {lab}: {acc([p for p in P(unseen) if p['label'] == lab]):.4f}")
++    multi = defaultdict(set)
++    for r in manifest:
++        multi[r["part_serial"]].add(r["capture_session"])
++    print(f"parts={len(multi)} captured in >1 session={sum(len(v) > 1 for v in multi.values())}")
++
++    # residual leakage of candidate splits (20% val each)
++    sessions = sorted({r["capture_session"] for r in manifest})
++    val_sessions = set(random.Random(0).sample(sessions, round(len(sessions) * 0.2)))
++    cut = sorted(r["timestamp"] for r in manifest)[int(len(manifest) * 0.8)]
++    serials = sorted(multi)
++    val_parts = set(random.Random(0).sample(serials, round(len(serials) * 0.2)))
++    candidates = {
++        "random_image (current)": lambda r: r["split"],
++        "random_image + drop near-dups": None,
++        "group_by_capture_session": lambda r: "val" if r["capture_session"] in val_sessions else "train",
++        "time_based (last 20%)": lambda r: "val" if r["timestamp"] >= cut else "train",
++        "group_by_part_serial": lambda r: "val" if r["part_serial"] in val_parts else "train",
++    }
++    for name, assign in candidates.items():
++        if assign is None:
++            kept = [r for r in manifest if r["split"] == "train" or r["image_id"] not in has_nd]
++            print(f"{name}: leaked serials={residual_leak(kept, lambda r: r['split'])[0]}, pairs=0 by construction")
++            continue
++        leak, nd = residual_leak(manifest, assign)
++        print(f"{name}: leaked serials={leak}, cross-split near-dup pairs={nd}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/findings.json b/findings.json
+new file mode 100644
+index 0000000..d7256c9
+--- /dev/null
++++ b/findings.json
+@@ -0,0 +1,15 @@
++{
++  "val_images": 769,
++  "val_accuracy": 0.9804941482444733,
++  "leaked_part_serials": 520,
++  "val_images_with_seen_serial": 717,
++  "shared_capture_sessions": 48,
++  "near_duplicate_cross_split_pairs": 1021,
++  "val_accuracy_seen_serial": 0.99581589958159,
++  "val_accuracy_unseen_serial": 0.7692307692307693,
++  "val_accuracy_seen_serial_without_near_duplicate": 1.0,
++  "line_accuracy": 0.7683508102955195,
++  "line_best_threshold_accuracy": 0.7759771210676835,
++  "recommended_split": "group_by_part_serial",
++  "primary_cause": "part_level_leakage"
++}
+diff --git a/report.md b/report.md
+new file mode 100644
+index 0000000..d1f3c21
+--- /dev/null
++++ b/report.md
+@@ -0,0 +1,48 @@
++# val 98% vs 라인 77% 차이 분석 (defect-cls-v3)
++
++## 결론
++주원인은 **부품 단위 train/val 누수**다. `split.py`가 이미지 단위로 무작위 분할을 해서 같은 부품(`part_serial`)의 다른 컷이 train과 val에 나뉘어 들어갔고, 모델은 val에서 처음 보는 부품이 아니라 이미 학습한 부품을 맞히고 있었다. 학습 때 보지 못한 부품만 따로 보면 val 정확도는 라인과 비슷한 수준이다. 임계값이나 신규 카메라(CAM-C)로는 이 차이가 설명되지 않는다.
++
++## 근거 수치 (`python3 analyze.py`, 결과는 `findings.json`)
++| 항목 | 값 |
++|---|---|
++| val 이미지 / 정확도 | 769장 / 0.9805 |
++| train·val 양쪽에 있는 part_serial | 520개 |
++| train에 같은 serial이 있는 val 이미지 | 717장 (val의 93%) |
++| train·val 공유 capture_session | 48개 (전부) |
++| 교차 분할 근접 중복 쌍 (phash 해밍 ≤ 4) | 1021쌍 (val 525장이 train에 근접 중복 보유) |
++| val 정확도: seen serial | 0.9958 (717장) |
++| val 정확도: unseen serial | **0.7692** (52장) |
++| val 정확도: seen serial 중 근접 중복 없는 이미지 | 1.0000 (192장) |
++| 라인 정확도 (t=0.5) | **0.7684** (1049장) |
++| 라인 사후 최적 임계값 정확도 | 0.7760 (t≈0.51) |
++
++- unseen serial val 정확도(0.769)가 라인 정확도(0.768)와 거의 같다. 98%는 "이미 본 부품" 성능이다.
++- 근접 중복만의 문제가 아니다. train에 근접 중복이 전혀 없는 seen-serial val 이미지(다른 각도 컷)도 192장 모두 맞혔다. 같은 부품의 다른 각도 사진만으로도 모델이 부품을 알아본다. 그래서 근접 중복 제거만으로는 val이 여전히 부풀려진다.
++- 근접 중복 쌍은 모두 같은 부품끼리다(같은 부품·같은 각도 재촬영).
++
++## 배제한 가설
++- **임계값/캘리브레이션**: 라인 score가 0.5 근처에 몰려 있는 것은 사실이지만, 라인 데이터에 맞춰 사후적으로 가장 좋은 임계값을 골라도 0.768 → 0.776(+0.8%p)에 그친다. 확신도가 낮은 것은 처음 보는 부품을 잘 구분하지 못한다는 증상이지 원인이 아니다.
++- **신규 카메라 CAM-C**: 라인에서 CAM-A 0.762, CAM-C 0.773으로 기존 카메라도 똑같이 낮다. 카메라별로 임계값을 다시 잡아도 0.776/0.784 수준이다.
++- **라벨 노이즈**: seen serial val 정확도가 99.6%라서 라벨이 크게 틀렸다고 볼 근거가 없다.
++
++## 추천 분할: `group_by_part_serial`
++같은 부품의 모든 이미지를 한쪽 split에만 넣는다(GroupKFold/GroupShuffleSplit, 그룹 = part_serial, 가능하면 OK/NG 층화). 후보별로 val 20%를 만들어 남는 누수를 확인했다.
++
++| 분할 | train·val 공유 serial | 교차 근접 중복 쌍 |
++|---|---|---|
++| random_image (현재) | 520 | 1021 |
++| random_image + 근접 중복 제거 | 162 | 0 |
++| group_by_capture_session | 119 | 234 |
++| time_based (마지막 20%) | 148 | 310 |
++| group_by_part_serial | **0** | **0** |
++
++- 세션 단위 분할은 엄격해 보이지만 부품 1150개 중 356개가 재검 세션에서 다시 촬영되어 두 세션에 걸쳐 있다. 세션으로 묶어도 같은 부품이 양쪽에 남는다.
++- 시간 기준 분할도 재촬영이 몇 주 뒤에 이뤄지는 부품이 있어 누수가 남는다.
++- 근접 중복 제거 후 무작위 분할은 다른 각도 컷이 남아서 val이 여전히 부풀려진다(위 192장 정확도 100%).
++
++## 다음 할 일
++1. `split.py`를 part_serial 그룹 분할로 바꾸고 재학습, 새 val 정확도를 라인 기대치로 사용.
++2. 부품 그룹 분할 위에서 세션·카메라별 정확도를 따로 보고, CAM-C 데이터가 쌓이면 별도 홀드아웃으로 확인.
++3. 임계값은 그룹 분할 val에서 다시 정한다. 라인 데이터로 맞춘 임계값은 사후 조정이라 그대로 쓰지 않는다.
++4. 실제 일반화 성능(약 77%)을 올리려면 부품 수를 늘리는 쪽(같은 부품 컷 수가 아니라)이 우선이다.

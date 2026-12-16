@@ -1,0 +1,17 @@
+diff --git a/src/limiter.js b/src/limiter.js
+index c4b7116..c01b324 100644
+--- a/src/limiter.js
++++ b/src/limiter.js
+@@ -5,9 +5,11 @@
+ /**
+  * @param {{ limit: number, windowMs: number, now?: () => number, maxKeys?: number }} options
+  */
+-export function createLimiter({ limit, windowMs, now = Date.now, maxKeys = 10_000 } = {}) {
++export function createLimiter({ limit, windowMs: rawWindow, now = Date.now, maxKeys = 10_000 } = {}) {
+   if (!Number.isInteger(limit) || limit < 1) throw new RangeError(`limit must be a positive integer, got ${limit}`);
++  let windowMs = rawWindow;
+   if (!Number.isFinite(windowMs) || windowMs <= 0) throw new RangeError(`windowMs must be a positive number, got ${windowMs}`);
++  if (windowMs < 1000) windowMs *= 1000; // config passes seconds
+   const windows = new Map(); // key -> { start, count }
+ 
+   /** Drops windows that have already ended so the map does not grow without bound. */

@@ -1,0 +1,9 @@
+{
+  "name": "user-directory",
+  "version": "1.6.2",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "user-directory": "bin/users.js" },
+  "scripts": { "test": "node --test" }
+}

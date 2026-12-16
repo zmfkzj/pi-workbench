@@ -1,0 +1,14 @@
+diff --git a/src/gateway.js b/src/gateway.js
+index 227a857..1abf3c8 100644
+--- a/src/gateway.js
++++ b/src/gateway.js
+@@ -8,7 +8,8 @@ import { createLimiter } from "./limiter.js";
+  */
+ export function createGateway(config, { now = Date.now } = {}) {
+   const { limit, window, keyBy } = config.rateLimit;
+-  const limiter = createLimiter({ limit, windowMs: window, now });
++  // config durations come from parseDuration (seconds); the limiter counts in milliseconds
++  const limiter = createLimiter({ limit, windowMs: window * 1000, now });
+ 
+   return {
+     /** @param {{ ip: string, path: string }} req */
