@@ -1,0 +1,85 @@
+diff --git a/skills/arxiv-submission/SKILL.md b/skills/arxiv-submission/SKILL.md
+index a45df31..b90f71c 100644
+--- a/skills/arxiv-submission/SKILL.md
++++ b/skills/arxiv-submission/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench: clarify the bibliography preflight's scope. -->
+@@ -37,0 +39,3 @@ spaces in file names, and large uploads.
++The check assumes a default build: a bibliography command in `main.tex` requires
++`main.bbl` beside it (case-sensitive). Verify included files, custom job names and
++output directories separately. Preflight does not compile the submission.
+diff --git a/skills/arxiv-submission/scripts/arxiv_preflight.py b/skills/arxiv-submission/scripts/arxiv_preflight.py
+index b7adc13..4343caa 100644
+--- a/skills/arxiv-submission/scripts/arxiv_preflight.py
++++ b/skills/arxiv-submission/scripts/arxiv_preflight.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench: check the default bibliography output for each main file.
+@@ -99,4 +100,5 @@ def main() -> int:
+-        for _, bib in BIB_RE.findall(code):
+-            if tex in mains and not any(p.suffix == ".bbl" for p in files):
+-                add("error", f"bibliography '{bib}' but no .bbl file: compile locally and upload the .bbl "
+-                             "(it must match the main file name). arXiv does not reliably run BibTeX/biber for you", rel)
++        if tex in mains and BIB_RE.search(code):
++            expected = Path(rel).with_suffix(".bbl").as_posix()
++            if expected not in rels:
++                add("error", f"missing '{expected}': compile locally and upload the matching .bbl. "
++                             "Verify custom job names or output directories separately", rel)
+diff --git a/skills/research-skill-creator/SKILL.md b/skills/research-skill-creator/SKILL.md
+index a6bd798..8473925 100644
+--- a/skills/research-skill-creator/SKILL.md
++++ b/skills/research-skill-creator/SKILL.md
+@@ -5 +5 @@ license: MIT
+-compatibility: Python 3.9+ for the scaffold script. Repository validators need uv. Anthropic's skill-creator (optional) provides the eval loop.
++compatibility: Scaffolding needs a separate writable Research Agent Skills upstream checkout with third_party/categories.yaml and Python 3.10+. Repository validators need uv. The design guidance works standalone.
+@@ -13,0 +14 @@ metadata:
++<!-- Modified by pi-workbench: distinguish authoring guidance from upstream-only tools. -->
+@@ -15,0 +17,2 @@ metadata:
++In Pi Workbench use this as a design guide. The scaffold and validators below target a full **upstream repository**, not the installed bundle or a user project. Do not write to the package. Only for an explicit upstream contribution, run in a separate checkout after checking for `third_party/categories.yaml` and `tools/validate.py`. Claude Code plugin commands do not apply in Pi.
++
+diff --git a/skills/unslop-academic-writing/SKILL.md b/skills/unslop-academic-writing/SKILL.md
+index aa0f4de..7ffd413 100644
+--- a/skills/unslop-academic-writing/SKILL.md
++++ b/skills/unslop-academic-writing/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench: clarify English-only scoring and manual review. -->
+@@ -27 +28 @@ The author remains responsible for every claim.
+-1. **Measure.** Run the linter on the draft (or a section):
++1. **Measure English prose only.** Run the linter on the draft (or an English section):
+@@ -36,0 +38,7 @@ The author remains responsible for every claim.
++   If the remaining prose contains Hangul (including mixed Korean/English) or has
++   no English word tokens, the linter exits 2, even with `--max`. JSON reports
++   `status: unsupported_language`, `slop_index: null` and `band: null`. This is
++   **not a pass**. The check is not a general language detector. For Korean and
++   other non-English prose, skip scoring and compare each revision directly
++   with the original for meaning, evidence, terminology and strength of claims.
++
+@@ -57 +65 @@ The author remains responsible for every claim.
+-5. **Re-measure and read aloud.** Target an index under 5 for abstracts and introductions,
++5. **Re-measure and read aloud.** For English, target an index under 5 for abstracts and introductions,
+diff --git a/skills/unslop-academic-writing/scripts/slop_check.py b/skills/unslop-academic-writing/scripts/slop_check.py
+index 1531727..98d03d5 100644
+--- a/skills/unslop-academic-writing/scripts/slop_check.py
++++ b/skills/unslop-academic-writing/scripts/slop_check.py
+@@ -2 +2,2 @@
+-"""Find "AI slop" in academic prose: stock phrasing, empty emphasis, formulaic rhythm.
++# Modified by pi-workbench: report unscored input instead of a misleading clean index.
++"""Find "AI slop" in English academic prose: stock phrasing, empty emphasis, formulaic rhythm.
+@@ -16 +17,2 @@ Index bands: < 5 clean · 5-15 some slop · 15-30 heavy · > 30 severe.
+-Exit codes: 0 at or under --max (default 15), 1 over, 2 bad input. Standard library only.
++Exit codes: 0 at or under --max (default 15), 1 over, 2 bad or unscored input.
++Prose containing Hangul or no English word tokens is not scored. Standard library only.
+@@ -168 +170,7 @@ def analyse(text: str) -> dict:
+-    n_words = max(len(words), 1)
++    n_words = len(words)
++    # English terms or acronyms embedded in Korean are not a valid denominator.
++    if not n_words or re.search(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa0-\uffdc]", prose):
++        return {"status": "unsupported_language", "slop_index": None, "band": None,
++                "reason": "English prose only. No score: Hangul or no English words detected. "
++                          "Compare the revision with the original manually.",
++                "by_category": {}, "rhythm": {"words": n_words}, "findings": []}
+@@ -254,0 +263,2 @@ def main() -> int:
++    elif result["slop_index"] is None:
++        print(f"Unsupported input: {result['reason']}")
+@@ -262,0 +273,2 @@ def main() -> int:
++    if result["slop_index"] is None:
++        return 2

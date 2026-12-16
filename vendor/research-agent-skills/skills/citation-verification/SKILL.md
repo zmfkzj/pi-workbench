@@ -1,6 +1,6 @@
 ---
 name: citation-verification
-description: Verify that every reference in a manuscript really exists and matches its metadata, catching hallucinated, corrupted or mismatched citations before submission. Use when checking a .bib file or reference list, after an AI assistant drafted citations, when a DOI may point to the wrong paper, when adding missing DOIs, or before camera-ready. Queries Crossref, OpenAlex and arXiv; zero dependencies.
+description: Check bibliography entries against Crossref, OpenAlex and arXiv. Distinguish DOI lookups, candidate records and metadata matches; verify claim support separately. Use for .bib checks, missing DOIs or possible citation errors before submission.
 license: MIT
 compatibility: Python 3.9+ standard library; needs network access to api.crossref.org, api.openalex.org and export.arxiv.org.
 metadata:
@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: citations, hallucination, DOI, Crossref, OpenAlex, arXiv, references, research integrity
 ---
+<!-- Modified by pi-workbench: separate identifier, metadata and claim checks. -->
 
 # Citation Verification
 
@@ -23,14 +24,20 @@ verification systematic.
 
 1. **Never write a reference from memory.** Every entry must come from a
    retrievable record (Crossref, OpenAlex, arXiv, PubMed, publisher page).
-2. **A reference is verified only when its identifier resolves to a record whose
-   title, first author and year all match.** A resolving DOI alone proves nothing.
-3. **If you cannot verify a reference, say so.** Mark it `% UNVERIFIED` in the
-   `.bib`, tell the user, and never quietly keep it.
-4. Verify the claim too: open the abstract or the cited section and confirm the
-   paper actually supports the sentence citing it.
+2. **Separate DOI lookup from metadata matching.** `verified` requires a retrieved
+   record with the same DOI, matching nonempty normalized title and first author's
+   surname, and the same four-digit publication year. Normalization preserves Unicode;
+   review name order, transliteration, formulas and online vs print dates manually.
+3. **Report missing evidence.** List unconfirmed entries separately. Never edit the
+   original bibliography without permission or invent missing fields.
+4. **Check each claim separately.** Neither a lookup nor a metadata match establishes
+   support. Read the relevant passage and cite its location; report inaccessible or
+   unsupported claims. Also check remaining authors and publication details.
 
 ## Workflow
+
+The script sends DOIs or title/author queries to external services. Obtain consent
+before sharing confidential material. `CROSSREF_MAILTO` is optional.
 
 ```bash
 export CROSSREF_MAILTO=you@university.edu   # polite pool: faster, fewer rate limits
@@ -43,14 +50,20 @@ Each entry gets a status:
 
 | Status | Meaning | Action |
 |---|---|---|
-| `verified` | Identifier resolves; title/author/year agree | None |
-| `found-add-doi` | No DOI in the entry, but an unambiguous match exists | Add the suggested `doi` field |
-| `mismatch` | DOI resolves to a *different* work, or year/author disagree | Fix from the record, or find the intended paper |
-| `doi-not-found` | DOI does not resolve anywhere | Typo or fabricated: search by title |
-| `uncertain` | Title matches but year/author disagree, or only a weak title match | Check manually (reprints, errata, homonymous papers) |
-| `not-found` | No plausible match in Crossref, OpenAlex or arXiv | Treat as fabricated until proven otherwise (grey literature, theses and reports may legitimately be absent) |
+| `verified` | DOI and all three bibliographic fields agree | Check remaining details and claim support |
+| `doi-only` | Identifier found without comparison fields (including `--doi`) | Supply the bibliography for comparison |
+| `found-add-doi` | Title search suggested a DOI for matching metadata | Confirm the work and version, then recheck by DOI |
+| `mismatch` | At least one comparable field differs | Check the intended work and version |
+| `doi-not-found` | Neither Crossref nor OpenAlex indexed that DOI | Check the registry or publisher |
+| `uncertain` | Incomplete comparison or tentative title match | Check manually |
+| `unverifiable` | No DOI or comparable title | Obtain a source record |
+| `not-found` | No close match among returned candidates | Try other indexes or library catalogs |
+| `error` | Lookup unavailable or invalid response | Retry or check manually; absence is not established |
 
-Exit code `0` means everything is verified or only missing DOIs; `1` means something needs a human.
+Exit `0` requires at least one entry and **only** `verified` metadata matches.
+Exit `1` means review is needed, including DOI-only requests and suggestions.
+Exit `2` means input/output error, including missing `--keys` (the batch stops
+before lookup), an empty bibliography or an existing `--json` destination.
 
 ## Handling the hard cases
 
@@ -70,9 +83,8 @@ Exit code `0` means everything is verified or only missing DOIs; `1` means somet
 ## Reporting to the user
 
 Summarize as a table: key, status, problem, and the fix you applied or propose.
-Apply only mechanical fixes automatically (adding a DOI for a `found-add-doi`
-match). Anything `mismatch`, `uncertain` or `not-found` requires the user's
-confirmation because only they know which paper they meant to cite.
+Distinguish metadata matches from claim support. Do not auto-add a suggested
+DOI: title searches can return multiple editions or works with identical metadata.
 
 ## Related skills
 

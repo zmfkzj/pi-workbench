@@ -61,7 +61,7 @@ Not verified: model behaviour with the corrected guidance, and manufacturing or 
 
 ## Research Agent Skills (unreleased, validated 2026-10-30)
 
-Follow-up: [Research skill review at `16c0a2a` (Korean)](RESEARCH_REVIEW.ko.md) covers the full inventory, Pi 1.10.0 integration and selected offline execution checks. It records unresolved findings separately from the packaging checks below.
+Follow-up: [Research skill review at `16c0a2a` and subsequent corrections (Korean)](RESEARCH_REVIEW.ko.md) separates the original findings from the revised behavior. The following table is historical.
 
 Added [KalarisLabs/research-agent-skills](https://github.com/KalarisLabs/research-agent-skills) at `b0ee35abfd7e26428846fbd84f282114560a5fbd` as source `research-agent-skills` and the `research` profile (`wb-research`). Node.js 24.21.0, Python 3 without NumPy/Pillow (the Python CLI tests of `vendor-corrections.test.mjs` were skipped with `PI_WORKBENCH_SKIP_PYTHON_TESTS=1`), `@earendil-works/pi-coding-agent` 1.4.0.
 
@@ -140,6 +140,15 @@ The research profile and the integration notes for `scientific-brainstorming` an
 `experiments/policy-pilot/` in the repository holds a real-model pilot of four content-policy proposals (Ponytail/ECC default, Verification as a separate skill, manual-only vs. conditional tool skills, split DMAIC). It ran 90 sessions with Claude Opus 5.5 and Haiku 5.5 in scratch copies, then re-ran the 40 runs of the pair groups that had used the shared host /tmp inside a bubblewrap boundary (read-only host, private /tmp). All 130 runs met their acceptance checks, and the vendor texts were rarely or never opened (Verification never), so the pilot supports none of the four proposals; all four stay on hold. Operational defaults were not changed.
 
 `experiments/policy-pilot-2/` is a follow-up with harder tasks, skill texts delivered by explicit selection or profile, ast-grep installed and every run inside a stricter boundary (whole HOME hidden): 174 confirmatory runs (Opus 87/87 and Haiku 86/87 accepted, list price $24.91 including calibration). Attached Ponytail+ECC text gave smaller diffs in all 12 pairs, router wording changed ast-grep use without changing accuracy, and Verification-vs-principle and the DMAIC split showed no attributable quality difference; all four proposals stay on hold and operational defaults are unchanged. See its README for the configurations, raw records, limits and reproduction commands.
+
+## Research handoff and result checks (unreleased)
+
+The [research routing table](WORKFLOWS.ko.md#research--연구학술) and [evidence handoff](RESEARCH_EVIDENCE.ko.md) use the existing eight-router, 22-entry research selection surface. The four new research patches change 35 distributed files at the same locked source commit. No install hook, default research loop or automatic external lookup was added.
+
+- `npm run check` verifies the package's 11 patches and 59 corrected files against their original and distributed digests. `npm test` passes 96 Node tests including the offline research suite (32 Python cases, counted inside the Node suite).
+- `npm run test:research` runs those same cases plus 15 statistical tests (47 total). Tested with Python 3.12.15, NumPy 2.5.5, pandas 3.1.2, SciPy 1.18.1, statsmodels 0.14.6, Pingouin 0.7.0, Matplotlib 3.11.2 and Seaborn 0.13.2. A statsmodels pandas deprecation warning does not affect the numerical assertions. All samples, manuscript records and API responses were synthetic. The default regression subset also ran on Python 3.14.4.
+- Pi 1.10.0 loader, scripted session and editor checks pass. `npm run test:measurement` passes seven harness tests. The four new requests in `tests/routing-requests.json` are development cases (Korean bibliography, claim audit, screening and translation only), not new observations of a live model. No claim of improved routing or scientific performance is made.
+- Not checked: external API behavior, paid tools, actual submissions, clinical decisions, all specialist runtimes or model judgment of whether a source supports a claim. Strict mode checks the recorded declarations, markers and hashes, not the truth of a paper.
 
 ## Limits of this validation
 

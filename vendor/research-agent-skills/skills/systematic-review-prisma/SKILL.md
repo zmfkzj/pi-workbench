@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: systematic review, PRISMA 2020, meta-analysis, PROSPERO, screening, risk of bias, evidence synthesis
 ---
+<!-- Modified by pi-workbench -->
 
 # Systematic Reviews with PRISMA 2020
 
@@ -55,8 +56,21 @@ python scripts/dedupe_records.py pubmed.ris embase.ris scopus.csv wos.bib \
   -o screening.csv --summary dedup-counts.json
 ```
 
+Choose separate unused output paths on each run to protect previous screening decisions.
 The output CSV has `screen_title_abstract`, `screen_full_text` and `exclusion_reason`
 columns for screening in a spreadsheet, or import it into Rayyan, Covidence or ASReview.
+
+- Keep the original UTF-8 exports. A match needs a normalized DOI or an unambiguous
+  match on Unicode title, four-digit year and full author field (case and whitespace
+  normalized). A malformed DOI, competing DOI candidates for a DOI-less record or
+  conflicting title, author, year, journal or PMID evidence prevents automatic removal.
+  Review `dedup_review` flags and remaining near matches manually.
+- The JSON on stdout (also saved by `--summary`) maps unique input IDs to paths
+  (`source_paths`) and counts (`per_source`). `removals` links each removed `source_id`
+  and `source_record` (1-based parsed record, not file line) to the CSV `record_id`
+  via `kept_record_id`, with a match reason. The CSV identifies the retained source
+  record and lists all contributing `sources`. Check `records_identified` equals
+  `duplicates_removed` plus `records_to_screen` before recording manual decisions.
 
 - Two independent reviewers screen titles/abstracts, then full texts. Report agreement
   (Cohen's kappa) and how conflicts were resolved.
@@ -88,9 +102,18 @@ Generate the flow diagram from your recorded counts; the script refuses inconsis
 
 ```bash
 python scripts/prisma_flow.py --template > prisma-counts.json   # fill in
-python scripts/prisma_flow.py prisma-counts.json > prisma.mmd    # Mermaid for Markdown/Quarto
+python scripts/prisma_flow.py prisma-counts.json -o prisma.mmd   # Mermaid for Markdown/Quarto
 python scripts/prisma_flow.py prisma-counts.json --format dot -o prisma.dot && dot -Tsvg prisma.dot -o prisma.svg
 ```
+
+Use the template's field names and non-negative integer counts. Record at least
+one source count under `identification`, even if zero. Each pathway
+(databases/registers and other sources) must balance independently. Missing
+exclusions and removals count as zero. Omit `reports_included` to derive it;
+an explicit zero must agree with the flow. Supply `studies_included` from the
+review log (if absent it is marked "not supplied"). This template assumes at
+least one report per included study. Inconsistent counts (exit 1) or invalid
+input (exit 2) produce no diagram and leave `-o` untouched.
 
 Complete the 27-item PRISMA 2020 checklist ([references/prisma-2020-checklist.md](references/prisma-2020-checklist.md))
 with the page/section where each item is reported, and submit it with the manuscript.

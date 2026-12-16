@@ -1,11 +1,11 @@
 ---
 name: wb-research
-description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향 탐색·문제 재정의, 논문·문헌 조사, 체계적 문헌고찰, 가설·실험 설계, 표본 수·검정력, 통계 분석, 논문 작성·그림·LaTeX 투고·arXiv, 인용 검증, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, literature review, experimental design, power analysis, statistics, paper writing, citations, grants, peer review and reviewer responses, domain research tools). Use for the research workflow; select only relevant bundled skills and their references."
+description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향 탐색·문제 재정의, 논문·문헌 조사, 체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 통계 분석, 논문 작성·그림·LaTeX 투고·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, literature review, experimental design, sample size, power analysis, statistics, paper writing, citation checks, evidence audit, grants, peer review and reviewer responses, domain research tools). Use for the research workflow; select only relevant bundled skills and their references."
 ---
 
 # 연구·학술
 
-Read the research section of docs/WORKFLOWS.ko.md. For new research directions, stalled approaches or explicit reframing, follow Research formulation in the Pi adapters before hypotheses; keep the goal and fixed constraints. Skip it for summaries, translations, specified calculations or executing a chosen hypothesis. Start from the listed workflow skills; for domain tools (biology, chemistry, medicine, physics, ML and more) choose specialists from the Research Agent Skills index listed under Indexes (a file of this package, not of the routing skill or project directory) and read the chosen specialist's SKILL.md in the index's sibling directories. Tie claims and citations to checked sources, separate executed analyses from plans, and start no autonomous loop, paid API, upload or submission unless asked.
+Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested output; stop there. Only for new directions, stalled approaches or reframing, use Research formulation before hypotheses; keep goals and constraints. Skip for summaries, translations, fixed calculations and chosen hypotheses. Route a single source to paper-lookup, bibliography checks to citation-verification, screening to systematic-review-prisma, planning n to statistical-power, observed data to statistical-analysis. For domain tools use the Research Agent Skills index in this package and read the chosen sibling SKILL.md. Preserve Korean originals. Carry claim IDs, source locations and uncertainty across stages. DOI lookup is not claim support; plans are not results. No autonomous loop, paid API, upload or submission unless requested.
 
 ## Start here
 
@@ -49,33 +49,33 @@ Read the research section of docs/WORKFLOWS.ko.md. For new research directions, 
 ## Integration notes
 
 - **research-agent-skills**: 색인은 이 스킬 디렉터리의 references/catalog.md(패키지 경로 vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md)다. 여기서 고른 전문 스킬은 이 패키지의 vendor/research-agent-skills/skills/<name>/SKILL.md(이 색인 디렉터리의 형제 폴더)에 함께 번들되어 있다. 원문의 설치 안내 대신 그 SKILL.md를 읽는다. /workbench skill로 직접 고를 수 있는 것은 research 프로필의 핵심 항목뿐이다. 나머지 전문 스킬은 이 색인으로 찾아 그 경로를 읽는다.
-- **hypothesis-generation**: 가설을 사실로 쓰지 않는다. 판별 예측과 기각 조건을 함께 남긴다. 새 연구 방향·접근 정체·명시적 재정의 요청은 먼저 Pi adapters의 Research formulation을 따른다. 목표·평가 기준·고정 방법을 유지하며 질문을 재구성한다. 정해진 계산·요약·번역·확정된 가설 실행에는 적용하지 않는다.
+- **hypothesis-generation**: 가설을 사실로 쓰지 않는다. 판별 예측과 기각 조건을 함께 남긴다. 새 방향·정체·재정의에만 Pi adapters의 Research formulation을 먼저 적용한다. 목표·제약과 질문 ID를 가설에 연결한다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
 - **scientific-brainstorming**: 실증 검증·윤리·임상 판단은 해당 전문가나 스킬로 넘긴다. 새 연구 방향·접근 정체·명시적 재정의 요청은 먼저 Pi adapters의 Research formulation을 따른다. 목표·평가 기준·고정 방법을 유지하며 질문을 재구성한다. 정해진 계산·요약·번역·확정된 가설 실행에는 적용하지 않는다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
 - **scientific-critical-thinking**: 근거 등급은 판단이며 측정값이 아니다. 확인한 출처만 인용한다.
   Required when executing: 선택: scientific-schematics 그림 생성에는 OPENROUTER_API_KEY·OpenRouter 네트워크 접근(유료 API).
-- **literature-review**: parallel-cli·OpenRouter 경로는 사용자가 연결한 경우에만 쓴다. 없으면 현재 호스트의 검색·문서 도구와 공개 API로 진행하고 검색 범위를 밝힌다. 검색 문자열·날짜·결과 수를 기록한다. 읽지 않은 논문을 읽었다고 쓰지 않는다.
-  Required when executing: 네트워크; Python 3 스크립트; 선택: parallel-cli(PARALLEL_API_KEY), OPENROUTER_API_KEY, PDF 출력 도구.
+- **literature-review**: parallel-cli·OpenRouter·AI 그림은 필수가 아니다. 외부 전송·유료 사용은 별도 승인 범위에서만 한다. 이 스킬의 resolved는 DOI 조회일 뿐이다. 검색 문자열·날짜·결과 수를 기록한다. 읽지 않은 논문을 읽었다고 쓰지 않는다.
+  Required when executing: DOI 조회: Python 3, requests, 네트워크; 선택: parallel-cli, OpenRouter, PDF용 Pandoc·XeLaTeX.
 - **paper-lookup**: 조회 실패·속도 제한을 결과 없음으로 보고하지 않는다. API 키 값은 출력하지 않는다.
   Required when executing: 네트워크·curl; Python 3.11+; 선택: NCBI_API_KEY, S2_API_KEY, CORE_API_KEY, OPENALEX_API_KEY.
-- **systematic-review-prisma**: 실제로 수행한 검색·선별 단계와 계획 단계를 구분한다. 등록(PROSPERO/OSF)은 사용자가 수행한다.
+- **systematic-review-prisma**: 계획과 실제 선별을 분리한다. --summary로 출처·제거 사유를 보존하고 dedup_review를 검토한다. 등록은 사용자가 수행한다.
   Required when executing: Python 3.9+ (번들 스크립트); 선택: Graphviz.
 - **database-lookup**: 일반 지식으로 추정한 값을 조회 결과처럼 쓰지 않는다. 조회 시점·버전·쿼리를 남긴다.
   Required when executing: 네트워크; 데이터베이스별 선택 API 키(예: NCBI_API_KEY, FRED_API_KEY).
 - **experimental-design**: 실험 수행·윤리 승인·측정 결과를 만들어내지 않는다. 설계의 가정과 제약을 밝힌다.
   Required when executing: Python 3.10+, numpy, pandas, pyDOE3 (프로젝트 환경에 설치).
-- **statistical-power**: 효과 크기 가정의 출처를 밝힌다. 근거 없는 효과 크기로 표본 수를 확정하지 않는다.
+- **statistical-power**: 표본 단위·효과 크기 출처·단측 방향을 밝히고 산출 n의 검정력을 역산한다. 가정 부족·목표 미달이면 확정하지 않는다.
   Required when executing: Python 3.10+, statsmodels, scipy, pingouin, numpy, matplotlib; 선택: lifelines.
 - **statistical-analysis**: 실제 데이터로 실행한 분석과 예시·계획을 구분한다. 유의성을 인과의 증거로 쓰지 않는다.
-  Required when executing: Python 3, pingouin, scipy, statsmodels, pandas (uv pip install 등 프로젝트 환경); 선택: pymc, arviz.
-- **scientific-writing**: 확인하지 않은 결과·인용을 만들지 않는다. 사용자의 원고 언어와 투고처 규칙을 우선한다.
+  Required when executing: Python 3.10+, numpy, pandas, scipy, matplotlib, seaborn, statsmodels, pingouin>=0.6; 선택: pymc, arviz.
+- **scientific-writing**: 원고 언어와 투고처 규칙을 우선한다. 근거 감사는 C/E ID·원문 위치를 기록하고 audit_claims.py --strict로 변경을 점검한다. 미확인 내용을 만들지 않는다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
-- **scientific-visualization**: 렌더링한 그림을 실제로 열어 확인하지 않았다면 시각 검수를 미완료로 보고한다.
+- **scientific-visualization**: 사용자 작업 공간에 출력 상위 폴더를 먼저 준비한다. 실제 그림을 열지 않았다면 시각 검수는 미완료다.
   Required when executing: Python 3.11+, uv; 필요 시 Matplotlib, Pillow, pypdf; Plotly 정적 내보내기는 Chrome/Chromium.
-- **unslop-academic-writing**: 문체 교정이 내용·수치·인용을 바꾸지 않게 한다.
+- **unslop-academic-writing**: 영어 전용 점수다. 한국어는 점수 없이 전후 의미·수치·단위·인용·주장 강도를 직접 대조한다.
   Required when executing: Python 3.9+ (scripts/slop_check.py).
-- **citation-verification**: 조회하지 못한 항목은 검증 실패가 아니라 미확인으로 구분한다.
+- **citation-verification**: 한글 원제를 보존한다. doi-only는 식별자 조회, verified는 서지 일치뿐이다. 본문 근거는 따로 확인하고 조회 실패는 미확인으로 남긴다.
   Required when executing: Python 3.9+; api.crossref.org·api.openalex.org·export.arxiv.org 네트워크 접근.
 - **reproducibility-statement**: 실제로 공개·보관하지 않은 데이터·코드·DOI를 공개했다고 쓰지 않는다.
 - **venue-templates**: 번들 출판사·학회 템플릿은 각자의 조건을 따른다. 현재 페이지·익명화 규칙은 투고처의 최신 공식 안내로 확인한다.

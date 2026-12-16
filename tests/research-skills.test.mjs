@@ -141,6 +141,35 @@ test("Markdown link targets follow CommonMark destinations", () => {
   assert.deepEqual(localLinkTargets("[p](/abs.md) [q]({placeholder}) [r](?only=query)"), []);
 });
 
+test("research selection carries the handoff, language and execution boundaries", async () => {
+  const catalog = await readCatalog(root);
+  const workflows = (await readFile(join(root, 'docs/WORKFLOWS.ko.md'), 'utf8')).split('## research —')[1];
+  const profile = catalog.profiles.find((p) => p.id === 'research');
+  for (const id of profile.skills) assert(workflows.includes(`\`${id}\``), `decision table: ${id}`);
+  for (const path of ['docs/WORKFLOWS.ko.md', 'docs/ADAPTERS.md']) {
+    assert((await readFile(join(root, path), 'utf8')).includes('](RESEARCH_EVIDENCE.ko.md)'), path);
+  }
+  const note = (id) => catalog.skills.find((skill) => skill.id === id).notes.join(' ');
+  assert.match(note('scientific-writing'), /audit_claims\.py --strict/);
+  assert.match(note('unslop-academic-writing'), /한국어는 점수 없이/);
+  assert.match(note('citation-verification'), /doi-only.*verified.*본문/);
+  const deps = (id) => catalog.skills.find((skill) => skill.id === id).dependencies.join(' ');
+  assert.match(deps('literature-review'), /requests/);
+  assert.match(deps('statistical-analysis'), /matplotlib.*seaborn/);
+  assert.match(await readFile(join(root, SKILLS, 'research-skill-creator/SKILL.md'), 'utf8'), /upstream checkout with third_party\/categories.yaml/);
+});
+
+test("offline research regressions (the full statistical stack is separate)", { timeout: 120_000 }, async (t) => {
+  const python = promisify(execFile);
+  if (process.env.PI_WORKBENCH_SKIP_PYTHON_TESTS === '1') {
+    try { await python('python3', ['-c', 'import sys; sys.exit(sys.version_info < (3, 11))']); }
+    catch { return t.skip('Python 3.11+ unavailable'); }
+  }
+  const suites = ['citations', 'evidence', 'korean', 'prisma', 'safety'].map((name) => `research_${name}`);
+  const { stderr } = await python('python3', ['-B', '-m', 'unittest', ...suites], { cwd: join(root, 'tests') });
+  assert.match(stderr, /Ran [1-9]\d* tests/);
+});
+
 test("npm packs every tracked vendor file and preserved notice", { timeout: 120_000 }, async (t) => {
   let output;
   try {
@@ -152,5 +181,5 @@ test("npm packs every tracked vendor file and preserved notice", { timeout: 120_
   const packed = new Set(JSON.parse(output)[0].files.map((file) => file.path));
   const missing = (await json("vendor-integrity.json")).files.map((file) => file.path).filter((path) => !packed.has(path));
   assert.deepEqual(missing, []);
-  for (const path of ["skills/wb-research/SKILL.md", "catalog.json", "THIRD_PARTY_NOTICES.md", "scripts/markdown_links.mjs", "docs/WORKFLOWS.ko.md", "docs/RESEARCH_FORMULATION.ko.md"]) assert(packed.has(path), path);
+  for (const path of ["skills/wb-research/SKILL.md", "catalog.json", "THIRD_PARTY_NOTICES.md", "scripts/markdown_links.mjs", "docs/WORKFLOWS.ko.md", "docs/RESEARCH_FORMULATION.ko.md", "docs/RESEARCH_EVIDENCE.ko.md"]) assert(packed.has(path), path);
 });

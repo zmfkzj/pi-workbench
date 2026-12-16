@@ -1,3 +1,4 @@
+# Modified by pi-workbench: preserve per-unit strata and validate counts, labels and blocks.
 """Reproducible randomization / allocation schedules for experiments and trials.
 
 Randomization is what licenses causal inference: it breaks the link between
@@ -31,6 +32,8 @@ import pandas as pd
 def _normalize_ratio(arms, ratio):
     """Turn arms + integer ratio into a block template list, e.g.
     arms=['A','B'], ratio=(2,1) -> ['A','A','B']."""
+    if not arms:
+        raise ValueError("at least one arm is required")
     if ratio is None:
         ratio = [1] * len(arms)
     if len(ratio) != len(arms):
@@ -60,6 +63,11 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
     return pd.DataFrame({"unit_id": np.arange(1, n + 1), "arm": assign})
 
 
+def _validate_count(n):
+    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n < 0:
+        raise ValueError("unit counts must be nonnegative integers")
+
+
 def block_randomization(n, arms=("treatment", "control"), block_size=None,
                         ratio=None, seed=0):
     """Permuted-block randomization: balance is maintained throughout enrollment.
@@ -69,12 +77,17 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
     None picks a small valid size. Mild caveat: fixed small blocks are slightly
     predictable in unblinded trials — vary block size if that matters.
     """
+    _validate_count(n)
     rng = np.random.default_rng(seed)
     arms = list(arms)
     template = _normalize_ratio(arms, ratio)
     unit = len(template)
     if block_size is None:
         block_size = unit * 2  # two of each ratio-unit per block
+    if (isinstance(block_size, bool) or not isinstance(block_size, (int, np.integer))
+            or block_size <= 0):
+        raise ValueError("block_size must be a positive integer")
+    block_size = int(block_size)
     if block_size % unit != 0:
         raise ValueError(f"block_size ({block_size}) must be a multiple of "
                          f"sum(ratio)={unit}")
@@ -97,25 +110,38 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
     """Block-randomize independently within each stratum.
 
     Use when a prognostic variable (site, sex, disease stage) must be balanced
-    across arms. `strata` is a dict {stratum_label: n_in_that_stratum} or a
-    sequence of stratum labels (one per unit). Each stratum gets its own permuted
-    blocks, guaranteeing balance within every subgroup.
+    across arms. A sequence of labels keeps its input order and one-based unit
+    positions. A dict {stratum_label: count} generates new IDs in dict order.
+    Only complete blocks guarantee the specified ratio within a stratum.
     """
+    positions = None
+    labels = pd.Series(list(strata), dtype=object)
+    if labels.isna().any() or any(isinstance(s, str) and not s.strip() for s in labels):
+        raise ValueError("stratum labels must not be missing or blank")
+    if labels.empty:
+        raise ValueError("strata must not be empty")
     if isinstance(strata, dict):
-        items = list(strata.items())
-    else:  # sequence of labels
-        s = pd.Series(list(strata))
-        items = list(s.value_counts().sort_index().items())
+        for n in strata.values():
+            _validate_count(n)
+        items = strata.items()
+    else:
+        # Keep the original sorted seed order, not the sorted output order.
+        positions = labels.groupby(labels, sort=True).indices
+        items = ((label, len(indices)) for label, indices in positions.items())
 
     frames = []
     for i, (label, count) in enumerate(items):
         df = block_randomization(count, arms=arms, block_size=block_size,
                                  ratio=ratio, seed=seed + 1 + i)
-        df.insert(1, "stratum", label)
+        df.insert(1, "stratum", [label] * count)
+        if positions is not None:
+            df["unit_id"] = positions[label] + 1
         frames.append(df)
     out = pd.concat(frames, ignore_index=True)
-    out["unit_id"] = np.arange(1, len(out) + 1)
-    return out
+    if positions is None:
+        out["unit_id"] = np.arange(1, len(out) + 1)
+        return out
+    return out.sort_values("unit_id", ignore_index=True)
 
 
 def cluster_randomization(clusters, arms=("treatment", "control"), ratio=None,

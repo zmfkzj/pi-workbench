@@ -10,6 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: paper search, PubMed, arXiv, OpenAlex, Crossref, open access, citations
 ---
+<!-- Modified by pi-workbench: document safe paginator output and credential handling. -->
 
 # Paper Lookup
 
@@ -134,7 +135,7 @@ Most of these APIs are fully open. A few benefit from a key for higher rate limi
 
 **Loading keys:** Check the environment first (`$NCBI_API_KEY`, etc.). If a key is absent there and a `.env` exists in the working directory, read **only** the four variables named in the table above — do not load the file wholesale into the environment or into your context, since it routinely holds unrelated secrets that have nothing to do with literature search. If a key is missing, proceed at the lower rate limit and tell the user which key would help and where to get it — don't stall.
 
-Never echo a key, and never let one reach your output. Two of these APIs authenticate by query string, so the URL you fetched *is* a credential — `scripts/paginate.py` redacts `api_key`, `email`, `mailto`, and `tool` values from the provenance it emits, and any URL you record by hand needs the same treatment.
+Never echo a key, and never let one reach your output. For `scripts/paginate.py`, use `OPENALEX_API_KEY`, `OPENALEX_EMAIL` or `CROSSREF_MAILTO` in the environment, not `--query` (visible in shell history and process listings). The paginator masks credential parameters such as `api_key`, `email`, `mailto` and `tool` in queries, dry runs and provenance, suppresses raw error bodies, and withholds results if a record or cursor appears to echo a credential. Search terms are still public. Redact any URL you record by hand too.
 
 ## Making API Calls
 

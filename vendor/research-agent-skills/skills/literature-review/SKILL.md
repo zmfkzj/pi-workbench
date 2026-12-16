@@ -1,8 +1,9 @@
 ---
 name: literature-review
-description: Runs systematic literature reviews by searching PubMed, arXiv, bioRxiv, and Semantic Scholar (plus web search via parallel-cli), screening studies, extracting data, synthesizing themes, and verifying citations with verify_citations.py. Produces a markdown and PDF review with a PRISMA-style flow diagram and a bibliography in APA, Nature, or Vancouver style. Use when conducting a systematic or scoping review, synthesizing research on a topic, writing the literature review section of a paper or thesis, identifying research gaps, or checking citations in a review. Not for looking up a single paper or database record; use the specific database skill instead.
+description: Conduct systematic and scoping literature reviews by searching databases, screening studies, extracting data and synthesizing findings. Look up DOIs with verify_citations.py and separately check bibliographic details and claim support. Use for literature review sections, research gaps or citation checks in a review, not for a single paper or database record.
 license: MIT
 allowed-tools: Read Write Edit Bash
+compatibility: DOI lookup requires Python 3, requests and network access to doi.org and api.crossref.org. External search, AI figures and PDF generation use separate optional tools.
 metadata:
   version: '1.8'
   category: literature-review
@@ -15,6 +16,7 @@ metadata:
       description: OpenRouter API key for the skill's LLM-powered steps.
   tags: literature review, systematic review, PubMed, arXiv, evidence synthesis, citations
 ---
+<!-- Modified by pi-workbench: clarify DOI lookup, manual checks and optional external tools. -->
 
 # Literature Review
 
@@ -22,7 +24,7 @@ metadata:
 
 Conduct systematic, comprehensive literature reviews following rigorous academic methodology. Search multiple literature databases, synthesize findings thematically, verify all citations for accuracy, and generate professional output documents in markdown and PDF formats.
 
-This skill uses the **parallel-web skill** (`parallel-cli search`) as the primary web search tool for broad academic literature discovery, supplemented by specialized database access skills (gget, bioservices, datacommons-client). It provides specialized tools for citation verification, result aggregation, and document generation.
+Use available, authorized search and database tools. The `parallel-cli` examples require an installed, authenticated service; otherwise use available search tools and public databases and report coverage gaps. Do not transmit confidential materials or use paid services without explicit permission.
 
 ## When to Use This Skill
 
@@ -35,40 +37,13 @@ Use this skill when:
 - Identifying research gaps and future directions
 - Requiring verified citations and professional formatting
 
-## Visual Enhancement with Scientific Schematics
+## Figures and reporting
 
-**⚠️ MANDATORY: Every literature review MUST include at least 1-2 AI-generated figures using the scientific-schematics skill.**
-
-This is not optional. Literature reviews without visual elements are incomplete. Before finalizing any document:
-1. Generate at minimum ONE schematic or diagram (e.g., PRISMA flow diagram for systematic reviews)
-2. Prefer 2-3 figures for comprehensive reviews (search strategy flowchart, thematic synthesis diagram, conceptual framework)
-
-**How to generate figures:**
-- Use the **scientific-schematics** skill to generate AI-powered publication-quality diagrams
-- Simply describe your desired diagram in natural language
-- Nano Banana Pro will automatically generate, review, and refine the schematic
-
-**How to generate schematics:**
-```bash
-python scripts/generate_schematic.py "your diagram description" -o figures/output.png
-```
-
-The AI will automatically:
-- Create publication-quality images with proper formatting
-- Review and refine through multiple iterations
-- Ensure accessibility (colorblind-friendly, high contrast)
-- Save outputs in the figures/ directory
-
-**When to add schematics:**
-- PRISMA flow diagrams for systematic reviews
-- Literature search strategy flowcharts
-- Thematic synthesis diagrams
-- Research gap visualization maps
-- Citation network diagrams
-- Conceptual framework illustrations
-- Any complex concept that benefits from visualization
-
-For detailed guidance on creating schematics, refer to the scientific-schematics skill documentation.
+Use a flow diagram when required by the reporting standard (e.g., PRISMA).
+Base it on recorded searches, screening counts and exclusions; reconcile counts
+before drawing. A local table or diagram may be sufficient. AI figures are
+optional, not a condition of completion. Ask before sending data to an external
+image service or incurring costs, and check any generated figure against the records.
 
 ---
 
@@ -92,22 +67,34 @@ search is not systematic. Per-database search guidance and citation styles are i
 [references/search_and_citation.md](references/search_and_citation.md), and a full worked
 review is in [references/example_workflow.md](references/example_workflow.md).
 
+### Citation checks
+
+1. **Identifier lookup only.** With permission to query external services, run
+   `python scripts/verify_citations.py review.md` on UTF-8 text. It sends extracted
+   DOIs to doi.org and Crossref. Inspect extraction manually for unusual suffixes,
+   punctuation and omitted references. `resolved` means the handle and a matching
+   Crossref record were retrieved. `unconfirmed` includes incomplete lookups,
+   outages and malformed responses; missing Crossref records do not prove that
+   identifiers are invalid. Exit `0` requires at least one DOI and all lookups
+   complete, `1` means none found or some unconfirmed, `2` means input/output error.
+   The sibling `review_citation_report.json` is created exclusively; preserve or move
+   existing reports before rerunning. Treat references to verification by this script
+   in the bundled examples as DOI lookup only.
+2. **Bibliography.** Compare every reference, including those without DOIs, against
+   the actual source: title, authors, year, venue and version. The separate
+   `citation-verification` skill can help compare `.bib` entries. Draft citations
+   generated from retrieved metadata are not checked against the manuscript.
+3. **Claims.** Read the relevant source passages, record their locations and check
+   each claim against them. Report missing or contradictory evidence separately.
+   Neither script verifies claim support.
+
 ## Best Practices
 
 ### Search Strategy
-1. **Start with parallel-web**: Use `parallel-cli search` with academic domains for initial broad coverage before querying specialized databases
-2. **Use multiple databases** (minimum 3): Ensures comprehensive coverage — parallel-web counts as one source
-3. **Include preprint servers**: Captures latest unpublished findings
-4. **Document everything**: Search strings, dates, result counts for reproducibility — save all parallel-cli output to `sources/`
-5. **Test and refine**: Run pilot searches, review results, adjust search terms
-6. **Sort by citations**: When available, sort search results by citation count to surface influential work first
-7. **Use parallel-cli extract**: Fetch full content from promising URLs found during search to verify relevance before full-text screening
-
-### Screening and Selection
-1. **Use multiple databases** (minimum 3): Ensures comprehensive coverage
-2. **Include preprint servers**: Captures latest unpublished findings
-3. **Document everything**: Search strings, dates, result counts for reproducibility
-4. **Test and refine**: Run pilot searches, review results, adjust search terms
+1. **Scope the search**: Use available tools for initial broad coverage before querying specialized databases
+2. **Justify coverage**: Choose databases and preprint inclusion based on the protocol. A database count is not proof of completeness.
+3. **Keep a search log**: Record sanitized queries, dates, result counts, failures and retrieval limits. Do not include credentials or confidential text.
+4. **Test and refine**: Pilot the search before screening. Do not equate citation counts with study quality.
 
 ### Screening and Selection
 1. **Use clear criteria**: Document inclusion/exclusion criteria before screening
@@ -123,7 +110,7 @@ review is in [references/example_workflow.md](references/example_workflow.md).
 
 ### Quality and Reproducibility
 1. **Assess study quality**: Use appropriate quality assessment tools
-2. **Verify all citations**: Run verify_citations.py script
+2. **Check all citations**: Distinguish identifier lookup, bibliographic agreement and claim support as above
 3. **Document methodology**: Provide enough detail for others to reproduce
 4. **Follow guidelines**: Use PRISMA for systematic reviews
 
@@ -138,7 +125,7 @@ review is in [references/example_workflow.md](references/example_workflow.md).
 1. **Single database search**: Misses relevant papers; always search multiple databases
 2. **No search documentation**: Makes review irreproducible; document all searches
 3. **Study-by-study summary**: Lacks synthesis; organize thematically instead
-4. **Unverified citations**: Leads to errors; always run verify_citations.py
+4. **Unverified citations**: Do not treat a resolving DOI as evidence for a claim
 5. **Too broad search**: Yields thousands of irrelevant results; refine with specific terms
 6. **Too narrow search**: Misses relevant papers; include synonyms and related terms
 7. **Ignoring preprints**: Misses latest findings; include bioRxiv, medRxiv, arXiv
@@ -150,7 +137,7 @@ review is in [references/example_workflow.md](references/example_workflow.md).
 
 This skill works seamlessly with other scientific skills:
 
-### Web Search & Extraction (parallel-web skill — PRIMARY)
+### Optional Web Search & Extraction (parallel-web skill)
 - **parallel-cli search**: Broad academic and general web search with domain filtering — use for initial scoping, finding papers, citation chaining, and supplementary searches
 - **parallel-cli extract**: Fetch full content from paper URLs, journal websites, and preprint servers — use for reading abstracts, extracting reference lists, and verifying paper details
 - **parallel-cli search --include-domains**: Academic-focused search across scholarly domains (arxiv.org, pubmed, nature.com, etc.)
@@ -190,7 +177,7 @@ These guides help adapt your review's tone, abstract format, and structure to ma
 ### Bundled Resources
 
 **Scripts:**
-- `scripts/verify_citations.py`: Verify DOIs and generate formatted citations
+- `scripts/verify_citations.py`: Extract DOIs, retrieve available records and draft citations; does not compare the manuscript or check claims
 - `scripts/generate_pdf.py`: Convert markdown to professional PDF
 - `scripts/search_databases.py`: Process, deduplicate, and format search results
 
@@ -220,17 +207,12 @@ These guides help adapt your review's tone, abstract format, and structure to ma
 
 ## Dependencies
 
-### Required CLI Tools
-```bash
-# parallel-cli (PRIMARY — for web search and URL extraction)
-curl -fsSL https://parallel.ai/install.sh | bash
-# Or: uv tool install "parallel-web-tools[cli]"
-# Authenticate: parallel-cli auth
-```
+### Optional CLI Tools
+Use an authorized `parallel-cli` installation only when available.
 
 ### Required Python Packages
 ```bash
-uv pip install requests  # For citation verification
+uv pip install requests  # For the DOI lookup script
 ```
 
 ### Required System Tools
@@ -256,7 +238,7 @@ This literature-review skill provides:
 1. **Systematic methodology** following academic best practices
 2. **Parallel-web powered search** using `parallel-cli search` for fast, broad academic literature discovery with scholarly domain filtering
 3. **Multi-database integration** via existing scientific skills (gget, bioservices, datacommons-client)
-4. **Citation verification** ensuring accuracy and credibility
+4. **Citation checks** separating DOI lookup, bibliographic comparison and claim support
 5. **Professional output** in markdown and PDF formats
 6. **Comprehensive guidance** covering the entire review process
 7. **Quality assurance** with verification and validation tools

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Render a PRISMA 2020 flow diagram from screening counts.
 
 Input is a JSON file of counts (see --template). Output is Mermaid (for Markdown,
@@ -36,11 +37,42 @@ TEMPLATE = {
 }
 
 
-def total(d: dict | int) -> int:
-    return d if isinstance(d, int) else sum(total(v) for v in d.values())
+def unique_fields(pairs: list[tuple]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate field: {key}")
+        result[key] = value
+    return result
+
+
+def validate_counts(c: dict) -> None:
+    if not isinstance(c, dict) or not isinstance(c.get("identification"), dict):
+        raise ValueError("counts must include an identification object")
+    for values, fields in ((c, TEMPLATE), (c["identification"], TEMPLATE["identification"])):
+        for key, value in values.items():
+            if key not in fields:
+                raise ValueError(f"unexpected field: {key}")
+            if key == "identification":
+                continue
+            if isinstance(fields[key], dict):
+                if not isinstance(value, dict):
+                    raise ValueError(f"{key} must map labels to counts")
+                counts = value.values()
+            else:
+                counts = [value]
+            if any(type(n) is not int or n < 0 for n in counts):
+                raise ValueError(f"{key} requires non-negative integer counts")
+    if not any(c["identification"].values()):
+        raise ValueError("identification requires at least one source count (zero is allowed)")
+
+
+def total(d: dict) -> int:
+    return sum(d.values())
 
 
 def compute(c: dict) -> dict:
+    validate_counts(c)
     ident = c["identification"]
     db_n, reg_n = total(ident.get("databases", {})), total(ident.get("registers", {}))
     other_n = total(ident.get("other_sources", {}))
@@ -62,10 +94,18 @@ def check(c: dict, n: dict) -> list[str]:
     for k in ("screened", "sought", "assessed", "other_assessed"):
         if n[k] < 0:
             problems.append(f"negative count for '{k}' ({n[k]}): exclusions exceed records")
-    if c.get("reports_included") and c["reports_included"] != n["included_expected"]:
-        problems.append(f"reports_included={c['reports_included']} but the flow implies {n['included_expected']}")
-    if c.get("studies_included", 0) > c.get("reports_included", 0) and c.get("reports_included"):
-        problems.append("more studies than reports included (each study needs at least one report)")
+    if n["excluded"] > n["assessed"]:
+        problems.append("reports_excluded exceeds reports assessed from databases and registers")
+    if n["other_excluded"] > n["other_assessed"]:
+        problems.append("other_sources_excluded exceeds reports assessed from other sources")
+    reports = c.get("reports_included", n["included_expected"])
+    if reports != n["included_expected"]:
+        problems.append(f"reports_included={reports} but the flow implies {n['included_expected']}")
+    if "studies_included" in c:
+        if c["studies_included"] > reports:
+            problems.append("more studies than reports included (each study needs at least one report)")
+        if c["studies_included"] == 0 and reports > 0:
+            problems.append("reports included but studies_included is zero")
     return problems
 
 
@@ -85,8 +125,8 @@ def mermaid(c: dict, n: dict) -> str:
     L.append(f'  F["Reports not retrieved<br/>(n = {c.get("reports_not_retrieved", 0)})"]')
     L.append(f'  G["Reports assessed for eligibility<br/>(n = {n["assessed"]})"]')
     L.append(f'  H["Reports excluded:{breakdown(c.get("reports_excluded", {})) or "<br/>n = 0"}"]')
-    L.append(f'  I["Studies included in review<br/>(n = {c.get("studies_included", 0)})'
-             f'<br/>Reports of included studies<br/>(n = {c.get("reports_included", 0)})"]')
+    L.append(f'  I["Studies included in review<br/>(n = {c.get("studies_included", "not supplied")})'
+             f'<br/>Reports of included studies<br/>(n = {n["included_expected"]})"]')
     L += ["  A --> B", "  A --> C", "  C --> D", "  C --> E", "  E --> F", "  E --> G", "  G --> H", "  G --> I"]
     if n["other"]:
         L.append(f'  O["Records identified from:{breakdown(ident.get("other_sources", {}))}"]')
@@ -129,21 +169,23 @@ def main() -> int:
         ap.error("counts JSON required (or --template)")
     try:
         with open(args.counts, encoding="utf-8") as fh:
-            c = json.load(fh)
+            c = json.load(fh, object_pairs_hook=unique_fields)
         n = compute(c)
-    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     problems = check(c, n)
+    if problems:
+        for problem in problems:
+            print(f"inconsistent: {problem}", file=sys.stderr)
+        return 1
     text = mermaid(c, n) if args.format == "mermaid" else dot(c, n)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as fh:
             fh.write(text)
     else:
         sys.stdout.write(text)
-    for p in problems:
-        print(f"inconsistent: {p}", file=sys.stderr)
-    return 1 if problems else 0
+    return 0
 
 
 if __name__ == "__main__":

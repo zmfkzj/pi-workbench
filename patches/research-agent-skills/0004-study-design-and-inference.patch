@@ -1,0 +1,532 @@
+diff --git a/skills/experimental-design/SKILL.md b/skills/experimental-design/SKILL.md
+index c81c86b..0871305 100644
+--- a/skills/experimental-design/SKILL.md
++++ b/skills/experimental-design/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench: distinguish unit labels from stratum counts and clarify block requirements. -->
+@@ -119,0 +121,2 @@ sched.to_csv("allocation_schedule.csv", index=False)
++For an existing roster, pass one stratum label per unit in order, e.g. `stratified_block_randomization(["B", "A", "B", "A"], block_size=2)`. `unit_id` is the original one-based position, not a DataFrame index. The count dictionary above instead generates new IDs in dictionary order. Missing or blank strata are invalid; `block_size` must be a positive integer multiple of the ratio sum.
++
+@@ -121 +124 @@ Choosing among them: **simple** is fine for large n but can produce imbalance wi
+-small n; **block** guarantees balance throughout; **stratified block** additionally
++small n; **block** guarantees the requested ratio in complete blocks only; **stratified block** additionally
+diff --git a/skills/experimental-design/scripts/randomization.py b/skills/experimental-design/scripts/randomization.py
+index d21e124..a27b565 100644
+--- a/skills/experimental-design/scripts/randomization.py
++++ b/skills/experimental-design/scripts/randomization.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: preserve per-unit strata and validate counts, labels and blocks.
+@@ -33,0 +35,2 @@ def _normalize_ratio(arms, ratio):
++    if not arms:
++        raise ValueError("at least one arm is required")
+@@ -62,0 +66,5 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
++def _validate_count(n):
++    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n < 0:
++        raise ValueError("unit counts must be nonnegative integers")
++
++
+@@ -71,0 +80 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
++    _validate_count(n)
+@@ -77,0 +87,4 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
++    if (isinstance(block_size, bool) or not isinstance(block_size, (int, np.integer))
++            or block_size <= 0):
++        raise ValueError("block_size must be a positive integer")
++    block_size = int(block_size)
+@@ -100,3 +113,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+-    across arms. `strata` is a dict {stratum_label: n_in_that_stratum} or a
+-    sequence of stratum labels (one per unit). Each stratum gets its own permuted
+-    blocks, guaranteeing balance within every subgroup.
++    across arms. A sequence of labels keeps its input order and one-based unit
++    positions. A dict {stratum_label: count} generates new IDs in dict order.
++    Only complete blocks guarantee the specified ratio within a stratum.
+@@ -103,0 +117,6 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
++    positions = None
++    labels = pd.Series(list(strata), dtype=object)
++    if labels.isna().any() or any(isinstance(s, str) and not s.strip() for s in labels):
++        raise ValueError("stratum labels must not be missing or blank")
++    if labels.empty:
++        raise ValueError("strata must not be empty")
+@@ -105,4 +124,7 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+-        items = list(strata.items())
+-    else:  # sequence of labels
+-        s = pd.Series(list(strata))
+-        items = list(s.value_counts().sort_index().items())
++        for n in strata.values():
++            _validate_count(n)
++        items = strata.items()
++    else:
++        # Keep the original sorted seed order, not the sorted output order.
++        positions = labels.groupby(labels, sort=True).indices
++        items = ((label, len(indices)) for label, indices in positions.items())
+@@ -114 +136,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+-        df.insert(1, "stratum", label)
++        df.insert(1, "stratum", [label] * count)
++        if positions is not None:
++            df["unit_id"] = positions[label] + 1
+@@ -117,2 +141,4 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+-    out["unit_id"] = np.arange(1, len(out) + 1)
+-    return out
++    if positions is None:
++        out["unit_id"] = np.arange(1, len(out) + 1)
++        return out
++    return out.sort_values("unit_id", ignore_index=True)
+diff --git a/skills/statistical-analysis/SKILL.md b/skills/statistical-analysis/SKILL.md
+index c0c9670..879dcce 100644
+--- a/skills/statistical-analysis/SKILL.md
++++ b/skills/statistical-analysis/SKILL.md
+@@ -3 +3 @@ name: statistical-analysis
+-description: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, and APA-formatted reporting. Use whenever a user wants to compare groups, test a hypothesis, analyze experimental or survey data, check statistical assumptions, compute required sample sizes, or write up results - even if they never name a specific test. Covers t-tests, ANOVA, chi-square, correlation, regression, non-parametric and Bayesian methods. For low-level model APIs, see the statsmodels and pymc skills.
++description: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, and APA-formatted reporting. Use whenever a user wants to compare groups, test a hypothesis, analyze experimental or survey data, check statistical assumptions or write up results. For sample size planning before collection use statistical-power. Covers t-tests, ANOVA, chi-square, correlation, regression, non-parametric and Bayesian methods. For low-level model APIs, see the statsmodels and pymc skills.
+@@ -4,0 +5 @@ license: MIT
++compatibility: Python 3.10+. Assumption checks import NumPy, pandas, SciPy, Matplotlib and Seaborn. Regression diagnostics need statsmodels. See Installation for inference and optional Bayesian packages.
+@@ -10,0 +12 @@ metadata:
++<!-- Modified by pi-workbench: specify Welch explicitly and distinguish indeterminate checks, p-values and effect estimates. -->
+@@ -61,2 +63,2 @@ Every sound analysis follows the same arc. Skipping steps is how analyses end up
+-4. **Check assumptions** with `scripts/assumption_checks.py`. If an assumption fails, switch to the remedial test (table below) and report both the plan and the change.
+-5. **Run the test** and always compute the effect size alongside it — a p-value says an effect exists; the effect size says whether anyone should care.
++4. **Check assumptions** with `scripts/assumption_checks.py`. Review diagnostics alongside the design and planned analysis. Document any changes and their rationale; an unavailable check is not a violation.
++5. **Run the test** and report the effect estimate with a confidence interval. A p-value is the probability, under the null model, of a test statistic at least as extreme as observed. It is not the probability that an effect exists.
+@@ -132,0 +135,2 @@ print(result['recommendation'])
++`is_normal`, `is_homogeneous` and regression `ok` may be `None` (indeterminate). For example, Shapiro-Wilk needs at least three non-missing observations with finite values and nonzero spread. The per-group `Normal` column reports `Indeterminate`, `Yes` (not rejected), or `No` (rejected). Inspect missingness, sample sizes and plots; neither a non-rejection nor an unavailable test establishes an assumption.
++
+@@ -141 +145 @@ print(result['recommendation'])
+-- For t-test → Use Welch's t-test (`pg.ttest` applies it automatically with `correction='auto'`)
++- For two independent means → Use Welch's t-test (`pg.ttest(..., correction=True)`). `correction='auto'` uses Welch when sample sizes differ; it does not test for unequal variances.
+@@ -165,2 +169,2 @@ import pingouin as pg
+-# correction='auto' applies Welch's correction when variances are unequal
+-result = pg.ttest(group_a, group_b, correction='auto')
++# Explicit Welch test for independent means, even with equal group sizes
++result = pg.ttest(group_a, group_b, correction=True)
+@@ -175 +179,2 @@ ci_lower, ci_upper = result['CI95'].values[0]  # CI for the mean difference
+-print(f"t({df:.0f}) = {t_stat:.2f}, p = {p_value:.3f}, d = {cohens_d:.2f}")
++print(f"Welch t({df:.2f}) = {t_stat:.2f}, p = {p_value:.3g}, d = {cohens_d:.2f}, "
++      f"95% CI for the mean difference [{ci_lower:.2f}, {ci_upper:.2f}]")
+@@ -253 +258 @@ Scale priors to the data (e.g., `sigma=10` suits outcomes with SD near 10; use t
+-**Effect sizes quantify magnitude; p-values only indicate existence.** Report one for every test. See `references/effect_sizes_and_power.md` for the full guide.
++**Effect estimates quantify magnitude; intervals express uncertainty.** Interpret them against a meaningful threshold, not just statistical significance. See `references/effect_sizes_and_power.md` for the full guide.
+@@ -359,3 +364,3 @@ Group B (n = 52, M = 68.3, SD = 9.2), t(98) = 3.82, p < .001, d = 0.77,
+-95% CI [0.36, 1.18], two-tailed. Assumptions of normality (Shapiro-Wilk:
+-Group A W = 0.97, p = .18; Group B W = 0.96, p = .12) and homogeneity
+-of variance (Levene's F(1, 98) = 1.23, p = .27) were satisfied.
++95% CI [0.36, 1.18], two-tailed. Shapiro-Wilk (Group A W = 0.97, p = .18;
++Group B W = 0.96, p = .12) and Levene's test (F(1, 98) = 1.23, p = .27)
++did not detect departures from normality or equal variances, respectively.
+diff --git a/skills/statistical-analysis/references/assumptions_and_diagnostics.md b/skills/statistical-analysis/references/assumptions_and_diagnostics.md
+index 62bf447..fad86f2 100644
+--- a/skills/statistical-analysis/references/assumptions_and_diagnostics.md
++++ b/skills/statistical-analysis/references/assumptions_and_diagnostics.md
+@@ -0,0 +1 @@
++<!-- Modified by pi-workbench: clarify unavailable diagnostics, non-rejection and explicit Welch selection. -->
+@@ -67,0 +69 @@ stats.probplot(data, dist="norm", plot=plt)
++- Fewer than three usable observations, constant data or non-finite Shapiro-Wilk results: report normality as indeterminate, not rejected or established.
+@@ -91 +93 @@ stats.probplot(data, dist="norm", plot=plt)
+-- Independent samples t-test
++- Pooled-variance independent samples t-test (not Welch's test)
+@@ -149 +151 @@ _, p_value, _, _ = het_breuschpagan(residuals, exog)
+-3. Homogeneity of variance (independent t-test only)
++3. Homogeneity of variance (pooled two-sample t-test only)
+@@ -166,2 +168,2 @@ pg.ttest(group1, group2, correction=True)  # correction=True applies Welch's
+-# (correction='auto' applies Welch only when variances/group sizes are unequal;
+-# correction=False forces Student's t-test)
++# correction='auto' selects Welch for unequal sample sizes, not unequal variances.
++# correction=False forces Student's t-test.
+@@ -375 +377 @@ When reporting analyses, include:
+-4. **Assessment**: State whether assumptions were met or violated
++4. **Assessment**: Describe departures, limitations and indeterminate checks; non-rejection is not proof.
+@@ -379 +381 @@ When reporting analyses, include:
+-> "Normality was assessed using Shapiro-Wilk tests and Q-Q plots. Data for Group A (W = 0.97, p = .18) and Group B (W = 0.96, p = .12) showed no significant departure from normality. Homogeneity of variance was assessed using Levene's test, which was non-significant (F(1, 58) = 1.23, p = .27), indicating equal variances across groups. Therefore, assumptions for the independent samples t-test were satisfied."
++> "Normality was assessed using Shapiro-Wilk tests and Q-Q plots. Data for Group A (W = 0.97, p = .18) and Group B (W = 0.96, p = .12) showed no significant departure from normality. Levene's test did not detect a difference in variance (F(1, 58) = 1.23, p = .27)."
+diff --git a/skills/statistical-analysis/references/effect_sizes_and_power.md b/skills/statistical-analysis/references/effect_sizes_and_power.md
+index ad93811..44d2f50 100644
+--- a/skills/statistical-analysis/references/effect_sizes_and_power.md
++++ b/skills/statistical-analysis/references/effect_sizes_and_power.md
+@@ -0,0 +1 @@
++<!-- Modified by pi-workbench: distinguish null-model p-values from effect estimates. -->
+@@ -7 +8 @@ This document provides guidance on calculating, interpreting, and reporting effe
+-1. **Statistical significance ≠ practical significance**: p-values only tell if an effect exists, not how large it is
++1. **Statistical significance ≠ practical significance**: a p-value measures how extreme the result is under a null model. It does not establish the presence, absence or size of an effect.
+@@ -9 +10 @@ This document provides guidance on calculating, interpreting, and reporting effe
+-3. **Interpretation**: Effect sizes provide magnitude and practical importance
++3. **Interpretation**: Compare the effect estimate and its confidence interval with a practically meaningful threshold.
+diff --git a/skills/statistical-analysis/scripts/assumption_checks.py b/skills/statistical-analysis/scripts/assumption_checks.py
+index 56a4912..dab47fe 100644
+--- a/skills/statistical-analysis/scripts/assumption_checks.py
++++ b/skills/statistical-analysis/scripts/assumption_checks.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: distinguish indeterminate diagnostics from failed tests in checks and summaries.
+@@ -24,0 +26,9 @@ from typing import Dict, List, Tuple, Optional, Union
++def _test_ok(statistic, p_value, alpha):
++    """None means the test cannot inform the assessment, not a rejection."""
++    if not 0 < alpha < 1:
++        raise ValueError('alpha must be between 0 and 1')
++    if not np.isfinite(statistic) or not np.isfinite(p_value):
++        return None
++    return bool(p_value > alpha)
++
++
+@@ -48 +58 @@ def check_normality(
+-        Results including test statistic, p-value, and interpretation
++        is_normal is None if indeterminate, otherwise True means not rejected.
+@@ -51,11 +61,16 @@ def check_normality(
+-    data_clean = data[~np.isnan(data)]
+-
+-    # Shapiro-Wilk test
+-    statistic, p_value = stats.shapiro(data_clean)
+-
+-    # Interpretation
+-    is_normal = p_value > alpha
+-    interpretation = (
+-        f"Data {'appear' if is_normal else 'do not appear'} normally distributed "
+-        f"(W = {statistic:.3f}, p = {p_value:.3f})"
+-    )
++    data_clean = data[pd.notna(data)].astype(float)
++    statistic = p_value = np.nan
++    if len(data_clean) >= 3 and np.isfinite(data_clean).all() and data_clean.min() < data_clean.max():
++        statistic, p_value = stats.shapiro(data_clean)
++
++    is_normal = _test_ok(statistic, p_value, alpha)
++    if is_normal is None:
++        interpretation = "Normality indeterminate: Shapiro-Wilk unavailable."
++        recommendation = "Check for at least three observations, finite values and nonzero spread."
++    else:
++        interpretation = (
++            f"Normality {'not rejected' if is_normal else 'rejected'} "
++            f"(W = {statistic:.3f}, p = {p_value:.3f})"
++        )
++        recommendation = ("Review the Q-Q plot and study design." if is_normal else
++                          "Assess the departure and robustness of the planned analysis.")
+@@ -64 +79 @@ def check_normality(
+-    if plot:
++    if plot and is_normal is not None:
+@@ -93,4 +108 @@ def check_normality(
+-        'recommendation': (
+-            "Proceed with parametric test" if is_normal
+-            else "Consider non-parametric alternative or transformation"
+-        )
++        'recommendation': recommendation
+@@ -131 +143 @@ def check_normality_per_group(
+-    if plot:
++    if plot and len(groups):
+@@ -139,2 +151 @@ def check_normality_per_group(
+-        stat, p = stats.shapiro(group_data)
+-
++        check = check_normality(group_data, alpha=alpha, plot=False)
+@@ -143,4 +154,4 @@ def check_normality_per_group(
+-            'N': len(group_data),
+-            'W': stat,
+-            'p-value': p,
+-            'Normal': 'Yes' if p > alpha else 'No'
++            'N': check['n'],
++            'W': check['statistic'],
++            'p-value': check['p_value'],
++            'Normal': {True: 'Yes', False: 'No', None: 'Indeterminate'}[check['is_normal']]
+@@ -149,0 +161,3 @@ def check_normality_per_group(
++            if check['is_normal'] is None:
++                axes[idx].set_title(f"{group}: indeterminate")
++                continue
+@@ -154 +168 @@ def check_normality_per_group(
+-    if plot:
++    if plot and len(groups):
+@@ -158 +172 @@ def check_normality_per_group(
+-    return pd.DataFrame(results)
++    return pd.DataFrame(results, columns=['Group', 'N', 'W', 'p-value', 'Normal'])
+@@ -187 +201 @@ def check_homogeneity_of_variance(
+-        Results including test statistic, p-value, and interpretation
++        is_homogeneous is None if indeterminate, otherwise True means not rejected.
+@@ -189,14 +203,21 @@ def check_homogeneity_of_variance(
+-    groups = [group[value_col].values for name, group in data.groupby(group_col)]
+-
+-    # Levene's test (robust to non-normality)
+-    statistic, p_value = stats.levene(*groups)
+-
+-    # Variance ratio (max/min)
+-    variances = [np.var(g, ddof=1) for g in groups]
+-    var_ratio = max(variances) / min(variances)
+-
+-    is_homogeneous = p_value > alpha
+-    interpretation = (
+-        f"Variances {'appear' if is_homogeneous else 'do not appear'} homogeneous "
+-        f"(F = {statistic:.3f}, p = {p_value:.3f}, variance ratio = {var_ratio:.2f})"
+-    )
++    groups = [group[value_col].dropna().to_numpy(dtype=float)
++              for _, group in data.groupby(group_col, sort=False, observed=True)]
++    statistic = p_value = var_ratio = np.nan
++    if (len(groups) >= 2 and not data[group_col].isna().any()
++            and all(len(g) >= 2 and np.isfinite(g).all() for g in groups)):
++        variances = [np.var(g, ddof=1) for g in groups]
++        with np.errstate(divide='ignore', invalid='ignore'):
++            statistic, p_value = stats.levene(*groups)
++            var_ratio = max(variances) / min(variances)
++
++    is_homogeneous = _test_ok(statistic, p_value, alpha)
++    if is_homogeneous is None:
++        interpretation = "Variance homogeneity indeterminate: Levene's test unavailable."
++        recommendation = "Check group labels, sample sizes and within-group variation."
++    else:
++        interpretation = (
++            f"Variance homogeneity {'not rejected' if is_homogeneous else 'rejected'} "
++            f"(F = {statistic:.3f}, p = {p_value:.3f}, variance ratio = {var_ratio:.2f})"
++        )
++        recommendation = ("Review group spreads and the study design." if is_homogeneous else
++                          "Consider Welch's test for independent means.")
+@@ -204 +225 @@ def check_homogeneity_of_variance(
+-    if plot:
++    if plot and is_homogeneous is not None:
+@@ -234,4 +255 @@ def check_homogeneity_of_variance(
+-        'recommendation': (
+-            "Proceed with standard test" if is_homogeneous
+-            else "Consider Welch's correction or transformation"
+-        )
++        'recommendation': recommendation
+@@ -344 +362,10 @@ def detect_outliers(
+-    data_clean = data[~np.isnan(data)]
++    data_clean = data[pd.notna(data)].astype(float)
++    if not data_clean.size or not np.isfinite(data_clean).all():
++        return {
++            'method': method, 'threshold': threshold,
++            'n_outliers': None, 'pct_outliers': None,
++            'outlier_indices': None, 'outlier_values': None,
++            'lower_bound': None, 'upper_bound': None,
++            'interpretation': 'Outlier check indeterminate.',
++            'recommendation': 'Check for missing or non-finite data.'
++        }
+@@ -452,8 +479,12 @@ def check_regression_diagnostics(
+-    # Normality of residuals
+-    sw_stat, sw_p = stats.shapiro(residuals)
+-
+-    # Heteroscedasticity (Breusch-Pagan)
+-    bp_lm, bp_p, _, _ = het_breuschpagan(residuals, exog)
+-
+-    # Autocorrelation (Durbin-Watson: ~2 = none, <1.5 or >2.5 = concern)
+-    dw = durbin_watson(residuals)
++    bp_lm = bp_p = dw = np.nan
++    usable = (model.df_resid > 0 and np.isfinite(residuals).all()
++              and residuals.std() > 0)
++    normality = check_normality(residuals if usable else [], alpha=alpha, plot=False)
++    sw_ok = normality['is_normal']
++    if usable:
++        if exog.shape[1] >= 2:
++            with np.errstate(invalid='ignore', divide='ignore'):
++                bp_lm, bp_p, _, _ = het_breuschpagan(residuals, exog)
++        dw = durbin_watson(residuals)
++    bp_ok = _test_ok(bp_lm, bp_p, alpha)
++    dw_ok = bool(1.5 <= dw <= 2.5) if np.isfinite(dw) else None
+@@ -471 +502 @@ def check_regression_diagnostics(
+-    if plot:
++    if plot and usable:
+@@ -503 +534,5 @@ def check_regression_diagnostics(
+-    if sw_p <= alpha:
++    indeterminate = [name for name, ok in [('Shapiro-Wilk', sw_ok), ('Breusch-Pagan', bp_ok),
++                                           ('Durbin-Watson', dw_ok)] if ok is None]
++    if not vif_table.empty and vif_table['VIF'].isna().any():
++        indeterminate.append('VIF')
++    if sw_ok is False:
+@@ -505 +540 @@ def check_regression_diagnostics(
+-    if bp_p <= alpha:
++    if bp_ok is False:
+@@ -507 +542 @@ def check_regression_diagnostics(
+-    if dw < 1.5 or dw > 2.5:
++    if dw_ok is False:
+@@ -511,0 +547,5 @@ def check_regression_diagnostics(
++    summary = []
++    if issues:
++        summary.append('Concerns: ' + '; '.join(issues))
++    if indeterminate:
++        summary.append('Indeterminate: ' + ', '.join(indeterminate))
+@@ -513,2 +553,2 @@ def check_regression_diagnostics(
+-        'residual_normality': {'test': 'Shapiro-Wilk', 'statistic': sw_stat,
+-                               'p_value': sw_p, 'ok': sw_p > alpha},
++        'residual_normality': {'test': 'Shapiro-Wilk', 'statistic': normality['statistic'],
++                               'p_value': normality['p_value'], 'ok': sw_ok},
+@@ -516,3 +556,2 @@ def check_regression_diagnostics(
+-                               'p_value': bp_p, 'ok': bp_p > alpha},
+-        'autocorrelation': {'test': 'Durbin-Watson', 'statistic': dw,
+-                            'ok': 1.5 <= dw <= 2.5},
++                               'p_value': bp_p, 'ok': bp_ok},
++        'autocorrelation': {'test': 'Durbin-Watson', 'statistic': dw, 'ok': dw_ok},
+@@ -522,2 +561,2 @@ def check_regression_diagnostics(
+-        'interpretation': ("No assumption concerns detected." if not issues
+-                           else "Concerns: " + "; ".join(issues))
++        'indeterminate': indeterminate,
++        'interpretation': '. '.join(summary) or 'No assumption concerns detected.'
+@@ -531 +570,2 @@ def comprehensive_assumption_check(
+-    alpha: float = 0.05
++    alpha: float = 0.05,
++    plot: bool = True
+@@ -545,0 +586,2 @@ def comprehensive_assumption_check(
++    plot : bool
++        Whether to display diagnostic plots
+@@ -565 +607 @@ def comprehensive_assumption_check(
+-        plot=True
++        plot=plot
+@@ -577 +619 @@ def comprehensive_assumption_check(
+-            data, value_col, group_col, alpha=alpha, plot=True
++            data, value_col, group_col, alpha=alpha, plot=plot
+@@ -582,5 +623,0 @@ def comprehensive_assumption_check(
+-        all_normal = normality_results['Normal'].eq('Yes').all()
+-        print(f"\n   All groups normal: {'Yes' if all_normal else 'No'}")
+-        if not all_normal:
+-            print("   → Consider non-parametric alternative (Mann-Whitney, Kruskal-Wallis)")
+-
+@@ -591 +628 @@ def comprehensive_assumption_check(
+-            data, value_col, group_col, alpha=alpha, plot=True
++            data, value_col, group_col, alpha=alpha, plot=plot
+@@ -605 +642 @@ def comprehensive_assumption_check(
+-            plot=True
++            plot=plot
+@@ -617,9 +654,8 @@ def comprehensive_assumption_check(
+-        all_normal = results.get('normality_per_group', pd.DataFrame()).get('Normal', pd.Series()).eq('Yes').all()
+-        is_homogeneous = results.get('homogeneity', {}).get('is_homogeneous', False)
+-
+-        if all_normal and is_homogeneous:
+-            print("✓ All assumptions met. Proceed with parametric test (t-test, ANOVA).")
+-        elif not all_normal:
+-            print("✗ Normality violated. Use non-parametric alternative.")
+-        elif not is_homogeneous:
+-            print("✗ Homogeneity violated. Use Welch's correction or transformation.")
++        statuses = normality_results['Normal']
++        if statuses.empty or statuses.eq('Indeterminate').any():
++            print('Normality indeterminate for one or more groups.')
++        if statuses.eq('No').any():
++            print('Normality rejected for one or more groups; assess robustness.')
++        elif not statuses.empty and statuses.eq('Yes').all():
++            print('Normality not rejected in any group.')
++        print(homogeneity_results['interpretation'])
+@@ -627,5 +663 @@ def comprehensive_assumption_check(
+-        is_normal = results.get('normality', {}).get('is_normal', False)
+-        if is_normal:
+-            print("✓ Normality assumption met.")
+-        else:
+-            print("✗ Normality violated. Consider transformation or non-parametric method.")
++        print(normality_results['interpretation'])
+diff --git a/skills/statistical-power/SKILL.md b/skills/statistical-power/SKILL.md
+index afe2962..2082f16 100644
+--- a/skills/statistical-power/SKILL.md
++++ b/skills/statistical-power/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench: document signed correlation planning and the simulation search limit. -->
+@@ -99,0 +101,2 @@ Supported `test=` values: `t_ind` (two independent means), `t_paired`/`t_one` (p
++For `correlation` the Fisher-z approximation requires −1 < *r* < 1 and `nobs > 3`. Use `alternative="two-sided"` (default), `"larger"` (positive), or `"smaller"` (negative). `power()` uses the signed *r*, even opposite the chosen direction. For a target between α and 1, `sample_size()` needs a nonzero *r* in the planned direction and `mde()` returns a negative *r* for `"smaller"`, otherwise a positive magnitude.
++
+@@ -123,0 +127,2 @@ print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3
++`find_sample_size()` assumes approximately monotone power and expands its initial `hi` up to 1,000,000. It returns `(n, estimate)` only when the estimate reaches the target; a `RuntimeError` means the search failed, not that the cap suffices.
++
+diff --git a/skills/statistical-power/scripts/power.py b/skills/statistical-power/scripts/power.py
+index baa3864..c04ae86 100644
+--- a/skills/statistical-power/scripts/power.py
++++ b/skills/statistical-power/scripts/power.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: respect the signed alternative in Fisher-z power and its inverses.
+@@ -129,0 +131,21 @@ def _resolve(test, effect_size, alpha, alternative, **kw):
++def _corr_critical(alpha, alternative):
++    from scipy import stats
++    if alternative not in ("two-sided", "larger", "smaller"):
++        raise ValueError("correlation alternative must be two-sided, larger or smaller")
++    if not 0 < alpha < 1:
++        raise ValueError("alpha must be between 0 and 1")
++    return stats.norm.isf(alpha / 2 if alternative == "two-sided" else alpha)
++
++
++def _corr_z(r):
++    if r is None or not -1 < r < 1:
++        raise ValueError("correlation requires -1 < effect_size < 1")
++    return math.atanh(r)
++
++
++def _corr_scale(n):
++    if not math.isfinite(n) or n <= 3:
++        raise ValueError("Fisher z requires nobs > 3")
++    return math.sqrt(n - 3)
++
++
+@@ -132,7 +154,7 @@ def _corr_power(r, n, alpha, alternative):
+-    z = math.atanh(r)
+-    se = 1.0 / math.sqrt(n - 3)
+-    if alternative == "two-sided":
+-        zc = stats.norm.ppf(1 - alpha / 2)
+-    else:
+-        zc = stats.norm.ppf(1 - alpha)
+-    return float(stats.norm.cdf(z / se - zc) + stats.norm.cdf(-z / se - zc))
++    shift = _corr_z(r) * _corr_scale(n)
++    zc = _corr_critical(alpha, alternative)
++    if alternative == "larger":
++        return float(stats.norm.cdf(shift - zc))
++    if alternative == "smaller":
++        return float(stats.norm.cdf(-shift - zc))
++    return float(stats.norm.cdf(shift - zc) + stats.norm.cdf(-shift - zc))
+@@ -141 +163 @@ def _corr_power(r, n, alpha, alternative):
+-def _corr_sample_size(r, alpha, power, alternative):
++def _corr_target_shift(alpha, power, alternative):
+@@ -143,7 +165,13 @@ def _corr_sample_size(r, alpha, power, alternative):
+-    z = abs(math.atanh(r))
+-    if alternative == "two-sided":
+-        zc = stats.norm.ppf(1 - alpha / 2)
+-    else:
+-        zc = stats.norm.ppf(1 - alpha)
+-    zp = stats.norm.ppf(power)
+-    return ((zc + zp) / z) ** 2 + 3
++    zc = _corr_critical(alpha, alternative)
++    if not alpha < power < 1:
++        raise ValueError("correlation planning requires alpha < power < 1")
++    shift = zc + stats.norm.ppf(power)
++    return -shift if alternative == "smaller" else shift
++
++
++def _corr_sample_size(r, alpha, power, alternative):
++    z = _corr_z(r)
++    shift = _corr_target_shift(alpha, power, alternative)
++    if z == 0 or (alternative != "two-sided" and (z < 0) != (shift < 0)):
++        raise ValueError("effect_size must be nonzero and point in the alternative direction")
++    return float((shift / z) ** 2 + 3)
+@@ -202 +230,6 @@ def sample_size(test, effect_size=None, alpha=0.05, power=0.80,
+-        return math.ceil(n) if round_up else n
++        if not round_up:
++            return n
++        # Inverting mde can give e.g. 100.00000000000001 for n=100.
++        if n >= 4 and math.isclose(n, round(n), rel_tol=1e-14):
++            return round(n)
++        return max(4, math.ceil(n))
+@@ -252,7 +285,2 @@ def mde(test, nobs1=None, nobs=None, alpha=0.05, power=0.80,
+-        # invert the Fisher-z sample-size formula
+-        from scipy import stats
+-        zc = stats.norm.ppf(1 - alpha / 2) if alternative == "two-sided" \
+-            else stats.norm.ppf(1 - alpha)
+-        zp = stats.norm.ppf(power)
+-        z = (zc + zp) / math.sqrt(n - 3)
+-        return float(math.tanh(z))
++        shift = _corr_target_shift(alpha, power, alternative)
++        return math.tanh(shift / _corr_scale(n))
+diff --git a/skills/statistical-power/scripts/simulate_power.py b/skills/statistical-power/scripts/simulate_power.py
+index 8b55b37..571d160 100644
+--- a/skills/statistical-power/scripts/simulate_power.py
++++ b/skills/statistical-power/scripts/simulate_power.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: bound the sample-size search and fail if the target is not reached.
+@@ -76,3 +77,4 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+-    Assumes power is (roughly) monotincreasing in n -- true for essentially all
+-    real designs. Uses a fixed seed per n so the search is stable; widen n_sims
+-    near the boundary if the curve is noisy. Returns (n, PowerEstimate).
++    Assumes roughly monotone power. Uses a fixed seed per n; increase n_sims
++    near the boundary if the curve is noisy. The initial hi can grow up to
++    1,000,000. Returns (n, PowerEstimate) or raises RuntimeError if the estimate
++    still misses the target at that limit.
+@@ -80 +82,10 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+-    # expand hi until it clears target (guards against too-small upper bound)
++    limit = 1_000_000
++    if any(isinstance(x, bool) or not isinstance(x, (int, np.integer)) or x <= 0
++           for x in (lo, hi, n_sims)):
++        raise ValueError("lo, hi and n_sims must be positive integers")
++    if not lo <= hi <= limit:
++        raise ValueError(f"require lo <= hi <= {limit}")
++    if not 0 < target_power <= 1:
++        raise ValueError("target_power must be in (0, 1]")
++
++    lo, hi = int(lo), int(hi)
+@@ -83 +94 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+-        if est_hi.power >= target_power or hi >= 1_000_000:
++        if est_hi.power >= target_power:
+@@ -85 +96,3 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+-        lo, hi = hi, hi * 2
++        if hi == limit:
++            raise RuntimeError(f"target power {target_power:g} not reached at {est_hi}")
++        lo, hi = hi + 1, min(hi * 2, limit)

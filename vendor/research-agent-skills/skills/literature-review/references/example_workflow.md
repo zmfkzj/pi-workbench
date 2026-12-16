@@ -56,7 +56,9 @@ python scripts/verify_citations.py crispr_sickle_cell_review.md
 # Review the citation report
 cat crispr_sickle_cell_review_citation_report.json
 
-# Fix any failed citations and re-verify
+# Modified by pi-workbench: keep the previous lookup; separately check metadata and support.
+# Before repeating, archive the existing report without overwriting an earlier one.
+mv -n crispr_sickle_cell_review_citation_report.json first-lookups.json
 python scripts/verify_citations.py crispr_sickle_cell_review.md
 
 # 8. Generate professional PDF

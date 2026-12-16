@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: knowledge graph, citation network, bibliometrics, OpenAlex, Neo4j, Gephi, NetworkX, Obsidian, graphify, science mapping
 ---
+<!-- Modified by pi-workbench: document stable IDs, Unicode fallback and vault safety. -->
 
 # Research Knowledge Graphs
 
@@ -30,6 +31,8 @@ python scripts/build_graph.py references.bib --out kg/ --openalex --mailto you@u
 ```
 
 CSL-JSON (`.json`, exported by Zotero or `reference-manager-interop`) also works as input.
+Use a fresh `--out` directory for each build. The builder refuses to replace
+an existing note with different content (exit 2). A matching note is reusable.
 
 | Output | Use it with |
 |---|---|
@@ -41,6 +44,15 @@ CSL-JSON (`.json`, exported by Zotero or `reference-manager-interop`) also works
 **Schema.** Node `type` ∈ {`paper`, `author`, `venue`, `topic`}. Edge `type` ∈
 {`authored_by`, `published_in`, `about`, `cites`}. Paper nodes carry `doi`, `year`,
 `openalex`, `cited_by_count` when known.
+
+**Identity.** Use unique BibTeX keys or CSL IDs. Missing CSL IDs fall back to
+DOI, then a digest of the record; duplicate paper keys stop the build. Authors,
+venues and topics use OpenAlex IDs when available, otherwise author ORCIDs
+(CSL or OpenAlex), venue ISSNs, or exact Unicode labels within each type.
+Without IDs, identical names may still refer to different people, and spelling
+variants may split one person. Check these against the sources. Vault filenames
+use a shortened readable prefix and a digest of the node ID; use the full labels
+and generated links rather than guessing filenames.
 
 ## Expand beyond the library (snowballing)
 

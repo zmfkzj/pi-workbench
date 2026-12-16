@@ -130,7 +130,7 @@
       "id": "research",
       "title": "연구·학술",
       "description": "가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬",
-      "routing": "연구 방향 탐색·문제 재정의, 논문·문헌 조사, 체계적 문헌고찰, 가설·실험 설계, 표본 수·검정력, 통계 분석, 논문 작성·그림·LaTeX 투고·arXiv, 인용 검증, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, literature review, experimental design, power analysis, statistics, paper writing, citations, grants, peer review and reviewer responses, domain research tools).",
+      "routing": "연구 방향 탐색·문제 재정의, 논문·문헌 조사, 체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 통계 분석, 논문 작성·그림·LaTeX 투고·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, literature review, experimental design, sample size, power analysis, statistics, paper writing, citation checks, evidence audit, grants, peer review and reviewer responses, domain research tools).",
       "skills": [
         "research-agent-skills",
         "hypothesis-generation",
@@ -155,7 +155,7 @@
         "rebuttal-and-response-to-reviewers",
         "autoresearch"
       ],
-      "guidance": "Read the research section of docs/WORKFLOWS.ko.md. For new research directions, stalled approaches or explicit reframing, follow Research formulation in the Pi adapters before hypotheses; keep the goal and fixed constraints. Skip it for summaries, translations, specified calculations or executing a chosen hypothesis. Start from the listed workflow skills; for domain tools (biology, chemistry, medicine, physics, ML and more) choose specialists from the Research Agent Skills index listed under Indexes (a file of this package, not of the routing skill or project directory) and read the chosen specialist's SKILL.md in the index's sibling directories. Tie claims and citations to checked sources, separate executed analyses from plans, and start no autonomous loop, paid API, upload or submission unless asked.",
+      "guidance": "Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested output; stop there. Only for new directions, stalled approaches or reframing, use Research formulation before hypotheses; keep goals and constraints. Skip for summaries, translations, fixed calculations and chosen hypotheses. Route a single source to paper-lookup, bibliography checks to citation-verification, screening to systematic-review-prisma, planning n to statistical-power, observed data to statistical-analysis. For domain tools use the Research Agent Skills index in this package and read the chosen sibling SKILL.md. Preserve Korean originals. Carry claim IDs, source locations and uncertainty across stages. DOI lookup is not claim support; plans are not results. No autonomous loop, paid API, upload or submission unless requested.",
       "indexes": [
         {
           "name": "Research Agent Skills index",
@@ -968,7 +968,7 @@
       "path": "vendor/research-agent-skills/skills/hypothesis-generation/SKILL.md",
       "notes": [
         "가설을 사실로 쓰지 않는다. 판별 예측과 기각 조건을 함께 남긴다.",
-        "새 연구 방향·접근 정체·명시적 재정의 요청은 먼저 Pi adapters의 Research formulation을 따른다. 목표·평가 기준·고정 방법을 유지하며 질문을 재구성한다. 정해진 계산·요약·번역·확정된 가설 실행에는 적용하지 않는다."
+        "새 방향·정체·재정의에만 Pi adapters의 Research formulation을 먼저 적용한다. 목표·제약과 질문 ID를 가설에 연결한다."
       ],
       "dependencies": [
         "Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리)"
@@ -1041,11 +1041,11 @@
       ],
       "path": "vendor/research-agent-skills/skills/literature-review/SKILL.md",
       "notes": [
-        "parallel-cli·OpenRouter 경로는 사용자가 연결한 경우에만 쓴다. 없으면 현재 호스트의 검색·문서 도구와 공개 API로 진행하고 검색 범위를 밝힌다.",
+        "parallel-cli·OpenRouter·AI 그림은 필수가 아니다. 외부 전송·유료 사용은 별도 승인 범위에서만 한다. 이 스킬의 resolved는 DOI 조회일 뿐이다.",
         "검색 문자열·날짜·결과 수를 기록한다. 읽지 않은 논문을 읽었다고 쓰지 않는다."
       ],
       "dependencies": [
-        "네트워크; Python 3 스크립트; 선택: parallel-cli(PARALLEL_API_KEY), OPENROUTER_API_KEY, PDF 출력 도구"
+        "DOI 조회: Python 3, requests, 네트워크; 선택: parallel-cli, OpenRouter, PDF용 Pandoc·XeLaTeX"
       ],
       "sourceId": "research-agent-skills",
       "sourcePath": "skills/literature-review",
@@ -1090,7 +1090,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/systematic-review-prisma/SKILL.md",
       "notes": [
-        "실제로 수행한 검색·선별 단계와 계획 단계를 구분한다. 등록(PROSPERO/OSF)은 사용자가 수행한다."
+        "계획과 실제 선별을 분리한다. --summary로 출처·제거 사유를 보존하고 dedup_review를 검토한다. 등록은 사용자가 수행한다."
       ],
       "dependencies": [
         "Python 3.9+ (번들 스크립트); 선택: Graphviz"
@@ -1162,7 +1162,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/statistical-power/SKILL.md",
       "notes": [
-        "효과 크기 가정의 출처를 밝힌다. 근거 없는 효과 크기로 표본 수를 확정하지 않는다."
+        "표본 단위·효과 크기 출처·단측 방향을 밝히고 산출 n의 검정력을 역산한다. 가정 부족·목표 미달이면 확정하지 않는다."
       ],
       "dependencies": [
         "Python 3.10+, statsmodels, scipy, pingouin, numpy, matplotlib; 선택: lifelines"
@@ -1189,7 +1189,7 @@
         "실제 데이터로 실행한 분석과 예시·계획을 구분한다. 유의성을 인과의 증거로 쓰지 않는다."
       ],
       "dependencies": [
-        "Python 3, pingouin, scipy, statsmodels, pandas (uv pip install 등 프로젝트 환경); 선택: pymc, arviz"
+        "Python 3.10+, numpy, pandas, scipy, matplotlib, seaborn, statsmodels, pingouin>=0.6; 선택: pymc, arviz"
       ],
       "sourceId": "research-agent-skills",
       "sourcePath": "skills/statistical-analysis",
@@ -1210,7 +1210,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/scientific-writing/SKILL.md",
       "notes": [
-        "확인하지 않은 결과·인용을 만들지 않는다. 사용자의 원고 언어와 투고처 규칙을 우선한다."
+        "원고 언어와 투고처 규칙을 우선한다. 근거 감사는 C/E ID·원문 위치를 기록하고 audit_claims.py --strict로 변경을 점검한다. 미확인 내용을 만들지 않는다."
       ],
       "dependencies": [
         "Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리)"
@@ -1234,7 +1234,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/scientific-visualization/SKILL.md",
       "notes": [
-        "렌더링한 그림을 실제로 열어 확인하지 않았다면 시각 검수를 미완료로 보고한다."
+        "사용자 작업 공간에 출력 상위 폴더를 먼저 준비한다. 실제 그림을 열지 않았다면 시각 검수는 미완료다."
       ],
       "dependencies": [
         "Python 3.11+, uv; 필요 시 Matplotlib, Pillow, pypdf; Plotly 정적 내보내기는 Chrome/Chromium"
@@ -1258,7 +1258,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/unslop-academic-writing/SKILL.md",
       "notes": [
-        "문체 교정이 내용·수치·인용을 바꾸지 않게 한다."
+        "영어 전용 점수다. 한국어는 점수 없이 전후 의미·수치·단위·인용·주장 강도를 직접 대조한다."
       ],
       "dependencies": [
         "Python 3.9+ (scripts/slop_check.py)"
@@ -1282,7 +1282,7 @@
       ],
       "path": "vendor/research-agent-skills/skills/citation-verification/SKILL.md",
       "notes": [
-        "조회하지 못한 항목은 검증 실패가 아니라 미확인으로 구분한다."
+        "한글 원제를 보존한다. doi-only는 식별자 조회, verified는 서지 일치뿐이다. 본문 근거는 따로 확인하고 조회 실패는 미확인으로 남긴다."
       ],
       "dependencies": [
         "Python 3.9+; api.crossref.org·api.openalex.org·export.arxiv.org 네트워크 접근"

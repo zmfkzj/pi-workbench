@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: preserve Unicode identities and prevent vault note collisions.
 """Build a research knowledge graph (papers, authors, venues, topics, citations).
 
 Input: a BibTeX (.bib) or CSL-JSON (.json) library. With --openalex, each DOI is
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -40,9 +42,12 @@ for _stream in (sys.stdout, sys.stderr):
 UA = "research-agent-skills-knowledge-graph/1.0 (https://github.com/KalarisLabs/research-agent-skills)"
 
 
-def slug(s: str, n: int = 60) -> str:
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:n] or "item"
+def slug(s: str, *, identity: str | None = None) -> str:
+    # A lossy, human-readable prefix is not an identity. Even 50 four-byte
+    # characters leave room for the digest and .md in a 255-byte filename.
+    prefix = re.sub(r"[\W_]+", "-", unicodedata.normalize("NFC", s).lower())[:50].strip("-")
+    digest = hashlib.sha256((identity if identity is not None else s).encode("utf-8")).hexdigest()[:20]
+    return f"{prefix}-{digest}" if prefix else digest
 
 
 def norm_doi(d: str) -> str:
@@ -88,9 +93,14 @@ def read_library(path: Path) -> list[dict]:
             authors = [f"{a.get('given', '')} {a.get('family', '')}".strip() or a.get("literal", "")
                        for a in it.get("author", [])]
             year = ((it.get("issued") or {}).get("date-parts") or [[None]])[0][0]
-            papers.append({"key": str(it.get("id") or slug(it.get("title", ""))), "title": it.get("title", ""),
+            doi = norm_doi(it.get("DOI", ""))
+            key = it.get("id")
+            if key in (None, ""):
+                key = doi or slug(it.get("title", ""), identity=json.dumps(it, sort_keys=True))
+            papers.append({"key": str(key), "title": it.get("title", ""), "doi": doi,
                            "authors": authors, "year": year, "venue": it.get("container-title", ""),
-                           "doi": norm_doi(it.get("DOI", "")), "keywords": []})
+                           "orcids": [a.get("ORCID") or a.get("orcid") for a in it.get("author", [])],
+                           "issn": it.get("ISSN"), "keywords": []})
         return papers
     for m in re.finditer(r"@(\w+)\s*[{(]\s*([^,\s]+)\s*,", text):
         if m.group(1).lower() in ("comment", "preamble", "string"):
@@ -114,6 +124,7 @@ def read_library(path: Path) -> list[dict]:
         papers.append({"key": m.group(2), "title": f.get("title", ""), "authors": authors,
                        "year": int(f["year"][:4]) if f.get("year", "")[:4].isdigit() else None,
                        "venue": f.get("journal") or f.get("booktitle", ""), "doi": norm_doi(f.get("doi", "")),
+                       "issn": f.get("issn"),
                        "keywords": [k.strip() for k in re.split(r"[;,]", f.get("keywords", "")) if k.strip()]})
     return papers
 
@@ -144,7 +155,24 @@ def build(papers: list[dict], enrich: bool, mailto: str | None, max_topics: int)
             nodes[nid] = {"id": nid, "type": ntype, "label": label, **{k: v for k, v in attrs.items() if v not in (None, "")}}
         return nid
 
+    def link(pid: str, kind: str, label: str | None, *, openalex=None, orcid=None, issn=None) -> None:
+        if isinstance(issn, list):
+            issn = next((value for value in issn if value), None)
+        key = (openalex or "").strip().rstrip("/").rsplit("/", 1)[-1]
+        if not key and orcid and orcid.strip():
+            key = "orcid:" + orcid.strip().rstrip("/").rsplit("/", 1)[-1].upper()
+        if not key and issn and issn.strip():
+            key = "issn:" + issn.strip().upper()
+        if not key and not (label or "").strip():
+            return  # No evidence for an entity, not a shared anonymous node.
+        nid = f"{kind}:{key or 'name:' + slug(label)}"
+        node(nid, kind, label or key, openalex=openalex, orcid=orcid, issn=issn)
+        relation = {"author": "authored_by", "venue": "published_in", "topic": "about"}[kind]
+        edges.add((pid, nid, relation))
+
     for p in papers:
+        if f"paper:{p['key']}" in nodes:
+            raise ValueError(f"duplicate paper key: {p['key']}; supply unique library IDs")
         pid = node(f"paper:{p['key']}", "paper", p["title"] or p["key"], year=p["year"], doi=p["doi"], key=p["key"])
         data = None
         if enrich and p["doi"]:
@@ -160,23 +188,19 @@ def build(papers: list[dict], enrich: bool, mailto: str | None, max_topics: int)
             refs[pid] = data.get("referenced_works") or []
             for a in data.get("authorships") or []:
                 au = a.get("author") or {}
-                aid = node(f"author:{(au.get('id') or '').rsplit('/', 1)[-1] or slug(au.get('display_name', ''))}",
-                           "author", au.get("display_name", ""), openalex=au.get("id"), orcid=au.get("orcid"))
-                edges.add((pid, aid, "authored_by"))
-            src = ((data.get("primary_location") or {}).get("source") or {})
-            if src.get("display_name"):
-                edges.add((pid, node(f"venue:{slug(src['display_name'])}", "venue", src["display_name"],
-                                     openalex=src.get("id")), "published_in"))
+                link(pid, "author", au.get("display_name"), openalex=au.get("id"), orcid=au.get("orcid"))
+            src = (data.get("primary_location") or {}).get("source") or {}
+            link(pid, "venue", src.get("display_name"), openalex=src.get("id"),
+                 issn=src.get("issn_l") or src.get("issn"))
             for t in (data.get("topics") or [])[:max_topics]:
-                edges.add((pid, node(f"topic:{slug(t.get('display_name', ''))}", "topic", t.get("display_name", ""),
-                                     openalex=t.get("id")), "about"))
+                link(pid, "topic", t.get("display_name"), openalex=t.get("id"))
         else:
-            for a in p["authors"]:
-                edges.add((pid, node(f"author:{slug(a)}", "author", a), "authored_by"))
-            if p["venue"]:
-                edges.add((pid, node(f"venue:{slug(p['venue'])}", "venue", p["venue"]), "published_in"))
+            orcids = p.get("orcids", [])
+            for i, a in enumerate(p["authors"]):
+                link(pid, "author", a, orcid=orcids[i] if i < len(orcids) else None)
+            link(pid, "venue", p["venue"], issn=p.get("issn"))
         for k in p["keywords"]:
-            edges.add((pid, node(f"topic:{slug(k)}", "topic", k), "about"))
+            link(pid, "topic", k)
     for pid, works in refs.items():
         for w in works:
             if w in oa_to_paper and oa_to_paper[w] != pid:
@@ -221,7 +245,8 @@ def write_vault(graph: dict, nodes: dict, out: Path) -> None:
     names = {}
     for n in graph["nodes"]:
         folder = {"paper": "papers", "author": "authors", "venue": "venues", "topic": "topics"}[n["type"]]
-        base = slug(n["label"] if n["type"] != "paper" else f"{n.get('key', '')}-{n['label']}", 80)
+        label = n["label"] if n["type"] != "paper" else f"{n.get('key', '')}-{n['label']}"
+        base = slug(label, identity=n["id"])
         names[n["id"]] = f"{folder}/{base}"
     outgoing: dict[str, list[tuple[str, str]]] = {}
     incoming: dict[str, list[tuple[str, str]]] = {}
@@ -240,7 +265,13 @@ def write_vault(graph: dict, nodes: dict, out: Path) -> None:
                 lines += [f"- {etype.replace('_', ' ')}: [[{names[other]}|{nodes[other]['label']}]]"
                           for etype, other in sorted(rel)]
                 lines.append("")
-        path.write_text("\n".join(lines), encoding="utf-8")
+        content = "\n".join(lines)
+        try:
+            with path.open("x", encoding="utf-8") as note:
+                note.write(content)
+        except FileExistsError:
+            if path.read_text(encoding="utf-8") != content:
+                raise FileExistsError(f"refusing to replace {path}; use a fresh --out directory") from None
 
 
 def main() -> int:
@@ -257,13 +288,17 @@ def main() -> int:
     except (OSError, ValueError, IndexError, AttributeError) as exc:
         print(f"error: cannot read {args.library}: {exc}", file=sys.stderr)
         return 2
-    graph, nodes = build(papers, args.openalex, args.mailto, args.max_topics)
-    args.out.mkdir(parents=True, exist_ok=True)
+    try:
+        graph, nodes = build(papers, args.openalex, args.mailto, args.max_topics)
+        args.out.mkdir(parents=True, exist_ok=True)
+        if not args.no_vault:
+            write_vault(graph, nodes, args.out)
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     (args.out / "graph.json").write_text(json.dumps(graph, indent=2, ensure_ascii=False), encoding="utf-8")
     write_graphml(graph, args.out / "graph.graphml")
     write_csv(graph, args.out)
-    if not args.no_vault:
-        write_vault(graph, nodes, args.out)
     counts: dict[str, int] = {}
     for n in graph["nodes"]:
         counts[n["type"]] = counts.get(n["type"], 0) + 1

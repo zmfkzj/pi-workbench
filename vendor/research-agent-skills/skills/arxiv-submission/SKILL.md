@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: arXiv, preprint, LaTeX, submission, open access
 ---
+<!-- Modified by pi-workbench: clarify the bibliography preflight's scope. -->
 
 # Posting to arXiv
 
@@ -35,6 +36,9 @@ It flags: missing `.bbl` (upload the compiled `.bbl` named like the main file; w
 or absolute paths, EPS with pdflatex, build artifacts, hidden files, private files (response
 letters, reviews, drafts), `TODO`/reviewer comments (**source is public forever**), unicode or
 spaces in file names, and large uploads.
+The check assumes a default build: a bibliography command in `main.tex` requires
+`main.bbl` beside it (case-sensitive). Verify included files, custom job names and
+output directories separately. Preflight does not compile the submission.
 
 4. Put `\pdfoutput=1` in the first lines of the main file for pdflatex processing.
 5. Compress: photos as JPEG, huge vector plots rasterized at 300 dpi, no unused figures.

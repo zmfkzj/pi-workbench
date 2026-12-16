@@ -338,6 +338,22 @@
         {
           "file": "patches/research-agent-skills/0001-remove-pointers-to-missing-reference-files.patch",
           "reason": "Eight SKILL.md files (llamaguard, constitutional-ai, nemo-guardrails, mamba-architecture, optimizing-attention-flash, ray-train, verl-rl-training, speculative-decoding) pointed to 18 reference files that the upstream repository does not contain; the pointers are removed and the existing reference links are kept."
+        },
+        {
+          "file": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch",
+          "reason": "Redact pagination errors and credentials, guard the local corpus index against unintended pruning, keep manuscript inputs and prior DOI reports intact, and separate resolution from verification."
+        },
+        {
+          "file": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch",
+          "reason": "Preserve Unicode bibliographies and graph identities, distinguish metadata from claim support, check tracked manuscript revisions on request, trace duplicate decisions and reconcile PRISMA counts before rendering."
+        },
+        {
+          "file": "patches/research-agent-skills/0004-study-design-and-inference.patch",
+          "reason": "Respect direction in correlation planning, fail bounded searches below target, preserve stratified allocation IDs and distinguish indeterminate diagnostics from rejected assumptions. Correct Welch and p-value guidance."
+        },
+        {
+          "file": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch",
+          "reason": "Do not score Korean prose with an English linter, require the matching main bibliography in arXiv checks and label upstream-only authoring dependencies."
         }
       ],
       "licenseEvidence": "MIT (Kalaris Labs) for the whole skills/ tree; 257 skills are adapted from the MIT-licensed K-Dense-AI/scientific-agent-skills and orchestra-research/AI-research-SKILLs, whose notices are preserved in LICENSES/ and the upstream THIRD_PARTY_NOTICES.md, with per-skill provenance in third_party/upstream-manifest.json. A non-MIT `license:` frontmatter value names the license of the software a skill documents, not of the skill text. Bundled LaTeX classes, styles and bibliography styles from publishers and conferences keep their own terms."

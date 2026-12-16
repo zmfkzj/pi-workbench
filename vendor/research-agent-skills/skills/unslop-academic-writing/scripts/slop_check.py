@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Find "AI slop" in academic prose: stock phrasing, empty emphasis, formulaic rhythm.
+# Modified by pi-workbench: report unscored input instead of a misleading clean index.
+"""Find "AI slop" in English academic prose: stock phrasing, empty emphasis, formulaic rhythm.
 
 Reads Markdown, LaTeX, plain text or .docx. LaTeX math, citations, code, URLs and
 comments are ignored so only prose is judged. Reports findings with line numbers,
@@ -13,7 +14,8 @@ Usage:
     cat abstract.txt | python slop_check.py -
 
 Index bands: < 5 clean · 5-15 some slop · 15-30 heavy · > 30 severe.
-Exit codes: 0 at or under --max (default 15), 1 over, 2 bad input. Standard library only.
+Exit codes: 0 at or under --max (default 15), 1 over, 2 bad or unscored input.
+Prose containing Hangul or no English word tokens is not scored. Standard library only.
 """
 
 from __future__ import annotations
@@ -165,7 +167,13 @@ def analyse(text: str) -> dict:
     lines = prose_lines(text)
     prose = "\n".join(t for _, t in lines)
     words = re.findall(r"[A-Za-z][A-Za-z'-]*", prose)
-    n_words = max(len(words), 1)
+    n_words = len(words)
+    # English terms or acronyms embedded in Korean are not a valid denominator.
+    if not n_words or re.search(r"[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa0-\uffdc]", prose):
+        return {"status": "unsupported_language", "slop_index": None, "band": None,
+                "reason": "English prose only. No score: Hangul or no English words detected. "
+                          "Compare the revision with the original manually.",
+                "by_category": {}, "rhythm": {"words": n_words}, "findings": []}
     findings: list[Finding] = []
     for n, t in lines:
         for rx, w, cat, hint in COMPILED:
@@ -252,6 +260,8 @@ def main() -> int:
     result = analyse(text)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
+    elif result["slop_index"] is None:
+        print(f"Unsupported input: {result['reason']}")
     else:
         for f in result["findings"]:
             where = f"line {f['line']}" if f["line"] else "whole text"
@@ -260,6 +270,8 @@ def main() -> int:
         print(f"\nSlop index {result['slop_index']} ({result['band']}) over {r['words']} words, "
               f"{r['sentences']} sentences. Rhythm: " + ", ".join(f"{k}={v}" for k, v in r.items()
                                                                   if k not in ("words", "sentences")))
+    if result["slop_index"] is None:
+        return 2
     return 1 if result["slop_index"] > args.max else 0
 
 

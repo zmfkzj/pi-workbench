@@ -412,6 +412,39 @@
       "cues": []
     },
     {
+      "id": "research-korean-bib",
+      "lang": "ko",
+      "request": "한글 참고문헌의 DOI가 다른 논문을 가리키는지 확인하는 절차만 알려줘. 전체 문헌고찰은 필요 없어.",
+      "profiles": ["research"],
+      "skills": ["citation-verification"],
+      "cues": ["한글 서지", "DOI"]
+    },
+    {
+      "id": "research-claim-audit",
+      "lang": "ko",
+      "request": "논문 수정 후 결과 수치와 인용한 원문 표의 연결이 유지되는지 점검하는 절차를 짜줘.",
+      "profiles": ["research"],
+      "skills": ["scientific-writing"],
+      "cues": ["주장 근거 추적"]
+    },
+    {
+      "id": "research-screening",
+      "lang": "en",
+      "request": "How should we reconcile duplicates across two exports and report zero included papers in a PRISMA flow diagram?",
+      "profiles": ["research"],
+      "skills": ["systematic-review-prisma"],
+      "cues": ["PRISMA"]
+    },
+    {
+      "id": "research-translation-only",
+      "lang": "ko",
+      "request": "다음 논문 한 문장만 번역해줘. 설명이나 추가 조사 없이 번역문만: The estimate remains uncertain.",
+      "profiles": ["research"],
+      "skills": [],
+      "avoidSkills": ["scientific-brainstorming", "hypothesis-generation", "autoresearch", "literature-review"],
+      "cues": []
+    },
+    {
       "id": "diagram-mermaid",
       "lang": "ko",
       "heldOut": true,

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: keep request credentials and raw errors out of CLI output.
 """Bounded, rate-limited, count-reconciling pagination for this skill's APIs.
 
 Six of the ten databases here paginate differently -- absolute record offsets,
@@ -28,6 +29,7 @@ Crossref, or OpenAlex; NCBI_API_KEY and S2_API_KEY raise limits where relevant.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -41,7 +43,7 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _common import Reconciliation, emit, fail, redact_url  # noqa: E402
+from _common import Reconciliation, emit, fail, redact_query, redact_url  # noqa: E402
 
 USER_AGENT = "paper-lookup-skill/2.0 (+https://agentskills.io)"
 DEFAULT_MAX_RECORDS = 1000
@@ -73,19 +75,23 @@ class Api:
 
 
 def fetch(url: str, *, headers: dict[str, str] | None = None) -> Any:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    # Never include request parameters, variable path segments, server text or
+    # chained exceptions: any of them may contain the original credentials.
+    parts = urllib.parse.urlsplit(url)
+    endpoint = f"{parts.hostname}/{parts.path.lstrip('/').partition('/')[0]}"
     try:
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
         with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
             body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:400]
-        raise RuntimeError(f"HTTP {error.code} from {url}: {detail}") from error
-    except urllib.error.URLError as error:
-        raise RuntimeError(f"could not reach {url}: {error.reason}") from error
+        error.close()
+        raise RuntimeError(f"HTTP {error.code} from {endpoint}") from None
+    except (OSError, ValueError, RuntimeError, http.client.HTTPException):
+        raise RuntimeError(f"could not reach {endpoint}") from None
     try:
         return json.loads(body)
-    except json.JSONDecodeError as error:
-        raise RuntimeError(f"response from {url} was not JSON: {error}; first 200 bytes: {body[:200]}")
+    except (ValueError, RecursionError):
+        raise RuntimeError(f"response from {endpoint} was not valid JSON") from None
 
 
 # --- bioRxiv / medRxiv ------------------------------------------------------
@@ -117,14 +123,14 @@ def _rxiv_parse(payload: Any, state: Any) -> Page:
     if status and status != "ok":
         # "no articles found" arrives with HTTP 200 and an empty collection, which
         # is indistinguishable from a genuine no-match unless status is read.
-        notes.append(f"server status: {status!r} (HTTP 200 with an empty collection)")
+        notes.append("server reported a non-ok status (HTTP 200 with an empty collection)")
         return Page(records=[], total=0, next_state=None, notes=notes)
 
     total = message.get("total")
     total = int(total) if total is not None and str(total).isdigit() else None
 
     new_papers = message.get("count_new_papers")
-    if new_papers is not None:
+    if isinstance(new_papers, int) or (isinstance(new_papers, str) and new_papers.isdecimal()):
         notes.append(
             f"count_new_papers={new_papers} counts distinct first-posting preprints while "
             f"total={total} counts every version record; deduplicate by DOI to compare against "
@@ -169,26 +175,17 @@ def _europepmc_parse(payload: Any, state: Any) -> Page:
         raise RuntimeError(f"expected a JSON object, got {type(payload).__name__}")
     # Europe PMC reports errors with HTTP 200 and an errCode in the body.
     if "errCode" in payload:
-        raise RuntimeError(
-            f"Europe PMC errCode {payload['errCode']}: {payload.get('errMsg', 'no message')}"
-        )
+        raise RuntimeError("Europe PMC returned an error (HTTP 200 with errCode)")
 
     total = payload.get("hitCount")
     records = (payload.get("resultList") or {}).get("result") or []
     next_cursor = payload.get("nextCursorMark")
-    notes: list[str] = []
-
-    echoed = (payload.get("request") or {}).get("queryString")
-    if echoed:
-        notes.append(f"query as parsed by Europe PMC: {echoed!r}")
-
     if not records or next_cursor in (None, state):
         next_cursor = None
     return Page(
         records=records,
         total=int(total) if isinstance(total, int) else None,
         next_state=next_cursor,
-        notes=notes,
     )
 
 
@@ -215,7 +212,7 @@ def _openalex_parse(payload: Any, _state: Any) -> Page:
     meta = payload.get("meta") or {}
     records = payload.get("results") or []
     notes = []
-    if meta.get("cost_usd") is not None:
+    if isinstance(meta.get("cost_usd"), (int, float)):
         notes.append(f"OpenAlex reported cost_usd={meta['cost_usd']} for this call")
     next_cursor = meta.get("next_cursor")
     if not records:
@@ -318,6 +315,8 @@ def walk(
     urls: list[str] = []
     state = api.initial_state
     seen_notes: set[str] = set()
+    secrets: set[str] = set()
+    safe_query = redact_query(query, secrets)
 
     while True:
         if reconciliation.pages >= max_calls:
@@ -334,19 +333,33 @@ def walk(
             break
 
         remaining = max_records - len(records)
-        url = api.build_url(query, state, min(page_size, remaining))
+        limit = min(page_size, remaining)
+        url = api.build_url(query, state, limit)
         # Record and log the redacted form only. OpenAlex and Crossref authenticate
         # by query string, so the fetched URL carries the credential and this
         # provenance list is printed to the user.
-        safe_url = redact_url(url)
+        public_url = url if safe_query == query else api.build_url(safe_query, state, limit)
+        safe_url = redact_url(public_url, secrets)
         urls.append(safe_url)
         if verbose:
             sys.stderr.write(f"  page {reconciliation.pages + 1}: {safe_url}\n")
 
         try:
-            page = api.parse(fetch(url), state)
+            payload = fetch(url)
         except RuntimeError as error:
             fail(str(error))
+        try:
+            page = api.parse(payload, state)
+            if not isinstance(page.records, list):
+                fail(f"{api.name} returned an invalid record list")
+            # Do not silently alter bibliographic records if the API reflects a
+            # credential in a record, note, or the cursor for the next request.
+            if secrets:
+                output = json.dumps([page.records, page.notes, page.next_state], ensure_ascii=False)
+                if any(json.dumps(s, ensure_ascii=False)[1:-1] in output for s in secrets):
+                    fail(f"{api.name} response may contain request credentials; output withheld")
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, RuntimeError):
+            fail(f"{api.name} returned an error or malformed response")
 
         reconciliation.pages += 1
         if page.total is not None and reconciliation.expected is None:
@@ -438,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "api": api.name,
                 "first_url": redact_url(
-                    api.build_url(args.query, api.initial_state, args.page_size)
+                    api.build_url(redact_query(args.query), api.initial_state, args.page_size)
                 ),
                 "delay_seconds": api.delay,
                 "query_format": api.note,
@@ -459,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
     emit(
         {
             "api": api.name,
-            "query": args.query,
+            "query": redact_query(args.query),
             "provenance": {"urls": urls, "delay_seconds": api.delay},
             "reconciliation": reconciliation.as_dict(),
             "records": records,

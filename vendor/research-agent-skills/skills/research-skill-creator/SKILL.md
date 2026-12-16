@@ -2,7 +2,7 @@
 name: research-skill-creator
 description: Create, improve and test agent skills for research workflows (paper writing, lab protocols, analysis pipelines, domain databases) that meet the Agent Skills specification and this repository's quality and security bar. Use when turning a repeated research task into a reusable skill, contributing a new skill to Research Agent Skills, rewriting an existing skill, writing trigger-accurate descriptions, or adding evals. Works alongside Anthropic's official skill-creator.
 license: MIT
-compatibility: Python 3.9+ for the scaffold script. Repository validators need uv. Anthropic's skill-creator (optional) provides the eval loop.
+compatibility: Scaffolding needs a separate writable Research Agent Skills upstream checkout with third_party/categories.yaml and Python 3.10+. Repository validators need uv. The design guidance works standalone.
 metadata:
   version: "1.0"
   category: research-automation
@@ -11,7 +11,10 @@ metadata:
   tags: skill authoring, agent skills, SKILL.md, evals, contributing
 ---
 
+<!-- Modified by pi-workbench: distinguish authoring guidance from upstream-only tools. -->
 # Research Skill Creator
+
+In Pi Workbench use this as a design guide. The scaffold and validators below target a full **upstream repository**, not the installed bundle or a user project. Do not write to the package. Only for an explicit upstream contribution, run in a separate checkout after checking for `third_party/categories.yaml` and `tools/validate.py`. Claude Code plugin commands do not apply in Pi.
 
 A good research skill packages *procedural knowledge an expert would otherwise
 have to explain every time*: the order of steps, the checks that catch mistakes,

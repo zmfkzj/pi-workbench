@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: bind incremental updates to a validated corpus root.
 """Local, citable full-text search over a folder of papers (SQLite FTS5, BM25).
 
 Zero-dependency retrieval layer for RAG over research literature. Converts
@@ -21,9 +22,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 for _stream in (sys.stdout, sys.stderr):
@@ -31,6 +34,7 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS corpus_root (path TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS docs (path TEXT PRIMARY KEY, sha256 TEXT, title TEXT, n_chunks INTEGER);
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(
     text, section, path UNINDEXED, chunk UNINDEXED, tokenize = 'porter unicode61');
@@ -70,10 +74,39 @@ def chunk_text(text: str, size: int = 1200, overlap: int = 200) -> list[tuple[st
 
 
 def cmd_index(args: argparse.Namespace) -> int:
-    root = Path(args.folder)
-    con = sqlite3.connect(args.db)
-    con.executescript(SCHEMA)
-    files = sorted(p for p in root.rglob("*") if p.suffix.lower() in {".md", ".txt", ".pdf"} and p.is_file())
+    root = Path(args.folder).resolve()
+    if not args.folder or not root.is_dir():
+        print(f"error: not a corpus directory: {root}", file=sys.stderr)
+        return 2
+
+    # A partial directory scan must not look like a set of deleted papers.
+    def scan_error(exc: OSError) -> None:
+        raise exc
+
+    try:
+        files = sorted(Path(folder) / name for folder, _, names in os.walk(root, onerror=scan_error)
+                       for name in names if Path(name).suffix.lower() in {".md", ".txt", ".pdf"}
+                       and (Path(folder) / name).is_file())
+    except OSError as exc:
+        print(f"error: cannot scan corpus: {exc}", file=sys.stderr)
+        return 2
+    if not files:
+        print("error: no .md, .txt or .pdf files; index not changed", file=sys.stderr)
+        return 2
+
+    with closing(sqlite3.connect(args.db)) as con:
+        # Keep schema, root binding and pruning atomic, including on early return.
+        con.executescript("BEGIN IMMEDIATE;" + SCHEMA)
+        bound = con.execute("SELECT path FROM corpus_root").fetchone()
+        if bound is None and not con.execute("SELECT 1 FROM docs LIMIT 1").fetchone():
+            con.execute("INSERT INTO corpus_root VALUES (?)", (str(root),))
+        elif bound != (str(root),):
+            print("error: different or unknown corpus root; use a new --db", file=sys.stderr)
+            return 2
+        return update_index(con, args, root, files)
+
+
+def update_index(con: sqlite3.Connection, args: argparse.Namespace, root: Path, files: list[Path]) -> int:
     added = skipped = 0
     for f in files:
         rel = f.relative_to(root).as_posix()
@@ -99,6 +132,9 @@ def cmd_index(args: argparse.Namespace) -> int:
         if path not in present:
             con.execute("DELETE FROM chunks WHERE path = ?", (path,))
             con.execute("DELETE FROM docs WHERE path = ?", (path,))
+    if not con.execute("SELECT 1 FROM chunks LIMIT 1").fetchone():
+        print("error: no indexable text; index not changed", file=sys.stderr)
+        return 1
     con.commit()
     print(f"indexed {added} documents, {skipped} unchanged -> {args.db}")
     return 0

@@ -1,12 +1,13 @@
+<!-- Modified by pi-workbench: distinguish null-model p-values from effect estimates. -->
 # Effect Sizes and Power Analysis
 
 This document provides guidance on calculating, interpreting, and reporting effect sizes, as well as conducting power analyses for study planning.
 
 ## Why Effect Sizes Matter
 
-1. **Statistical significance ≠ practical significance**: p-values only tell if an effect exists, not how large it is
+1. **Statistical significance ≠ practical significance**: a p-value measures how extreme the result is under a null model. It does not establish the presence, absence or size of an effect.
 2. **Sample size dependent**: With large samples, trivial effects become "significant"
-3. **Interpretation**: Effect sizes provide magnitude and practical importance
+3. **Interpretation**: Compare the effect estimate and its confidence interval with a practically meaningful threshold.
 4. **Meta-analysis**: Effect sizes enable combining results across studies
 5. **Power analysis**: Required for sample size determination
 

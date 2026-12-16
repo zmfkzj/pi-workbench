@@ -1,9 +1,12 @@
+# Modified by pi-workbench: opt-in strict handoff checks for verified sources and changed text.
 """Audit claim-to-evidence mappings and local citation markers."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
+import unicodedata
 from typing import Any
 
 from _common import (
@@ -49,8 +52,7 @@ def _split_evidence_ids(value: str) -> list[str]:
     return [part.strip() for part in value.split(";") if part.strip()]
 
 
-def load_sources(path: str) -> dict[str, bool]:
-    data = require_object(read_json(path), "source_manifest")
+def load_sources(data: dict[str, Any]) -> dict[str, bool]:
     sources: dict[str, bool] = {}
     for index, raw_source in enumerate(require_list(data.get("sources"), "sources")):
         source = require_object(raw_source, f"sources[{index}]")
@@ -131,6 +133,8 @@ def audit_markdown(
     text: str,
     claims: dict[str, dict[str, Any]],
     sources: dict[str, bool],
+    *,
+    strict: bool = False,
 ) -> tuple[list[Issue], set[str]]:
     issues: list[Issue] = []
     used_claims: set[str] = set()
@@ -168,6 +172,23 @@ def audit_markdown(
                     )
                 )
 
+        if strict and line_claims:
+            location = f"line:{line_number}"
+            if len(line_claims) != 1 or line_claims[0] in used_claims:
+                issues.append(issue("error", "AMBIGUOUS_CLAIM_LINE", location=location))
+            else:
+                claim_id = line_claims[0]
+                row = claims.get(claim_id)
+                if row:
+                    prose = line
+                    for marker in (CLAIM_MARKER_RE, EVIDENCE_MARKER_RE, CITATION_MARKER_RE):
+                        prose = marker.sub("", prose)
+                    normalized = " ".join(unicodedata.normalize("NFC", prose).split())
+                    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+                    if not normalized or digest != row["claim_text_sha256"]:
+                        issues.append(issue("error", "CLAIM_TEXT_CHANGED", item_id=claim_id))
+                    if line_evidence - set(row["_evidence_ids"]):
+                        issues.append(issue("error", "UNREGISTERED_CLAIM_EVIDENCE", item_id=claim_id))
         for claim_id in line_claims:
             used_claims.add(claim_id)
             if claim_id not in claims:
@@ -209,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
             "verified JSON source manifest. Output never includes manuscript text."
         )
     )
+    parser.add_argument("--strict", action="store_true", help="Require complete verified source records, one marked line per registered claim, matching text hashes and exact evidence sets")
     parser.add_argument("manuscript", help="UTF-8 Markdown manuscript")
     parser.add_argument("claims", help="UTF-8 CSV claim-evidence registry")
     parser.add_argument("sources", help="UTF-8 JSON source manifest")
@@ -217,14 +239,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 def cli() -> int:
     args = build_parser().parse_args()
-    sources = load_sources(args.sources)
+    data = require_object(read_json(args.sources), "source_manifest")
+    sources = load_sources(data)
     claims, issues = load_claims(args.claims, sources)
+    if args.strict:
+        from validate_manifest import validate_source_manifest
+        issues.extend(validate_source_manifest(data, require_verified=True))
+        if not claims:
+            issues.append(issue("error", "EMPTY_CLAIM_REGISTRY"))
     text = read_text(args.manuscript, {".md", ".markdown"})
-    markdown_issues, used_claims = audit_markdown(text, claims, sources)
+    markdown_issues, used_claims = audit_markdown(text, claims, sources, strict=args.strict)
     issues.extend(markdown_issues)
     for claim_id in sorted(set(claims) - used_claims):
         issues.append(
-            issue("warning", "CLAIM_NOT_USED_IN_MANUSCRIPT", item_id=claim_id)
+            issue("error" if args.strict else "warning", "CLAIM_NOT_USED_IN_MANUSCRIPT", item_id=claim_id)
         )
     return emit_report(
         TOOL,

@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: AI slop, academic writing, tone, voice, humanize, clarity, editing, scientific writing
 ---
+<!-- Modified by pi-workbench: clarify English-only scoring and manual review. -->
 
 # Unslop Academic Writing
 
@@ -24,7 +25,7 @@ The author remains responsible for every claim.
 
 ## Workflow
 
-1. **Measure.** Run the linter on the draft (or a section):
+1. **Measure English prose only.** Run the linter on the draft (or an English section):
 
    ```bash
    python scripts/slop_check.py manuscript.tex
@@ -33,6 +34,13 @@ The author remains responsible for every claim.
 
    It ignores math, citations, code and markup. Index bands: < 5 clean, 5-15 some slop,
    15-30 heavy, > 30 severe. Each finding has a line number and a rewrite hint.
+
+   If the remaining prose contains Hangul (including mixed Korean/English) or has
+   no English word tokens, the linter exits 2, even with `--max`. JSON reports
+   `status: unsupported_language`, `slop_index: null` and `band: null`. This is
+   **not a pass**. The check is not a general language detector. For Korean and
+   other non-English prose, skip scoring and compare each revision directly
+   with the original for meaning, evidence, terminology and strength of claims.
 
 2. **Fix content first, words last.** Work top-down. Polishing vocabulary in a paragraph
    that should not exist is wasted effort.
@@ -54,7 +62,7 @@ The author remains responsible for every claim.
    transitions and terminology, then keep the revision within that range. Follow the
    discipline norms in [references/discipline-voice.md](references/discipline-voice.md).
 
-5. **Re-measure and read aloud.** Target an index under 5 for abstracts and introductions,
+5. **Re-measure and read aloud.** For English, target an index under 5 for abstracts and introductions,
    under 10 for methods-heavy sections. The linter is a floor, not a judge: finish by
    reading the text as a skeptical reviewer.
 

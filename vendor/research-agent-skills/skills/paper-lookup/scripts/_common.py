@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: redact credentials in both raw queries and URLs.
 """Shared helpers for the paper-lookup scripts. Standard library only.
 
 Three concerns are factored out here because all four CLIs need them and getting
@@ -25,6 +26,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -194,26 +196,35 @@ class Reconciliation:
 #: not reproducibility. `email`/`mailto` are contact details rather than secrets,
 #: but they are still the caller's personal address and do not belong in output
 #: that gets pasted into a report.
-REDACTED_PARAMS = frozenset({"api_key", "apikey", "key", "email", "mailto", "tool"})
+REDACTED_PARAMS = frozenset({
+    "apikey", "xapikey", "key", "email", "mailto", "tool", "token", "accesstoken",
+    "auth", "authorization", "password", "secret", "clientsecret",
+})
 REDACTION = "REDACTED"
 
 
-def redact_url(url: str) -> str:
+def redact_query(query: str, secrets: set[str] | None = None) -> str:
+    """Keep search syntax intact, even for non-URL queries like Europe PMC's."""
+    def replace(match: re.Match) -> str:
+        name = urllib.parse.unquote_plus(match[2]).strip().lower().replace("-", "").replace("_", "")
+        if name not in REDACTED_PARAMS:
+            return match[0]
+        if secrets is not None and match[3] not in ("", REDACTION):
+            value = urllib.parse.unquote_plus(match[3])
+            secrets.update((match[3], value, urllib.parse.quote_plus(value)))
+        return match[1] + REDACTION
+
+    return re.sub(r"((?:^|[?&#;])([^?&#;=]+)=)([^&#;]*)", replace, query)
+
+
+def redact_url(url: str, secrets: set[str] | None = None) -> str:
     """Replace credential query-parameter values with a placeholder.
 
     The parameter *names* survive so the call stays reproducible: a reader can
     see that `api_key` was supplied and substitute their own.
     """
-    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
-
-    parts = urlsplit(url)
-    if not parts.query:
-        return url
-    pairs = [
-        (name, REDACTION if name.lower() in REDACTED_PARAMS else value)
-        for name, value in parse_qsl(parts.query, keep_blank_values=True)
-    ]
-    return urlunsplit(parts._replace(query=urlencode(pairs)))
+    parts = urllib.parse.urlsplit(url)
+    return parts._replace(query=redact_query(parts.query, secrets), fragment="").geturl()
 
 
 def fail(message: str, code: int = 1) -> None:

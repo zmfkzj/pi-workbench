@@ -38,8 +38,8 @@ def normalize_doi(value: str) -> str:
 
 
 def normalize_title(value: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", value).casefold()
-    return " ".join(re.findall(r"[a-z0-9]+", decomposed))
+    # Modified by pi-workbench: keep Korean and other non-Latin titles distinct.
+    return " ".join(unicodedata.normalize("NFC", value.casefold()).split())
 
 
 def normalize_isbn(value: str) -> str:

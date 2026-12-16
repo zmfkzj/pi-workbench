@@ -10,6 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: power analysis, sample size, study design, statistics
 ---
+<!-- Modified by pi-workbench: document signed correlation planning and the simulation search limit. -->
 
 # Statistical Power & Sample Size
 
@@ -97,6 +98,8 @@ power_curve(test="t_ind", effect_size=0.5, n_range=range(10, 120, 5),
 
 Supported `test=` values: `t_ind` (two independent means), `t_paired`/`t_one` (paired or one-sample mean), `anova` (one-way), `two_proportions`, `one_proportion`, `correlation`, `chi2` (goodness-of-fit / contingency via effect size *w*), `linear_regression` (R² increment / f²). Full argument tables and the underlying statsmodels calls are in `references/closed_form_recipes.md`.
 
+For `correlation` the Fisher-z approximation requires −1 < *r* < 1 and `nobs > 3`. Use `alternative="two-sided"` (default), `"larger"` (positive), or `"smaller"` (negative). `power()` uses the signed *r*, even opposite the chosen direction. For a target between α and 1, `sample_size()` needs a nonzero *r* in the planned direction and `mde()` returns a negative *r* for `"smaller"`, otherwise a positive magnitude.
+
 ---
 
 ## When there is no formula: simulate
@@ -120,6 +123,8 @@ def gen_and_test(n, rng):
 est = simulate_power(gen_and_test, n=200, n_sims=2000, alpha=0.05)
 print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3f})")
 ```
+
+`find_sample_size()` assumes approximately monotone power and expands its initial `hi` up to 1,000,000. It returns `(n, estimate)` only when the estimate reaches the target; a `RuntimeError` means the search failed, not that the cap suffices.
 
 Report the **Monte Carlo confidence interval** on the estimate (the harness returns it) so the reader knows whether 0.81 vs. 0.79 is signal or simulation noise. See `references/simulation_based_power.md` for the full patterns, including how to search for the n that hits target power and how to model dropout and clustering.
 

@@ -1,6 +1,22 @@
 # 연구 스킬 재검토 — 배포 상태와 연구 결과의 신뢰성
 
-검토 기준: `pi-workbench@16c0a2a`, `KalarisLabs/research-agent-skills@b0ee35abfd7e26428846fbd84f282114560a5fbd` 및 Workbench의 참조 경로 교정 패치. **검토 기록이며 아래 결함을 수정한 릴리스가 아니다.** 파일 위치는 별도 표시가 없으면 `vendor/research-agent-skills/skills/` 기준이다.
+검토 기준: `pi-workbench@16c0a2a`, `KalarisLabs/research-agent-skills@b0ee35abfd7e26428846fbd84f282114560a5fbd` 및 Workbench의 참조 경로 교정 패치. 파일 위치는 별도 표시가 없으면 `vendor/research-agent-skills/skills/` 기준이다.
+
+## 후속 변경 — C안 적용
+
+아래 원 검토의 재현 결과와 줄 번호는 **수정 전** 기준이다. [현재 선택표](WORKFLOWS.ko.md#research--연구학술), [근거 추적](RESEARCH_EVIDENCE.ko.md), [배포 패치](../THIRD_PARTY_NOTICES.md#corrected-upstream-files)를 함께 본다.
+
+| 원 검토 번호 | 반영한 동작과 호환성 | 회귀 검사 (`tests/`) |
+|---|---|---|
+| 1–4 | 원고·기존 보고서 덮어쓰기 거절, 오류·쿼리 인증 정보 보호. 문헌고찰 JSON은 `verified/failed` 대신 `resolved/unconfirmed`로 조회만 표시. 서지 검증은 DOI 단독·제안·미확인을 성공으로 세지 않음 | `research_citations.py`, `research_safety.py` |
+| 5–6 | 선별 CSV·요약에 출처 ID, 행, 제거 사유, 충돌 검토 표시. 기존 파일 재사용 금지. 0건과 누락 구분, 불일치 시 도표 출력 전 중단 | `research_prisma.py` |
+| 7–10 | 방향별 검정력·표본 수·최소 검출 효과, 목표 미달 시 예외, 층별 ID 보존, 검정 불능과 가정 위반 분리, Welch 명시 | `research_statistics.py` |
+| 11·14 | 유니코드 그래프 노드와 노트 구분. 영문 린터에서 한글 포함 시 점수 없음·종료 2, 문장별 수동 대조 | `research_korean.py` |
+| 12–13 | 논문 색인은 루트를 고정. 옮긴 폴더나 루트 이력 없는 기존 DB에는 새 `--db`로 재색인. 기본 TeX 주 문서와 `.bbl` 경로 일치 검사 | `research_safety.py` |
+| 15 | 누락된 실행 의존성과 원본 저장소 전용 도구를 안내. 280개에 임의로 설치 조건을 채우거나 자동 설치하지 않음 | `research-skills.test.mjs` |
+| 단계 인계 | 기존 양식에 선택적 `audit_claims.py --strict` 추가. 출처 위치·열람 선언·주장 해시·근거 목록을 검사 | `research_evidence.py` |
+
+## 원 검토 결과
 
 **판정: 현재의 색인 구조는 유지하되, 원고·키 보호와 연구 결과 검증을 먼저 고친다.** Pi는 요청한 스킬을 올바로 전달했다. 문제는 전달된 스킬의 일부 실행 도구가 잘못된 결과에도 성공을 반환하거나 입력을 변경한다는 점이다. 특히 인용 검증, 문헌 선별, 표본 설계에서는 종료 코드만으로 결과를 채택하면 안 된다.
 

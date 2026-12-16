@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: check the default bibliography output for each main file.
 """Preflight a LaTeX project before uploading the source to arXiv.
 
 Catches the problems that make arXiv's TeX processing fail or leak private
@@ -96,10 +97,11 @@ def main() -> int:
                     referenced.add(ci)
                 else:
                     add("error", f"\\{cmd}{{{t}}} refers to a file that is not in the upload", rel)
-        for _, bib in BIB_RE.findall(code):
-            if tex in mains and not any(p.suffix == ".bbl" for p in files):
-                add("error", f"bibliography '{bib}' but no .bbl file: compile locally and upload the .bbl "
-                             "(it must match the main file name). arXiv does not reliably run BibTeX/biber for you", rel)
+        if tex in mains and BIB_RE.search(code):
+            expected = Path(rel).with_suffix(".bbl").as_posix()
+            if expected not in rels:
+                add("error", f"missing '{expected}': compile locally and upload the matching .bbl. "
+                             "Verify custom job names or output directories separately", rel)
         if tex in mains and "\\pdfoutput=1" not in raw[:2000] and uses_pdflatex:
             add("info", "add \\pdfoutput=1 in the first lines of the main file so arXiv uses pdflatex", rel)
         private = [ln.strip() for ln in raw.splitlines()

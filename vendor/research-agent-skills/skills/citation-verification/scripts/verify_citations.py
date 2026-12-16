@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Verify that references exist and match their metadata (Crossref + OpenAlex).
+# Modified by pi-workbench: distinguish DOI lookup, bibliographic agreement and unresolved checks.
+"""Compare references with indexed metadata or look up DOI records.
 
-Catches hallucinated or corrupted citations: DOIs that do not resolve, DOIs that
-point to a different paper, wrong years/first authors, and titles with no match.
+A title search can only suggest candidates; inspect them before citing.
 
 Usage:
     python verify_citations.py refs.bib                    # verify every entry
@@ -11,13 +11,15 @@ Usage:
     python verify_citations.py refs.bib --json report.json
 
 Set CROSSREF_MAILTO=you@example.org to use Crossref's polite pool (faster, fewer 429s).
-Exit codes: 0 all verified, 1 problems found, 2 bad input. Standard library only.
+Exit codes: 0 all metadata matches, 1 needs review, 2 input/output error.
+DOI-only lookups do not verify references. Claims are never checked. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
 import difflib
+import http.client
 import json
 import os
 import re
@@ -27,22 +29,27 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 UA = "research-agent-skills-citation-verification/1.0 (https://github.com/KalarisLabs/research-agent-skills)"
-TITLE_OK, TITLE_WEAK = 0.90, 0.75
+TITLE_WEAK = 0.75
+LOOKUP_ERRORS = (OSError, http.client.HTTPException, ValueError, TypeError, KeyError, IndexError, AttributeError, ET.ParseError)
 
 
 def http_json(url: str, retries: int = 3) -> dict | None:
-    mailto = os.environ.get("CROSSREF_MAILTO")
+    mailto = os.environ.get("CROSSREF_MAILTO") if urllib.parse.urlsplit(url).hostname == "api.crossref.org" else None
     headers = {"User-Agent": UA + (f" mailto:{mailto}" if mailto else ""), "Accept": "application/json"}
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:  # noqa: S310
-                return json.loads(r.read().decode("utf-8"))
+                data = json.loads(r.read().decode("utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("invalid API response")
+                return data
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 return None
@@ -113,13 +120,14 @@ def parse_bib(text: str) -> list[dict]:
 
 
 def norm(s: str) -> str:
-    s = re.sub(r"\\[a-zA-Z]+\s*|[{}$\\]", "", s or "")
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    # Preserve operators and TeX names: e.g. A+B and A-B must not verify as equal.
+    s = unicodedata.normalize("NFC", re.sub(r"[{}]", "", s or "").casefold())
+    return " ".join(s.split()) if any(ch.isalnum() for ch in s) else ""
 
 
 def similarity(a: str, b: str) -> float:
-    return difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
+    left, right = norm(a), norm(b)
+    return difflib.SequenceMatcher(None, left, right).ratio() if left and right else 0.0
 
 
 def first_surname(authors: str) -> str:
@@ -130,32 +138,42 @@ def first_surname(authors: str) -> str:
 
 def crossref_record(doi: str) -> dict | None:
     data = http_json(f"https://api.crossref.org/works/{urllib.parse.quote(doi, safe='/')}")
-    return data.get("message") if data else None
+    if data is None:  # 404; a malformed response is not a negative lookup.
+        return None
+    if not isinstance(data.get("message"), dict):
+        raise ValueError("invalid Crossref record")
+    return data["message"]
 
 
 def crossref_search(title: str, author: str) -> list[dict]:
     q = urllib.parse.urlencode({"query.bibliographic": f"{title} {author}".strip(), "rows": 3,
                                 "select": "DOI,title,author,issued,container-title,type"})
     data = http_json(f"https://api.crossref.org/works?{q}")
-    return (data or {}).get("message", {}).get("items", [])
+    items = data["message"]["items"]
+    if not isinstance(items, list):
+        raise ValueError("invalid Crossref results")
+    return items
 
 
 def openalex_search(title: str) -> list[dict]:
     q = urllib.parse.urlencode({"search": title, "per-page": 3, "select": "id,doi,title,publication_year,authorships"})
     data = http_json(f"https://api.openalex.org/works?{q}")
-    return (data or {}).get("results", [])
+    items = data["results"]
+    if not isinstance(items, list):
+        raise ValueError("invalid OpenAlex results")
+    return items
 
 
 def arxiv_search(title: str, author: str) -> list[dict]:
     """arXiv Atom API; many ML/physics papers exist only as preprints or DOI-less proceedings."""
-    import xml.etree.ElementTree as ET  # response from export.arxiv.org (trusted, no DTDs/entities used)
-
     query = f'ti:"{" ".join(norm(title).split()[:15])}"' + (f" AND au:{author}" if author else "")
     url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode({"search_query": query, "max_results": 5})
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310
         root = ET.fromstring(r.read())  # noqa: S314
     ns = {"a": "http://www.w3.org/2005/Atom"}
+    if root.tag != "{http://www.w3.org/2005/Atom}feed":
+        raise ValueError("invalid arXiv results")
     out = []
     for entry in root.findall("a:entry", ns):
         arxiv_id = re.sub(r"v\d+$", "", (entry.findtext("a:id", "", ns) or "").rsplit("/abs/", 1)[-1])
@@ -170,92 +188,102 @@ def arxiv_search(title: str, author: str) -> list[dict]:
 def cr_fields(rec: dict) -> dict:
     authors = rec.get("author") or []
     year = None
-    for k in ("published-print", "published-online", "issued", "created"):
+    for k in ("published-print", "published-online", "issued"):
         parts = (rec.get(k) or {}).get("date-parts") or [[None]]
         if parts[0] and parts[0][0]:
             year = parts[0][0]
             break
-    return {"doi": rec.get("DOI", ""), "title": (rec.get("title") or [""])[0], "year": year,
+    titles = rec.get("title") or [""]
+    if not isinstance(titles, list):
+        raise ValueError("invalid Crossref title")
+    return {"doi": rec.get("DOI", ""), "title": titles[0], "year": year,
             "first_author": norm(authors[0].get("family", "")) if authors else "",
             "venue": (rec.get("container-title") or [""])[0]}
 
 
+def clean_doi(value: str) -> str:
+    return re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)\s*", "", value.strip(), flags=re.I)
+
+
+def oa_fields(item: dict) -> dict:
+    first = ((item.get("authorships") or [{}])[0].get("author") or {}).get("display_name")
+    return {"doi": clean_doi(item.get("doi") or ""), "title": item.get("title") or "",
+            "year": item.get("publication_year"), "first_author": first_surname(first)}
+
+
 def check_entry(e: dict) -> dict:
-    title, doi = e.get("title", ""), re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)", "", e.get("doi", ""), flags=re.I)
-    year = re.sub(r"\D", "", e.get("year", ""))[:4]
+    title, doi = e.get("title", ""), clean_doi(e.get("doi", ""))
+    year = str(e.get("year", "")).strip()
     author = first_surname(e.get("author", ""))
-    res = {"key": e.get("_key", doi), "doi": doi, "title": title, "status": "", "problems": [], "suggestion": None}
-    if doi:
-        rec = crossref_record(doi)
-        if rec is None:
-            oa = http_json(f"https://api.openalex.org/works/doi:{urllib.parse.quote(doi, safe='/')}")
-            if oa is None:
-                res["status"] = "doi-not-found"
-                res["problems"].append(f"DOI {doi} does not resolve in Crossref or OpenAlex")
+    problems = []
+    res = {"key": e.get("_key", doi), "doi": doi, "title": title, "status": "uncertain",
+           "problems": problems, "suggestion": None, "claims_checked": False}
+
+    def compare(record: dict) -> tuple[float, bool, bool]:
+        return (similarity(title, record["title"]),
+                bool(re.fullmatch(r"[1-9][0-9]{3}", year)) and year == str(record["year"]),
+                bool(author) and author == record["first_author"])
+
+    def score(record: dict) -> float:
+        sim, year_ok, author_ok = compare(record)
+        return sim + 0.2 * year_ok + 0.2 * author_ok
+
+    try:
+        if doi:
+            rec = crossref_record(doi)
+            if rec is None:
+                oa = http_json(f"https://api.openalex.org/works/doi:{urllib.parse.quote(doi, safe='/')}")
+                if oa is None:
+                    res["status"] = "doi-not-found"
+                    problems.append("DOI not indexed by Crossref or OpenAlex; check the publisher or registry")
+                    return res
+                got = oa_fields(oa)
+            else:
+                got = cr_fields(rec)
+            if clean_doi(got["doi"]).casefold() != doi.casefold():
+                raise ValueError("missing or inconsistent record DOI")
+            if not any((title, author, year)):
+                res["status"] = "doi-only"
+                problems.append("DOI found; no bibliography to compare")
                 return res
-            got = {"doi": doi, "title": oa.get("title") or "", "year": oa.get("publication_year"),
-                   "first_author": norm(((oa.get("authorships") or [{}])[0].get("author") or {}).get("display_name", "").split(" ")[-1])}
-        else:
-            got = cr_fields(rec)
-        if title:
-            sim = similarity(title, got["title"])
-            if sim < TITLE_WEAK:
-                res["problems"].append(f"DOI points to a different work: '{got['title']}' (similarity {sim:.2f})")
-            elif sim < TITLE_OK:
-                res["problems"].append(f"title differs from record: '{got['title']}' (similarity {sim:.2f})")
-        if year and got.get("year") and abs(int(year) - int(got["year"])) > 1:
-            res["problems"].append(f"year {year} but record says {got['year']}")
-        if author and got.get("first_author") and author != got["first_author"]:
-            res["problems"].append(f"first author '{author}' but record says '{got['first_author']}'")
-        res["status"] = "verified" if not res["problems"] else "mismatch"
-        return res
-    if not title:
-        res["status"] = "unverifiable"
-        res["problems"].append("no DOI and no title")
-        return res
-    # Popular titles are reused (reprints, talks, homonymous papers), so rank candidates by
-    # title similarity plus agreement on year and first author, not by title alone.
-    candidates = [cr_fields(item) for item in crossref_search(title, author)]
-    for item in openalex_search(title):
-        first = ((item.get("authorships") or [{}])[0].get("author") or {}).get("display_name", "")
-        candidates.append({"doi": (item.get("doi") or "").replace("https://doi.org/", ""), "title": item.get("title") or "",
-                           "year": item.get("publication_year"), "first_author": norm(first.split(" ")[-1]) if first else ""})
+            sim, year_ok, author_ok = compare(got)
+            for field, supplied, actual, agrees in (
+                ("title", norm(title), norm(got["title"]), sim == 1),
+                ("year", year, got["year"], year_ok),
+                ("first author", author, got["first_author"], author_ok),
+            ):
+                if not supplied or not actual:
+                    problems.append(f"missing {field} in entry or record")
+                elif not agrees:
+                    res["status"] = "mismatch"
+                    problems.append(f"{field} '{supplied}' vs record '{actual}'")
+            if not problems:
+                res["status"] = "verified"
+            return res
 
-    def agrees(c: dict) -> tuple[bool, bool]:
-        year_ok = not year or not c.get("year") or abs(int(year) - int(c["year"])) <= 1
-        author_ok = not author or not c.get("first_author") or author == c["first_author"]
-        return year_ok, author_ok
-
-    def score(c: dict) -> float:
-        year_ok, author_ok = agrees(c)
-        return similarity(title, c["title"]) + 0.2 * year_ok + 0.2 * author_ok
-
-    best = max(candidates, key=score, default=None)
-    if not best or similarity(title, best["title"]) < TITLE_OK or not all(agrees(best)):
-        try:
-            candidates += arxiv_search(title, author)
-        except (urllib.error.URLError, TimeoutError, ValueError):
-            pass
+        if not norm(title):
+            res["status"] = "unverifiable"
+            problems.append("no DOI and no comparable title")
+            return res
+        # A title search suggests candidates, never an identifier-verified citation.
+        candidates = [cr_fields(item) for item in crossref_search(title, author)]
+        candidates.extend(oa_fields(item) for item in openalex_search(title))
         best = max(candidates, key=score, default=None)
-    best_sim = similarity(title, best["title"]) if best else 0.0
-    if best and best_sim >= TITLE_OK and all(agrees(best)):
-        res["status"] = "found-add-doi" if best.get("doi") else "verified"
-        res["suggestion"] = best
-    elif best and best_sim >= TITLE_OK:
-        year_ok, author_ok = agrees(best)
-        res["status"] = "uncertain"
-        res["suggestion"] = best
-        if not year_ok:
-            res["problems"].append(f"title matches but year {year} vs record {best['year']}")
-        if not author_ok:
-            res["problems"].append(f"title matches but first author '{author}' vs record '{best['first_author']}'")
-    elif best and best_sim >= TITLE_WEAK:
-        res["status"] = "uncertain"
-        res["suggestion"] = best
-        res["problems"].append(f"closest match '{best['title']}' (similarity {best_sim:.2f}); confirm manually")
-    else:
-        res["status"] = "not-found"
-        res["problems"].append("no matching record in Crossref or OpenAlex (possible fabricated or grey-literature reference)")
+        if not best or compare(best) != (1.0, True, True):
+            candidates.extend(arxiv_search(title, author))
+            best = max(candidates, key=score, default=None)
+        if best and compare(best) == (1.0, True, True) and best.get("doi"):
+            res["status"] = "found-add-doi"
+            res["suggestion"] = best
+        elif best and similarity(title, best["title"]) >= TITLE_WEAK:
+            res["suggestion"] = best
+            problems.append("candidate only; confirm identifier, title, first author and year manually")
+        else:
+            res["status"] = "not-found"
+            problems.append("no close title match in the returned results")
+    except LOOKUP_ERRORS:
+        res["status"] = "error"
+        problems.append("lookup failed or returned an invalid record; retry or check manually")
     return res
 
 
@@ -277,29 +305,40 @@ def main() -> int:
         except (OSError, UnicodeDecodeError, ValueError, IndexError) as exc:
             print(f"error: cannot read {args.bib}: {exc}", file=sys.stderr)
             return 2
-    if args.keys:
-        wanted = set(args.keys.split(","))
+    if args.keys is not None:
+        wanted = {key.strip() for key in args.keys.split(",")}
+        if "" in wanted:
+            print("error: empty citation key", file=sys.stderr)
+            return 2
+        missing = wanted.difference(e["_key"] for e in entries)
+        if missing:
+            print(f"error: missing citation keys: {', '.join(sorted(missing))}", file=sys.stderr)
+            return 2
         entries = [e for e in entries if e["_key"] in wanted]
+    if not entries:
+        print("error: no entries to check", file=sys.stderr)
+        return 2
     report = []
     for e in entries:
-        try:
-            r = check_entry(e)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            r = {"key": e.get("_key"), "status": "error", "problems": [f"lookup failed: {exc}"], "suggestion": None}
+        r = check_entry(e)
         report.append(r)
-        mark = {"verified": "OK  ", "found-add-doi": "DOI+", "mismatch": "FAIL", "doi-not-found": "FAIL",
+        mark = {"verified": "OK  ", "doi-only": "DOI ", "found-add-doi": "DOI+", "mismatch": "FAIL", "doi-not-found": "FAIL",
                 "not-found": "FAIL", "uncertain": "??  ", "unverifiable": "??  ", "error": "ERR "}[r["status"]]
         print(f"{mark} {r['key']}: {r['status']}")
         for p in r["problems"]:
             print(f"       - {p}")
         if r.get("suggestion") and r["status"] == "found-add-doi":
-            print(f"       + add doi = {{{r['suggestion']['doi']}}}")
+            print(f"       + candidate DOI (confirm before adding): {r['suggestion']['doi']}")
         time.sleep(args.delay)
     if args.json:
-        with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump(report, fh, indent=2, ensure_ascii=False)
-    bad = [r for r in report if r["status"] not in ("verified", "found-add-doi")]
-    print(f"\n{len(report)} checked: {len(report) - len(bad)} verified, {len(bad)} need attention")
+        try:
+            with open(args.json, "x", encoding="utf-8") as fh:
+                json.dump(report, fh, indent=2, ensure_ascii=False)
+        except OSError as exc:
+            print(f"error: cannot create report: {exc}", file=sys.stderr)
+            return 2
+    bad = [r for r in report if r["status"] != "verified"]
+    print(f"\n{len(report)} checked: {len(report) - len(bad)} metadata verified, {len(bad)} need attention; claims not checked")
     return 1 if bad else 0
 
 

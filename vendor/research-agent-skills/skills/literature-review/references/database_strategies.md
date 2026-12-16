@@ -1,3 +1,4 @@
+<!-- Modified by pi-workbench: separate DOI lookup from claim review. -->
 # Literature Database Search Strategies
 
 This document provides comprehensive guidance for searching multiple literature databases systematically and effectively.
@@ -376,7 +377,7 @@ Many databases suggest related articles:
 - [ ] Screening protocol followed
 - [ ] Reasons for exclusion documented
 - [ ] Quality assessment completed
-- [ ] All citations verified with verify_citations.py
+- [ ] DOI candidates checked with verify_citations.py; references and claim support checked separately
 - [ ] Search methodology documented in review
 
 ---
@@ -402,7 +403,7 @@ Many databases suggest related articles:
    - Solution: Use search_databases.py script
 
 7. **Unverified citations**: Broken DOIs, incorrect metadata
-   - Solution: Run verify_citations.py on final reference list
+   - Solution: Look up DOI candidates with verify_citations.py, then compare the metadata and supporting passages.
 
 8. **Publication bias**: Only including published positive results
    - Solution: Search trial registries, contact authors for unpublished data

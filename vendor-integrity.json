@@ -3975,15 +3975,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/arxiv-submission/SKILL.md",
-      "sha256": "09061bef793cc33a81902ff1afb9a7d25cf584c88325901abd8288558163346f",
-      "bytes": 3861,
-      "gitBlob": "a45df313e14227e4b8d67ad57bf8626768a92bf8"
+      "sha256": "62a5849e5d24d9f8a8ab01f955edceb9a63d2ce672bf2c25e73b1e3f4a5239d1",
+      "bytes": 4178,
+      "gitBlob": "b90f71c58b248a8dd0524f2c86200a26948d0b1a",
+      "upstream": {
+        "sha256": "09061bef793cc33a81902ff1afb9a7d25cf584c88325901abd8288558163346f",
+        "bytes": 3861,
+        "gitBlob": "a45df313e14227e4b8d67ad57bf8626768a92bf8"
+      },
+      "patch": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/arxiv-submission/scripts/arxiv_preflight.py",
-      "sha256": "fa0e23ac147a6df213805b3a3bf24226fc828eece8911147635b846bd731440f",
-      "bytes": 8132,
-      "gitBlob": "b7adc13d33a61ad69fd0e4416c26ddc38d69d61c"
+      "sha256": "59f8d62bb8ae504299c669992697995b0f714fc28235062920cd4868a66d0b89",
+      "bytes": 8213,
+      "gitBlob": "4343caa828caf29cea2f5b0e82f12405aec348f6",
+      "upstream": {
+        "sha256": "fa0e23ac147a6df213805b3a3bf24226fc828eece8911147635b846bd731440f",
+        "bytes": 8132,
+        "gitBlob": "b7adc13d33a61ad69fd0e4416c26ddc38d69d61c"
+      },
+      "patch": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/astropy/SKILL.md",
@@ -4749,15 +4761,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/citation-verification/SKILL.md",
-      "sha256": "dfc482ae5d8f555828ba8b84648330f26012d2c2a18b713c9856c19db9816c86",
-      "bytes": 4572,
-      "gitBlob": "e5ba6b3d305658cd8bcf018dc64e5673ca695e65"
+      "sha256": "c64d98ccbab990ab37dd354f4e821fe98778689e37df3085efad18af8b9cb850",
+      "bytes": 5312,
+      "gitBlob": "1160e8248a862ea08518adbcc6958fe082518e5e",
+      "upstream": {
+        "sha256": "dfc482ae5d8f555828ba8b84648330f26012d2c2a18b713c9856c19db9816c86",
+        "bytes": 4572,
+        "gitBlob": "e5ba6b3d305658cd8bcf018dc64e5673ca695e65"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/citation-verification/scripts/verify_citations.py",
-      "sha256": "cea61edff59311162271bf61c36ba5c6ba735bdfcf22534914798b0cf272d99a",
-      "bytes": 13852,
-      "gitBlob": "13c1d68fece144b9e2fcfef6b906628f59c6274e"
+      "sha256": "c2303b5c669606ec2bd6a49a38ab610feb588c70c4f1485fc262e14cb8ad854c",
+      "bytes": 14930,
+      "gitBlob": "57468d7130ad137c1d35042c90daf456199bb50a",
+      "upstream": {
+        "sha256": "cea61edff59311162271bf61c36ba5c6ba735bdfcf22534914798b0cf272d99a",
+        "bytes": 13852,
+        "gitBlob": "13c1d68fece144b9e2fcfef6b906628f59c6274e"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/clinical-decision-support/SKILL.md",
@@ -6531,9 +6555,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/experimental-design/SKILL.md",
-      "sha256": "f2a6f3bef5ddac313ca4b739119cd8e03a464b133b637e5fbb4561230200028d",
-      "bytes": 14979,
-      "gitBlob": "c81c86bb55ea2e07e8895fa45585f6dabd3d63a8"
+      "sha256": "dd677113f0b23d552f373f991676d30418926b4b6b0949b861f0add5744a2a12",
+      "bytes": 15504,
+      "gitBlob": "08713056b1905ee9ac8520d47644c1412c92206a",
+      "upstream": {
+        "sha256": "f2a6f3bef5ddac313ca4b739119cd8e03a464b133b637e5fbb4561230200028d",
+        "bytes": 14979,
+        "gitBlob": "c81c86bb55ea2e07e8895fa45585f6dabd3d63a8"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/experimental-design/references/design_types.md",
@@ -6567,9 +6597,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/experimental-design/scripts/randomization.py",
-      "sha256": "b97ddb8add2ddfffcacadb2da9bb5ca3885379f0032da95367539a991205aec2",
-      "bytes": 7401,
-      "gitBlob": "d21e12424f3bba02c8034b7a1d4dd3ee429057f2"
+      "sha256": "f3cb7658910f68a2114b9d84f25d9b3ee44f823be7d9458b5657d53f688d3e36",
+      "bytes": 8647,
+      "gitBlob": "a27b565fe7e9914875aa7fd68f14836bc68b6542",
+      "upstream": {
+        "sha256": "b97ddb8add2ddfffcacadb2da9bb5ca3885379f0032da95367539a991205aec2",
+        "bytes": 7401,
+        "gitBlob": "d21e12424f3bba02c8034b7a1d4dd3ee429057f2"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/exploratory-data-analysis/SKILL.md",
@@ -9147,9 +9183,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/SKILL.md",
-      "sha256": "313a8115942d3f6a6e991e37bb1e3884cba90d82e0a0672d6b75e0ad82ac7724",
-      "bytes": 15220,
-      "gitBlob": "a8245e01cd277d5f25f575756fb7112330cd55a9"
+      "sha256": "082631721f593d7bfaa43b6e66b3bc1f3bb6c938e6c7e73e6eca2a237c48b421",
+      "bytes": 14831,
+      "gitBlob": "48d0232eb27337cf77e356b239bc3738f00c259b",
+      "upstream": {
+        "sha256": "313a8115942d3f6a6e991e37bb1e3884cba90d82e0a0672d6b75e0ad82ac7724",
+        "bytes": 15220,
+        "gitBlob": "a8245e01cd277d5f25f575756fb7112330cd55a9"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/assets/review_template.md",
@@ -9165,27 +9207,51 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/references/core_workflow.md",
-      "sha256": "3e21d3a014a156e709550a5a79fccaa222a5db23e6309dce869619d8cba6c007",
-      "bytes": 9923,
-      "gitBlob": "e3f229e209fcd5ef2a6fb1de975d43ce39f7a96d"
+      "sha256": "f9d54fda586e34c9e969116170bcdf9f2c0d4d3325ec87eb2bc4a9416eecdeca",
+      "bytes": 9956,
+      "gitBlob": "07cb4487a4cd2913c5f03b39664293ca71e766b5",
+      "upstream": {
+        "sha256": "3e21d3a014a156e709550a5a79fccaa222a5db23e6309dce869619d8cba6c007",
+        "bytes": 9923,
+        "gitBlob": "e3f229e209fcd5ef2a6fb1de975d43ce39f7a96d"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/references/database_strategies.md",
-      "sha256": "199c3b8e08c4df550ef71bf30667cfd70ca76f32e8c7121d35082b622494b660",
-      "bytes": 15491,
-      "gitBlob": "45025a6d9c9faf1a5ae86d4fd100f123b446ef2a"
+      "sha256": "1d5e5895212dfa6b5199a1b6661413f8bc2bc7ef5b56e71ce6724b8a5374ad74",
+      "bytes": 15666,
+      "gitBlob": "d656d9f1f46069672f1c4d2cb71383291ce30299",
+      "upstream": {
+        "sha256": "199c3b8e08c4df550ef71bf30667cfd70ca76f32e8c7121d35082b622494b660",
+        "bytes": 15491,
+        "gitBlob": "45025a6d9c9faf1a5ae86d4fd100f123b446ef2a"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/references/example_workflow.md",
-      "sha256": "56d9c06599269cc24648762a0390b4762ea1c1a2386c3c8b28daa62360ea0b6c",
-      "bytes": 2332,
-      "gitBlob": "3414d5d804081b8858513044f47f5d4b1fc2713f"
+      "sha256": "31a04b2da8496779aca52f8cd0040d799b068efc5fb41fd2c07aaedd9bd74bc9",
+      "bytes": 2540,
+      "gitBlob": "a325abc1f648b085959ea1dfc2f2bfcea96555ba",
+      "upstream": {
+        "sha256": "56d9c06599269cc24648762a0390b4762ea1c1a2386c3c8b28daa62360ea0b6c",
+        "bytes": 2332,
+        "gitBlob": "3414d5d804081b8858513044f47f5d4b1fc2713f"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/references/search_and_citation.md",
-      "sha256": "b2c5628b14cd531931d25264d428c75a252ce0961d6e74e927fd72e13bc20bed",
-      "bytes": 5698,
-      "gitBlob": "52a9ba5ce757d52f10557fad1dcb366f2e256fe6"
+      "sha256": "526c5ce01ab649a4817fcbf3d5e4dbe61c0c35dd5a0673270d7b21b33b92a210",
+      "bytes": 5830,
+      "gitBlob": "cc18ddaa6fbf7caf107493801a478fe32deaba08",
+      "upstream": {
+        "sha256": "b2c5628b14cd531931d25264d428c75a252ce0961d6e74e927fd72e13bc20bed",
+        "bytes": 5698,
+        "gitBlob": "52a9ba5ce757d52f10557fad1dcb366f2e256fe6"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/scripts/generate_pdf.py",
@@ -9213,9 +9279,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/literature-review/scripts/verify_citations.py",
-      "sha256": "ab492d2670865cd3a632024121c7449bb7138dc1ca565fbd0c0e697635104d55",
-      "bytes": 7050,
-      "gitBlob": "ee6e4d5c07421783d27de70d7413b6a94635fcfb"
+      "sha256": "256216c16e2ed817b07ca830bfce2e36333a37e502291782e0b519c5e078dadf",
+      "bytes": 8756,
+      "gitBlob": "2e122c9eb4cc312a9f65ffe136b0b67cb35a189e",
+      "upstream": {
+        "sha256": "ab492d2670865cd3a632024121c7449bb7138dc1ca565fbd0c0e697635104d55",
+        "bytes": 7050,
+        "gitBlob": "ee6e4d5c07421783d27de70d7413b6a94635fcfb"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/llama-cpp/SKILL.md",
@@ -11775,21 +11847,39 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-corpus-rag/SKILL.md",
-      "sha256": "515caad859956064a1dd5e0dd1fe8839a67041ef4e0c2a46877ca51b217007e2",
-      "bytes": 5622,
-      "gitBlob": "5b8309cc0f870583ea0905c560760f4e73b75b5a"
+      "sha256": "659c161e65093b2bbb5aef4df9b57120223cea66f14e8319484d937d6d4792cd",
+      "bytes": 6024,
+      "gitBlob": "30e862d90c38400b427124b2b64d7c8b78c5ef59",
+      "upstream": {
+        "sha256": "515caad859956064a1dd5e0dd1fe8839a67041ef4e0c2a46877ca51b217007e2",
+        "bytes": 5622,
+        "gitBlob": "5b8309cc0f870583ea0905c560760f4e73b75b5a"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-corpus-rag/scripts/paper_index.py",
-      "sha256": "6d2118ee9eae20c7478c8ef9689eb07e7b46925bdc22c0edd5c701a729c7c7d8",
-      "bytes": 6851,
-      "gitBlob": "272397aca66b9ee3bf10662aec6d53a0dc822416"
+      "sha256": "351b33349103234f687bb4e73622bad8e19a2f93d6edb22bd0b8d7eeedb89a43",
+      "bytes": 8540,
+      "gitBlob": "d7f14548c12efa10a787c874d2c191c5db04b67a",
+      "upstream": {
+        "sha256": "6d2118ee9eae20c7478c8ef9689eb07e7b46925bdc22c0edd5c701a729c7c7d8",
+        "bytes": 6851,
+        "gitBlob": "272397aca66b9ee3bf10662aec6d53a0dc822416"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/SKILL.md",
-      "sha256": "f216b5daf28bdc6e9248a5d453fa4dedcd71f3e4cb06c09437fcd3e296050e3c",
-      "bytes": 24453,
-      "gitBlob": "81a208d259ccb78494be81923034202ff432606d"
+      "sha256": "217087fa0ebff0090bbb128d4cee712a28c63a9465a4f90deb1510a8e3e0ae6c",
+      "bytes": 24758,
+      "gitBlob": "ec7b588d37b6eb060bb6a756e1512a8ecf81ed1b",
+      "upstream": {
+        "sha256": "f216b5daf28bdc6e9248a5d453fa4dedcd71f3e4cb06c09437fcd3e296050e3c",
+        "bytes": 24453,
+        "gitBlob": "81a208d259ccb78494be81923034202ff432606d"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/references/arxiv.md",
@@ -11901,9 +11991,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/scripts/_common.py",
-      "sha256": "4c6962ddbcb8cb89adc6c6ac02199835310f04b2ab93ffab9855adef38efd369",
-      "bytes": 8377,
-      "gitBlob": "1b7269b9ecc6c71d34af83ce146bcbd735a81a19"
+      "sha256": "19cd23ee764e83b51f75589a37e20c5899f8e2efb8e4e1f054828daef26c5b2f",
+      "bytes": 9040,
+      "gitBlob": "950990894208b1c1e86fccd6f2b5242c7d7bc657",
+      "upstream": {
+        "sha256": "4c6962ddbcb8cb89adc6c6ac02199835310f04b2ab93ffab9855adef38efd369",
+        "bytes": 8377,
+        "gitBlob": "1b7269b9ecc6c71d34af83ce146bcbd735a81a19"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/scripts/arxiv_atom.py",
@@ -11925,9 +12021,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/scripts/paginate.py",
-      "sha256": "98bd6ead5a1ae5ce52dec5159f7e48701d05adeadabefae4bb275c1e9b526989",
-      "bytes": 17626,
-      "gitBlob": "c60d5f984d23b9aed89c173133e2910c2ce74c01"
+      "sha256": "5e4458a9ec252fb1e1b01a8ea0393e5ca521023f99b9f1546eb93719c5f4771e",
+      "bytes": 18845,
+      "gitBlob": "046d1c033c1829a8266a0e10025385b928a15ec7",
+      "upstream": {
+        "sha256": "98bd6ead5a1ae5ce52dec5159f7e48701d05adeadabefae4bb275c1e9b526989",
+        "bytes": 17626,
+        "gitBlob": "c60d5f984d23b9aed89c173133e2910c2ce74c01"
+      },
+      "patch": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/paperclip/SKILL.md",
@@ -14763,15 +14865,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/research-knowledge-graph/SKILL.md",
-      "sha256": "28343d474ba8320b9f6edab62b4e8d5a8a9b08ff97eea971dfd8b3d08457131a",
-      "bytes": 5018,
-      "gitBlob": "7ec4a191c2c2530d607fd0b64ac3d3bace414e8f"
+      "sha256": "9ca733e48a1d3cde96603d92aeda8a69029a58c0956c8e4ae4e5aa93609b05a4",
+      "bytes": 5865,
+      "gitBlob": "f870194d22109c9b74af0a39109b052330c704b6",
+      "upstream": {
+        "sha256": "28343d474ba8320b9f6edab62b4e8d5a8a9b08ff97eea971dfd8b3d08457131a",
+        "bytes": 5018,
+        "gitBlob": "7ec4a191c2c2530d607fd0b64ac3d3bace414e8f"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/research-knowledge-graph/scripts/build_graph.py",
-      "sha256": "25e73eb4da3c8adb4254a04eaef7abce32627374b946ae269f6c2f01f64cf5e5",
-      "bytes": 13100,
-      "gitBlob": "6356b76c77b868c1a469a5399b2e6e924d1b3262"
+      "sha256": "fb5a31fdf6b2b2e48b28414008bc48404cafe2b8459a6fdf3cfa839f8684bd28",
+      "bytes": 14849,
+      "gitBlob": "c18a7ed2ba464e5273d5c8f19285b004d43f3247",
+      "upstream": {
+        "sha256": "25e73eb4da3c8adb4254a04eaef7abce32627374b946ae269f6c2f01f64cf5e5",
+        "bytes": 13100,
+        "gitBlob": "6356b76c77b868c1a469a5399b2e6e924d1b3262"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/research-lookup/README.md",
@@ -14799,9 +14913,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/research-skill-creator/SKILL.md",
-      "sha256": "0cb08faf15b1b7acf6423bf4a58f92e0049df3d02aac5e03e12c523530b1cc87",
-      "bytes": 5509,
-      "gitBlob": "a6bd7988f934f97518a6b99bd9a33bbd7fa828bb"
+      "sha256": "3989a57d0727db552213f3dce6eac240c61fd7041803d7b93ac2d30957f324aa",
+      "bytes": 6054,
+      "gitBlob": "84739254603c04f7e38041a4602af8ad31c4d253",
+      "upstream": {
+        "sha256": "0cb08faf15b1b7acf6423bf4a58f92e0049df3d02aac5e03e12c523530b1cc87",
+        "bytes": 5509,
+        "gitBlob": "a6bd7988f934f97518a6b99bd9a33bbd7fa828bb"
+      },
+      "patch": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/research-skill-creator/scripts/new_skill.py",
@@ -15537,9 +15657,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/SKILL.md",
-      "sha256": "1b74a8fcb6b49614cabcffad3f6f7c555b3a87888f8720c6210d8978a9f6db09",
-      "bytes": 15387,
-      "gitBlob": "46af68267b0e6fc31bda1d1ab51c8eb19540b203"
+      "sha256": "8ba1d53772045657810dbbec18ada1391676524134d6b5b7fe94075bb7d87fc2",
+      "bytes": 15972,
+      "gitBlob": "9ae4c5a3342984c342899b83d016166f180301b2",
+      "upstream": {
+        "sha256": "1b74a8fcb6b49614cabcffad3f6f7c555b3a87888f8720c6210d8978a9f6db09",
+        "bytes": 15387,
+        "gitBlob": "46af68267b0e6fc31bda1d1ab51c8eb19540b203"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/assets/REPORT_FORMATTING_GUIDE.md",
@@ -15675,9 +15801,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/audit_claims.py",
-      "sha256": "6457413cfdc12317852f35cecaacb3e11e821d25d5925125f1a9af886eeb6d9a",
-      "bytes": 8834,
-      "gitBlob": "ed14ff88e1115753342e8d743dc2dc4ce36d160e"
+      "sha256": "4d6372d4f1b4afe5727ee857a9d504c8b5f35313cbaf5c3581540a0ebc390a98",
+      "bytes": 10553,
+      "gitBlob": "9fa6dd9a2512b36d6e6fa533c21e96e7815f643d",
+      "upstream": {
+        "sha256": "6457413cfdc12317852f35cecaacb3e11e821d25d5925125f1a9af886eeb6d9a",
+        "bytes": 8834,
+        "gitBlob": "ed14ff88e1115753342e8d743dc2dc4ce36d160e"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/check_consistency.py",
@@ -15687,9 +15819,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/check_references.py",
-      "sha256": "a262d6e935e69ec1c1f25a36b8a12b6905b3f3dee0a11d94557d3f69857c5f07",
-      "bytes": 7075,
-      "gitBlob": "dbc3830643883f785ddc41a9b7a18bef1f4a7c5a"
+      "sha256": "c58a8d28e7176bed8b8b831b2bf97dcbba17aac25c195a2fb0940f807739c2ff",
+      "bytes": 7109,
+      "gitBlob": "f185eb5ca0aa95d4f51d7733fcc81ef1f1a234d2",
+      "upstream": {
+        "sha256": "a262d6e935e69ec1c1f25a36b8a12b6905b3f3dee0a11d94557d3f69857c5f07",
+        "bytes": 7075,
+        "gitBlob": "dbc3830643883f785ddc41a9b7a18bef1f4a7c5a"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/lint_manuscript.py",
@@ -16461,15 +16599,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/SKILL.md",
-      "sha256": "87d97e2fbb96a09d4c3d67361a7babb0a41cf0754712a5d7c4fda2bf319476f2",
-      "bytes": 20379,
-      "gitBlob": "c0c96707ba35bc35ee00e6395dae29ecbed62d9d"
+      "sha256": "5e0d8d8c7a1c44c8ded3d62a919d15a14880475f67dbe12494165ba2a4bcc080",
+      "bytes": 21464,
+      "gitBlob": "879dcce0c88f2fe0e8167a1e46f6833d40fbf654",
+      "upstream": {
+        "sha256": "87d97e2fbb96a09d4c3d67361a7babb0a41cf0754712a5d7c4fda2bf319476f2",
+        "bytes": 20379,
+        "gitBlob": "c0c96707ba35bc35ee00e6395dae29ecbed62d9d"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/references/assumptions_and_diagnostics.md",
-      "sha256": "b8fdccb2d2f160c78bd11415e30c50a0dea755f046e936b8c85b23333d1b47f8",
-      "bytes": 12350,
-      "gitBlob": "62bf447ac3214f262e10b220cd232c8956a3c121"
+      "sha256": "520916c6c234e93876981aa226a750d1b8f95e575e974119a80d3f20fe42adf9",
+      "bytes": 12554,
+      "gitBlob": "fad86f2613ddf991904550eb321d754cf60a3a9d",
+      "upstream": {
+        "sha256": "b8fdccb2d2f160c78bd11415e30c50a0dea755f046e936b8c85b23333d1b47f8",
+        "bytes": 12350,
+        "gitBlob": "62bf447ac3214f262e10b220cd232c8956a3c121"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/references/bayesian_statistics.md",
@@ -16479,9 +16629,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/references/effect_sizes_and_power.md",
-      "sha256": "6de003ff25fe3613322f5cfbd4d042327b17a381c034bc2dbbe068212ecce732",
-      "bytes": 18413,
-      "gitBlob": "ad9381138becdcf6b22508ac8f657e1421a5ca39"
+      "sha256": "6a04cd733bb8d22bea7c565c49e40919f4e291954526c5119046c8a67ad7aa1b",
+      "bytes": 18615,
+      "gitBlob": "44d2f50cd93eeb66e029668ec934012d40fe0b22",
+      "upstream": {
+        "sha256": "6de003ff25fe3613322f5cfbd4d042327b17a381c034bc2dbbe068212ecce732",
+        "bytes": 18413,
+        "gitBlob": "ad9381138becdcf6b22508ac8f657e1421a5ca39"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/references/reporting_standards.md",
@@ -16497,15 +16653,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-analysis/scripts/assumption_checks.py",
-      "sha256": "3d05f7a7f968a2e8954fee06cd9e9a3e88fa9552069a961c03ce03a2e26b7356",
-      "bytes": 20518,
-      "gitBlob": "56a4912574342dc6397a9a0b8367f757af1f1651"
+      "sha256": "fc159950191a02a9d9b395341681c1cc086a6d1684978b49be01f669a6755d71",
+      "bytes": 22976,
+      "gitBlob": "dab47fe5406ea3b1ce68d4edab9288af41578514",
+      "upstream": {
+        "sha256": "3d05f7a7f968a2e8954fee06cd9e9a3e88fa9552069a961c03ce03a2e26b7356",
+        "bytes": 20518,
+        "gitBlob": "56a4912574342dc6397a9a0b8367f757af1f1651"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/SKILL.md",
-      "sha256": "98c716a26c2afd653b503def3807128d2aa20cc34130622e4c8181ab0fae8116",
-      "bytes": 16305,
-      "gitBlob": "afe296219cce6bb2fe91d4e733e0d9ce617b9958"
+      "sha256": "26c8cd73938e753dd11edc8e4e6f87a0e1f17bbdcb6e859dd6644ba3286f2624",
+      "bytes": 17074,
+      "gitBlob": "2082f16029aa86adeb8693c02704965de18df78a",
+      "upstream": {
+        "sha256": "98c716a26c2afd653b503def3807128d2aa20cc34130622e4c8181ab0fae8116",
+        "bytes": 16305,
+        "gitBlob": "afe296219cce6bb2fe91d4e733e0d9ce617b9958"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/references/closed_form_recipes.md",
@@ -16527,15 +16695,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/scripts/power.py",
-      "sha256": "bbdee07b01561056e6c85cb9320429674625a60d7f36b3d5e5775567a6aec646",
-      "bytes": 12726,
-      "gitBlob": "baa3864659b52ba786bcb06e1306bde79d8c6184"
+      "sha256": "d365d1b798067fc378cba6f712db44b4c252e8490fd899b94511c9a9cdffca03",
+      "bytes": 13920,
+      "gitBlob": "c04ae86a5b24128687727e6185f7af60186581ec",
+      "upstream": {
+        "sha256": "bbdee07b01561056e6c85cb9320429674625a60d7f36b3d5e5775567a6aec646",
+        "bytes": 12726,
+        "gitBlob": "baa3864659b52ba786bcb06e1306bde79d8c6184"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/scripts/simulate_power.py",
-      "sha256": "a3eb6fefe1af0aa9d67fe8762efab47df13a0ff57a35480a59c0fc4e18c404df",
-      "bytes": 8009,
-      "gitBlob": "8b55b3763cf8ce4c891fd049d5b947ea2087567e"
+      "sha256": "0f392a9fdb0e07d7665f2bd95c9f03a4c169f3b893f507e45d0381f1733db10d",
+      "bytes": 8605,
+      "gitBlob": "571d160d43fa154cb836ae5710264fe5fd1845a9",
+      "upstream": {
+        "sha256": "a3eb6fefe1af0aa9d67fe8762efab47df13a0ff57a35480a59c0fc4e18c404df",
+        "bytes": 8009,
+        "gitBlob": "8b55b3763cf8ce4c891fd049d5b947ea2087567e"
+      },
+      "patch": "patches/research-agent-skills/0004-study-design-and-inference.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/statsmodels/SKILL.md",
@@ -16635,9 +16815,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/systematic-review-prisma/SKILL.md",
-      "sha256": "995366d8ba6bc74db4689fa4602af36edc608a464aab4a961a5d6f2a217c02ce",
-      "bytes": 6276,
-      "gitBlob": "5135a35620db1381709fe62e4dcada47f9daa4bd"
+      "sha256": "83bc0e287ec05d4cbb9160e52f18fd872c22f8579cd8396d7a1f372e2a52210f",
+      "bytes": 7900,
+      "gitBlob": "1586d8553105c9313053e02ac66c602133f3f34f",
+      "upstream": {
+        "sha256": "995366d8ba6bc74db4689fa4602af36edc608a464aab4a961a5d6f2a217c02ce",
+        "bytes": 6276,
+        "gitBlob": "5135a35620db1381709fe62e4dcada47f9daa4bd"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/systematic-review-prisma/references/prisma-2020-checklist.md",
@@ -16647,15 +16833,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/systematic-review-prisma/scripts/dedupe_records.py",
-      "sha256": "149ad2e02be3a587f13383fd62ae532898003fc0565c615e5949fdef7a82317c",
-      "bytes": 7818,
-      "gitBlob": "60653358e2a13970315bd22195db70508bc00041"
+      "sha256": "ae0db9954237cd61f8cbb451c6fa5fa2dfc95537f5b75325d16be696803fd4cc",
+      "bytes": 10209,
+      "gitBlob": "cf34527b3930b03c0dbda6ab28fc9c14a38129f3",
+      "upstream": {
+        "sha256": "149ad2e02be3a587f13383fd62ae532898003fc0565c615e5949fdef7a82317c",
+        "bytes": 7818,
+        "gitBlob": "60653358e2a13970315bd22195db70508bc00041"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/systematic-review-prisma/scripts/prisma_flow.py",
-      "sha256": "4d0f3bae3f97f857bf6059a8bd28704a1fae8abd72de398f383b740a05fd4808",
-      "bytes": 7101,
-      "gitBlob": "6de52cb560e3730f84c34011a5a3bc000cc273e3"
+      "sha256": "df83bff6a6a31f5d9a0dece985c391b4352eba8ca2a4e6a7303792687f9d9c89",
+      "bytes": 8799,
+      "gitBlob": "3f367b91564d2dd3af478ac3993c6ea04e9aa20a",
+      "upstream": {
+        "sha256": "4d0f3bae3f97f857bf6059a8bd28704a1fae8abd72de398f383b740a05fd4808",
+        "bytes": 7101,
+        "gitBlob": "6de52cb560e3730f84c34011a5a3bc000cc273e3"
+      },
+      "patch": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/systems-paper-writing/SKILL.md",
@@ -17481,9 +17679,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/unslop-academic-writing/SKILL.md",
-      "sha256": "978e0f89c50b1f01ea4a6ef80c44d06c83f1f8e59a0518c4c71b348809c16aaf",
-      "bytes": 6071,
-      "gitBlob": "aa0f4de7b43d33df9b7e84d769ec73c233993ab0"
+      "sha256": "5ab09f77ca2e0a578cafeb765165fc20b57396db1a87d187a5228b831854eac0",
+      "bytes": 6673,
+      "gitBlob": "7ffd413aaacbe485c7fad8217c008aaec2118447",
+      "upstream": {
+        "sha256": "978e0f89c50b1f01ea4a6ef80c44d06c83f1f8e59a0518c4c71b348809c16aaf",
+        "bytes": 6071,
+        "gitBlob": "aa0f4de7b43d33df9b7e84d769ec73c233993ab0"
+      },
+      "patch": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/unslop-academic-writing/references/discipline-voice.md",
@@ -17499,9 +17703,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/unslop-academic-writing/scripts/slop_check.py",
-      "sha256": "355a1c71cc72d4819d66dc04bdfbdf770d9a8949e866064cf97c58db06a41b27",
-      "bytes": 15175,
-      "gitBlob": "15317275d7d4f3256fff7656cdee887480be85cd"
+      "sha256": "2dd0a2c49afebfc21704cd1191cb51028ab6b3b7e64a575c797d58960a8871f5",
+      "bytes": 16019,
+      "gitBlob": "98d03d565900e2876498da7181e2f391d1901e70",
+      "upstream": {
+        "sha256": "355a1c71cc72d4819d66dc04bdfbdf770d9a8949e866064cf97c58db06a41b27",
+        "bytes": 15175,
+        "gitBlob": "15317275d7d4f3256fff7656cdee887480be85cd"
+      },
+      "patch": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/unsloth/SKILL.md",

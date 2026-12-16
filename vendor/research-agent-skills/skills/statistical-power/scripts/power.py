@@ -1,3 +1,4 @@
+# Modified by pi-workbench: respect the signed alternative in Fisher-z power and its inverses.
 """Unified closed-form power / sample-size interface over statsmodels and scipy.
 
 One function each for the three things people actually want:
@@ -127,26 +128,53 @@ def _resolve(test, effect_size, alpha, alternative, **kw):
 # --------------------------------------------------------------------------- #
 # correlation power (Fisher z transform) -- closed form, no statsmodels solver
 # --------------------------------------------------------------------------- #
+def _corr_critical(alpha, alternative):
+    from scipy import stats
+    if alternative not in ("two-sided", "larger", "smaller"):
+        raise ValueError("correlation alternative must be two-sided, larger or smaller")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must be between 0 and 1")
+    return stats.norm.isf(alpha / 2 if alternative == "two-sided" else alpha)
+
+
+def _corr_z(r):
+    if r is None or not -1 < r < 1:
+        raise ValueError("correlation requires -1 < effect_size < 1")
+    return math.atanh(r)
+
+
+def _corr_scale(n):
+    if not math.isfinite(n) or n <= 3:
+        raise ValueError("Fisher z requires nobs > 3")
+    return math.sqrt(n - 3)
+
+
 def _corr_power(r, n, alpha, alternative):
     from scipy import stats
-    z = math.atanh(r)
-    se = 1.0 / math.sqrt(n - 3)
-    if alternative == "two-sided":
-        zc = stats.norm.ppf(1 - alpha / 2)
-    else:
-        zc = stats.norm.ppf(1 - alpha)
-    return float(stats.norm.cdf(z / se - zc) + stats.norm.cdf(-z / se - zc))
+    shift = _corr_z(r) * _corr_scale(n)
+    zc = _corr_critical(alpha, alternative)
+    if alternative == "larger":
+        return float(stats.norm.cdf(shift - zc))
+    if alternative == "smaller":
+        return float(stats.norm.cdf(-shift - zc))
+    return float(stats.norm.cdf(shift - zc) + stats.norm.cdf(-shift - zc))
+
+
+def _corr_target_shift(alpha, power, alternative):
+    from scipy import stats
+    zc = _corr_critical(alpha, alternative)
+    if not alpha < power < 1:
+        raise ValueError("correlation planning requires alpha < power < 1")
+    shift = zc + stats.norm.ppf(power)
+    return -shift if alternative == "smaller" else shift
 
 
 def _corr_sample_size(r, alpha, power, alternative):
-    from scipy import stats
-    z = abs(math.atanh(r))
-    if alternative == "two-sided":
-        zc = stats.norm.ppf(1 - alpha / 2)
-    else:
-        zc = stats.norm.ppf(1 - alpha)
-    zp = stats.norm.ppf(power)
-    return ((zc + zp) / z) ** 2 + 3
+    z = _corr_z(r)
+    shift = _corr_target_shift(alpha, power, alternative)
+    if z == 0 or (alternative != "two-sided" and (z < 0) != (shift < 0)):
+        raise ValueError("effect_size must be nonzero and point in the alternative direction")
+    return float((shift / z) ** 2 + 3)
 
 
 # --------------------------------------------------------------------------- #
@@ -199,7 +227,12 @@ def sample_size(test, effect_size=None, alpha=0.05, power=0.80,
 
     if solver == "correlation":
         n = _corr_sample_size(effect_size, alpha, power, alternative)
-        return math.ceil(n) if round_up else n
+        if not round_up:
+            return n
+        # Inverting mde can give e.g. 100.00000000000001 for n=100.
+        if n >= 4 and math.isclose(n, round(n), rel_tol=1e-14):
+            return round(n)
+        return max(4, math.ceil(n))
 
     if solver == "regression":
         return _reg_sample_size(base["effect_size"], base["df_num"],
@@ -249,13 +282,8 @@ def mde(test, nobs1=None, nobs=None, alpha=0.05, power=0.80,
         raise ValueError("provide nobs1= or nobs=")
 
     if solver == "correlation":
-        # invert the Fisher-z sample-size formula
-        from scipy import stats
-        zc = stats.norm.ppf(1 - alpha / 2) if alternative == "two-sided" \
-            else stats.norm.ppf(1 - alpha)
-        zp = stats.norm.ppf(power)
-        z = (zc + zp) / math.sqrt(n - 3)
-        return float(math.tanh(z))
+        shift = _corr_target_shift(alpha, power, alternative)
+        return math.tanh(shift / _corr_scale(n))
 
     if solver == "regression":
         return _reg_mde(n, base["df_num"], base["k_total"], alpha, power)

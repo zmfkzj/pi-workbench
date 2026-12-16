@@ -10,6 +10,7 @@ metadata:
   author: Kalaris Labs (Sayan Chowdhury)
   tags: RAG, retrieval, vector database, pgvector, Chroma, Qdrant, FAISS, SQLite, full-text search, literature synthesis
 ---
+<!-- Modified by pi-workbench: document corpus root and pruning safeguards. -->
 
 # RAG over a Research Paper Corpus
 
@@ -33,6 +34,11 @@ python scripts/paper_index.py index papers_md/ --db corpus.sqlite      # increme
 python scripts/paper_index.py query "effect of batch size on calibration" --db corpus.sqlite -k 8
 python scripts/paper_index.py query '"label smoothing" calibration' --db corpus.sqlite --json --full
 ```
+
+Re-index the **same folder**: unchanged papers are skipped and removed papers are
+pruned. A missing folder or a corpus with no indexable text cannot clear the index.
+Use a new `--db` for a different or moved folder, or for an older populated index
+with no recorded root. Verify the new index before retiring the old one.
 
 Each hit is `file#chunk` + section heading + BM25 score. Quote phrases for exact matches.
 BM25 is strong for scientific text full of exact terms (gene names, method names, datasets),

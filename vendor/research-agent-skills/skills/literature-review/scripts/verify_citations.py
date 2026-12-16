@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""
-Citation Verification Script
-Verifies DOIs, URLs, and citation metadata for accuracy.
-"""
+# Modified by pi-workbench: safe reports and separate DOI lookup from citation verification.
+"""Extract DOIs and retrieve records; does not check bibliographies or claims."""
 
-import re
-import requests
+import argparse
 import json
-from typing import Dict, List, Tuple
-from urllib.parse import urlparse
+from pathlib import Path
+import re
+import sys
 import time
+from typing import Dict, List, Tuple
+from urllib.parse import quote, unquote
+
+import requests
+
 
 class CitationVerifier:
     def __init__(self):
@@ -19,52 +22,60 @@ class CitationVerifier:
         })
 
     def extract_dois(self, text: str) -> List[str]:
-        """Extract all DOIs from text."""
-        doi_pattern = r'10\.\d{4,}/[^\s\]\)"]+'
-        return re.findall(doi_pattern, text)
+        """Extract unique DOI candidates, retaining balanced parentheses in suffixes."""
+        dois = {}
+        for match in re.finditer(r'(?<!\w)10\.[0-9]{4,9}/[\w.()/:;+%&-]+', text):
+            doi = match.group().rstrip('.:;')
+            # Markdown links and parenthesized prose add a closing parenthesis.
+            extra = doi.count(')') - doi.count('(')
+            while extra > 0 and doi.endswith(')'):
+                doi = doi[:-1].rstrip('.:;')
+                extra -= 1
+            doi = unquote(doi)
+            if doi.partition('/')[2] and not any(ch.isspace() for ch in doi):
+                dois.setdefault(doi.casefold(), doi)
+        return list(dois.values())
 
     def verify_doi(self, doi: str) -> Tuple[bool, Dict]:
-        """
-        Verify a DOI and retrieve metadata.
-        Returns (is_valid, metadata)
-        """
+        """True only for a successful handle lookup and matching Crossref record."""
+        url = f"https://doi.org/api/handles/{quote(doi, safe='/')}"
         try:
-            url = f"https://doi.org/api/handles/{doi}"
             response = self.session.get(url, timeout=10)
-
-            if response.status_code == 200:
-                # DOI exists, now get metadata from CrossRef
-                metadata = self._get_crossref_metadata(doi)
-                return True, metadata
-            else:
-                return False, {}
-        except Exception as e:
-            return False, {"error": str(e)}
+            if response.status_code != 200:
+                return False, {'error': f'DOI handle HTTP {response.status_code}'}
+            data = response.json()
+            if data.get('responseCode') != 1 or data.get('handle', '').casefold() != doi.casefold():
+                return False, {'error': 'DOI handle not confirmed'}
+        except (OSError, ValueError, AttributeError, TypeError):  # requests errors inherit OSError
+            return False, {'error': 'DOI handle unavailable or malformed'}
+        metadata = self._get_crossref_metadata(doi)
+        if not metadata or 'error' in metadata:
+            return False, {'handle_resolved': True, 'error': (metadata or {}).get('error', 'No Crossref record')}
+        return True, metadata
 
     def _get_crossref_metadata(self, doi: str) -> Dict:
-        """Get metadata from CrossRef API."""
+        """Retrieve metadata, not a comparison against the manuscript."""
         try:
-            url = f"https://api.crossref.org/works/{doi}"
+            url = f"https://api.crossref.org/works/{quote(doi, safe='/')}"
             response = self.session.get(url, timeout=10)
-
-            if response.status_code == 200:
-                data = response.json()
-                message = data.get('message', {})
-
-                # Extract key metadata
-                metadata = {
-                    'title': message.get('title', [''])[0],
-                    'authors': self._format_authors(message.get('author', [])),
-                    'year': self._extract_year(message),
-                    'journal': message.get('container-title', [''])[0],
-                    'volume': message.get('volume', ''),
-                    'pages': message.get('page', ''),
-                    'doi': doi
-                }
-                return metadata
-            return {}
-        except Exception as e:
-            return {"error": str(e)}
+            if response.status_code != 200:
+                return {'error': f'Crossref HTTP {response.status_code}'}
+            message = response.json()['message']
+            titles = message.get('title')
+            if (message.get('DOI', '').casefold() != doi.casefold() or not isinstance(titles, list)
+                    or not titles or not titles[0].strip()):
+                return {'error': 'Crossref identifier or title missing or inconsistent'}
+            return {
+                'title': titles[0],
+                'authors': self._format_authors(message.get('author', [])),
+                'year': self._extract_year(message),
+                'journal': (message.get('container-title') or [''])[0],
+                'volume': message.get('volume', ''),
+                'pages': message.get('page', ''),
+                'doi': doi
+            }
+        except (OSError, ValueError, AttributeError, TypeError, KeyError, IndexError):
+            return {'error': 'Crossref unavailable or malformed'}
 
     def _format_authors(self, authors: List[Dict]) -> str:
         """Format author list."""
@@ -85,12 +96,10 @@ class CitationVerifier:
 
     def _extract_year(self, message: Dict) -> str:
         """Extract publication year."""
-        date_parts = message.get('published-print', {}).get('date-parts', [[]])
-        if not date_parts or not date_parts[0]:
-            date_parts = message.get('published-online', {}).get('date-parts', [[]])
-
-        if date_parts and date_parts[0]:
-            return str(date_parts[0][0])
+        for field in ('published-print', 'published-online', 'issued'):
+            date_parts = message.get(field, {}).get('date-parts')
+            if date_parts and date_parts[0]:
+                return str(date_parts[0][0])
         return ""
 
     def verify_url(self, url: str) -> Tuple[bool, int]:
@@ -106,10 +115,7 @@ class CitationVerifier:
             return False, 0
 
     def verify_citations_in_file(self, filepath: str) -> Dict:
-        """
-        Verify all citations in a markdown file.
-        Returns a report of verification results.
-        """
+        """Report lookup outcomes for extracted DOIs, not verified citations."""
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
 
@@ -117,20 +123,21 @@ class CitationVerifier:
 
         report = {
             'total_dois': len(dois),
-            'verified': [],
-            'failed': [],
+            'resolved': [],
+            'unconfirmed': {},
+            'scope': 'DOI and Crossref lookup only; bibliography and claims not checked',
             'metadata': {}
         }
 
         for doi in dois:
-            print(f"Verifying DOI: {doi}")
+            print(f"Looking up DOI: {doi}")
             is_valid, metadata = self.verify_doi(doi)
 
             if is_valid:
-                report['verified'].append(doi)
+                report['resolved'].append(doi)
                 report['metadata'][doi] = metadata
             else:
-                report['failed'].append(doi)
+                report['unconfirmed'][doi] = metadata
 
             time.sleep(0.5)  # Rate limiting
 
@@ -179,44 +186,36 @@ class CitationVerifier:
 
         return citation
 
-def main():
-    """Example usage."""
-    import sys
 
-    if len(sys.argv) < 2:
-        print("Usage: python verify_citations.py <markdown_file>")
-        sys.exit(1)
-
-    filepath = sys.argv[1]
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('manuscript', type=Path, help='UTF-8 markdown or plain text file')
+    filepath = parser.parse_args().manuscript
+    output_file = filepath.with_name(filepath.stem + '_citation_report.json')
     verifier = CitationVerifier()
+    try:
+        if output_file.exists() or output_file.is_symlink():
+            raise FileExistsError(f'report already exists: {output_file}')
+        report = verifier.verify_citations_in_file(filepath)
+        # Exclusive creation also protects aliases and files created during lookup.
+        with output_file.open('x', encoding='utf-8') as f:
+            json.dump(report, f, indent=2, ensure_ascii=False)
+    except (OSError, UnicodeError) as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 2
 
-    print(f"Verifying citations in: {filepath}")
-    report = verifier.verify_citations_in_file(filepath)
-
-    print("\n" + "="*60)
-    print("CITATION VERIFICATION REPORT")
-    print("="*60)
-    print(f"\nTotal DOIs found: {report['total_dois']}")
-    print(f"Verified: {len(report['verified'])}")
-    print(f"Failed: {len(report['failed'])}")
-
-    if report['failed']:
-        print("\nFailed DOIs:")
-        for doi in report['failed']:
-            print(f"  - {doi}")
-
+    print(report['scope'])
+    print(f"Unique DOIs: {report['total_dois']}; resolved with records: {len(report['resolved'])}; "
+          f"unconfirmed: {len(report['unconfirmed'])}")
+    for doi, details in report['unconfirmed'].items():
+        print(f"  - {doi}: {details['error']}")
     if report['metadata']:
-        print("\n\nVerified Citations (APA format):")
-        for doi, metadata in report['metadata'].items():
-            citation = verifier.format_citation_apa(metadata)
-            print(f"\n{citation}")
+        print('Draft citations from retrieved metadata (check manually):')
+        for metadata in report['metadata'].values():
+            print(verifier.format_citation_apa(metadata))
+    print(f'Detailed report saved to: {output_file}')
+    return 1 if not report['total_dois'] or report['unconfirmed'] else 0
 
-    # Save detailed report
-    output_file = filepath.replace('.md', '_citation_report.json')
-    with open(output_file, 'w', encoding='utf-8') as f:
-        json.dump(report, f, indent=2)
-
-    print(f"\n\nDetailed report saved to: {output_file}")
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

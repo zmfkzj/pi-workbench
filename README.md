@@ -126,6 +126,12 @@ Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 �
 - **지원하지 않는 경우:** 작업 중 대기열에 넣는 `/skill:`·프롬프트 템플릿 요청에는 붙일 수 없다. Pi가 입력 이벤트 직후 이를 펼쳐 대기열에 넣고, 모델에 전달하기 전에 확장 hook을 다시 부르지 않기 때문이다(요청 문자열을 바꾸면 템플릿 인수나 스킬 명령의 요청이 달라진다). 이때 선택은 알림과 함께 취소되고 이후 요청으로 넘어가지 않는다. 필요하면 작업이 끝난 뒤 다시 선택해 보내거나, 다시 선택한 뒤 일반 문장으로 steering·follow-up을 보낸다.
 - idle 요청이 모델 실행 전에 멈추면(예: 모델 없음, 다른 확장이 입력을 처리함) 그 요청이 가져간 선택도 알림과 함께 취소된다: 다음 입력 때, 또는 그보다 먼저 다른 확장의 메시지가 실행을 시작하면 그때(Pi 1.2.0+). 어느 쪽에도 붙지 않고 이후 요청으로 넘어가지 않는다. 스킬을 읽는 중에 들어온 요청은 읽기를 기다린 뒤 그 선택을 받는다.
 
+### 연구 작업 선택과 근거 확인
+
+`auto`에서는 [산출물별 선택표](docs/WORKFLOWS.ko.md#research--연구학술)를 따라 필요한 단계만 사용한다. 모델의 자동 선택을 강제하는 키워드 필터는 없다. 예를 들어 참고문헌 대조는 `/workbench skill citation-verification`, 선별·중복 제거는 `/workbench skill systematic-review-prisma`, 수집 전 표본 수는 `/workbench skill statistical-power`, 관측 자료 분석은 `/workbench skill statistical-analysis`로 명시할 수 있다. 한글 원제와 저자명을 보존하고, 영어 전용 문체 점수로 한국어를 판정하지 않는다.
+
+[근거 추적과 인계](docs/RESEARCH_EVIDENCE.ko.md)는 DOI 조회, 서지 일치, 실제 인용문 지지를 구분한다. 원고 감사에서는 `scientific-writing`의 `audit_claims.py --strict`로 검토한 문장과 근거 목록이 바뀌었는지 확인할 수 있다. 이는 원문을 읽고 주장의 타당성을 판단하는 일을 대신하지 않는다. [최초 검토와 수정 범위](docs/RESEARCH_REVIEW.ko.md)도 참고한다.
+
 ## 프로필 구성
 
 | 프로필 | 목적 | 주요 스킬 |
@@ -208,7 +214,7 @@ Git 설치본의 내려받은 디렉터리 경로는 등록된 source가 아니�
 | 아키텍처·흐름 다이어그램(Archify) | Node 18+(npm 설치 불필요); `finalize`의 browser-check에는 Chrome·Chromium·Edge(`ARCHIFY_CHROME` 또는 Archify가 찾는 설치 위치·PATH). snap Chromium은 TMPDIR가 홈 아래여야 한다(아래 doctor 항목). 업데이트 확인은 네트워크(선택) |
 | 비전 실행·평가 | 실제 데이터·모델·프레임워크; 사용 경로에 따라 FiftyOne/NumPy/Pillow 등 |
 | 구조 검색·문서 조회 | ast-grep CLI, Context7 MCP 또는 CLI 등 선택한 경로 |
-| 연구 스킬 실행 | 스킬별 Python 패키지(uv 권장)·CLI·LaTeX 등과 학술 API 네트워크 접근; 일부는 OpenRouter·Parallel·Exa·클라우드 GPU·실험실 서비스 계정과 API 키. 각 SKILL.md의 `compatibility`에 적혀 있으며 이 패키지가 설치·연결하지 않고 doctor도 점검하지 않음 |
+| 연구 스킬 실행 | 스킬별 Python 패키지(uv 권장)·CLI·LaTeX 등과 학술 API 네트워크 접근; 일부는 OpenRouter·Parallel·Exa·클라우드 GPU·실험실 서비스 계정과 API 키. `compatibility`가 없는 스킬도 있으므로 `metadata.dependencies`·설치 안내·실제 import를 함께 확인. `research-skill-creator` 생성기는 원본 저장소 전용. 패키지가 개별 연구 의존성을 설치·연결하거나 doctor로 검사하지 않음 |
 
 ### 의존성 점검과 설치 (`doctor`, `install-deps`)
 
@@ -233,6 +239,8 @@ Workbench 자체는 Pi와 Node.js 내장 모듈만 쓰므로 npm 설치가 필�
 지원 범위: Linux·macOS·Windows에서 PATH 탐색(Windows는 PATHEXT)과 플랫폼별 안내를 제공한다. 자동 설치는 npm·pipx가 있는 환경에서만 시도하며, 실제 설치 동작은 가짜 실행기로만 테스트했다(테스트는 아무것도 내려받지 않는다).
 
 ## 검증과 유지보수
+
+연구 도구의 표준 라이브러리 회귀 검사는 `npm test`에 포함한다(Python 3.11+). 통계 계산까지 모두 검사하려면 별도 환경에서 `npm run test:research`를 실행한다. 예: `uv run --no-project --python 3.12 --with 'statsmodels==0.14.6' --with 'pingouin>=0.6' --with matplotlib --with seaborn --with pandas --with scipy --with numpy python -B -m unittest discover -s tests -p 'research_*.py'`. 테스트는 가상 자료와 모의 응답을 사용하며 실제 학술 API를 호출하지 않는다.
 
 ```bash
 node scripts/check.mjs

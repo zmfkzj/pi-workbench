@@ -112,7 +112,8 @@ Detailed formatting guidelines are in `references/citation_styles.md`. Quick ref
 - In-text: Superscript numbers^1,2^
 - Reference: Smith JD, Johnson ML, Williams KR. Title. Nat Rev Drug Discov. 2023;22(4):301-18.
 
-**Always verify citations** with verify_citations.py before finalizing.
+<!-- Modified by pi-workbench: separate DOI lookup from evidence review. -->
+Use verify_citations.py only for DOI lookup. Check bibliographic details and supporting passages separately before finalizing.
 
 ### Prioritizing High-Impact Papers (CRITICAL)
 

@@ -1,3 +1,4 @@
+# Modified by pi-workbench: bound the sample-size search and fail if the target is not reached.
 """Monte Carlo power for designs with no closed-form formula.
 
 Closed-form power covers a handful of standard tests. For anything else --
@@ -73,16 +74,28 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
                      lo=10, hi=2000, seed=0, verbose=True):
     """Smallest n reaching target_power, via bisection over n.
 
-    Assumes power is (roughly) monotincreasing in n -- true for essentially all
-    real designs. Uses a fixed seed per n so the search is stable; widen n_sims
-    near the boundary if the curve is noisy. Returns (n, PowerEstimate).
+    Assumes roughly monotone power. Uses a fixed seed per n; increase n_sims
+    near the boundary if the curve is noisy. The initial hi can grow up to
+    1,000,000. Returns (n, PowerEstimate) or raises RuntimeError if the estimate
+    still misses the target at that limit.
     """
-    # expand hi until it clears target (guards against too-small upper bound)
+    limit = 1_000_000
+    if any(isinstance(x, bool) or not isinstance(x, (int, np.integer)) or x <= 0
+           for x in (lo, hi, n_sims)):
+        raise ValueError("lo, hi and n_sims must be positive integers")
+    if not lo <= hi <= limit:
+        raise ValueError(f"require lo <= hi <= {limit}")
+    if not 0 < target_power <= 1:
+        raise ValueError("target_power must be in (0, 1]")
+
+    lo, hi = int(lo), int(hi)
     while True:
         est_hi = simulate_power(gen_and_test, hi, n_sims, alpha, seed)
-        if est_hi.power >= target_power or hi >= 1_000_000:
+        if est_hi.power >= target_power:
             break
-        lo, hi = hi, hi * 2
+        if hi == limit:
+            raise RuntimeError(f"target power {target_power:g} not reached at {est_hi}")
+        lo, hi = hi + 1, min(hi * 2, limit)
 
     best = est_hi
     while lo < hi:

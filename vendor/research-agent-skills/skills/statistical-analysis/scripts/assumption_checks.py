@@ -1,3 +1,4 @@
+# Modified by pi-workbench: distinguish indeterminate diagnostics from failed tests in checks and summaries.
 """
 Comprehensive statistical assumption checking utilities.
 
@@ -20,6 +21,15 @@ from scipy import stats
 import matplotlib.pyplot as plt
 import seaborn as sns
 from typing import Dict, List, Tuple, Optional, Union
+
+
+def _test_ok(statistic, p_value, alpha):
+    """None means the test cannot inform the assessment, not a rejection."""
+    if not 0 < alpha < 1:
+        raise ValueError('alpha must be between 0 and 1')
+    if not np.isfinite(statistic) or not np.isfinite(p_value):
+        return None
+    return bool(p_value > alpha)
 
 
 def check_normality(
@@ -45,23 +55,28 @@ def check_normality(
     Returns
     -------
     dict
-        Results including test statistic, p-value, and interpretation
+        is_normal is None if indeterminate, otherwise True means not rejected.
     """
     data = np.asarray(data)
-    data_clean = data[~np.isnan(data)]
+    data_clean = data[pd.notna(data)].astype(float)
+    statistic = p_value = np.nan
+    if len(data_clean) >= 3 and np.isfinite(data_clean).all() and data_clean.min() < data_clean.max():
+        statistic, p_value = stats.shapiro(data_clean)
 
-    # Shapiro-Wilk test
-    statistic, p_value = stats.shapiro(data_clean)
-
-    # Interpretation
-    is_normal = p_value > alpha
-    interpretation = (
-        f"Data {'appear' if is_normal else 'do not appear'} normally distributed "
-        f"(W = {statistic:.3f}, p = {p_value:.3f})"
-    )
+    is_normal = _test_ok(statistic, p_value, alpha)
+    if is_normal is None:
+        interpretation = "Normality indeterminate: Shapiro-Wilk unavailable."
+        recommendation = "Check for at least three observations, finite values and nonzero spread."
+    else:
+        interpretation = (
+            f"Normality {'not rejected' if is_normal else 'rejected'} "
+            f"(W = {statistic:.3f}, p = {p_value:.3f})"
+        )
+        recommendation = ("Review the Q-Q plot and study design." if is_normal else
+                          "Assess the departure and robustness of the planned analysis.")
 
     # Visual checks
-    if plot:
+    if plot and is_normal is not None:
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
 
         # Q-Q plot
@@ -90,10 +105,7 @@ def check_normality(
         'is_normal': is_normal,
         'interpretation': interpretation,
         'n': len(data_clean),
-        'recommendation': (
-            "Proceed with parametric test" if is_normal
-            else "Consider non-parametric alternative or transformation"
-        )
+        'recommendation': recommendation
     }
 
 
@@ -128,7 +140,7 @@ def check_normality_per_group(
     groups = data[group_col].unique()
     results = []
 
-    if plot:
+    if plot and len(groups):
         n_groups = len(groups)
         fig, axes = plt.subplots(1, n_groups, figsize=(5 * n_groups, 4))
         if n_groups == 1:
@@ -136,26 +148,28 @@ def check_normality_per_group(
 
     for idx, group in enumerate(groups):
         group_data = data[data[group_col] == group][value_col].dropna()
-        stat, p = stats.shapiro(group_data)
-
+        check = check_normality(group_data, alpha=alpha, plot=False)
         results.append({
             'Group': group,
-            'N': len(group_data),
-            'W': stat,
-            'p-value': p,
-            'Normal': 'Yes' if p > alpha else 'No'
+            'N': check['n'],
+            'W': check['statistic'],
+            'p-value': check['p_value'],
+            'Normal': {True: 'Yes', False: 'No', None: 'Indeterminate'}[check['is_normal']]
         })
 
         if plot:
+            if check['is_normal'] is None:
+                axes[idx].set_title(f"{group}: indeterminate")
+                continue
             stats.probplot(group_data, dist="norm", plot=axes[idx])
             axes[idx].set_title(f"Q-Q Plot: {group}")
             axes[idx].grid(alpha=0.3)
 
-    if plot:
+    if plot and len(groups):
         plt.tight_layout()
         plt.show()
 
-    return pd.DataFrame(results)
+    return pd.DataFrame(results, columns=['Group', 'N', 'W', 'p-value', 'Normal'])
 
 
 def check_homogeneity_of_variance(
@@ -184,24 +198,31 @@ def check_homogeneity_of_variance(
     Returns
     -------
     dict
-        Results including test statistic, p-value, and interpretation
+        is_homogeneous is None if indeterminate, otherwise True means not rejected.
     """
-    groups = [group[value_col].values for name, group in data.groupby(group_col)]
+    groups = [group[value_col].dropna().to_numpy(dtype=float)
+              for _, group in data.groupby(group_col, sort=False, observed=True)]
+    statistic = p_value = var_ratio = np.nan
+    if (len(groups) >= 2 and not data[group_col].isna().any()
+            and all(len(g) >= 2 and np.isfinite(g).all() for g in groups)):
+        variances = [np.var(g, ddof=1) for g in groups]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            statistic, p_value = stats.levene(*groups)
+            var_ratio = max(variances) / min(variances)
 
-    # Levene's test (robust to non-normality)
-    statistic, p_value = stats.levene(*groups)
+    is_homogeneous = _test_ok(statistic, p_value, alpha)
+    if is_homogeneous is None:
+        interpretation = "Variance homogeneity indeterminate: Levene's test unavailable."
+        recommendation = "Check group labels, sample sizes and within-group variation."
+    else:
+        interpretation = (
+            f"Variance homogeneity {'not rejected' if is_homogeneous else 'rejected'} "
+            f"(F = {statistic:.3f}, p = {p_value:.3f}, variance ratio = {var_ratio:.2f})"
+        )
+        recommendation = ("Review group spreads and the study design." if is_homogeneous else
+                          "Consider Welch's test for independent means.")
 
-    # Variance ratio (max/min)
-    variances = [np.var(g, ddof=1) for g in groups]
-    var_ratio = max(variances) / min(variances)
-
-    is_homogeneous = p_value > alpha
-    interpretation = (
-        f"Variances {'appear' if is_homogeneous else 'do not appear'} homogeneous "
-        f"(F = {statistic:.3f}, p = {p_value:.3f}, variance ratio = {var_ratio:.2f})"
-    )
-
-    if plot:
+    if plot and is_homogeneous is not None:
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
 
         # Box plot
@@ -231,10 +252,7 @@ def check_homogeneity_of_variance(
         'is_homogeneous': is_homogeneous,
         'variance_ratio': var_ratio,
         'interpretation': interpretation,
-        'recommendation': (
-            "Proceed with standard test" if is_homogeneous
-            else "Consider Welch's correction or transformation"
-        )
+        'recommendation': recommendation
     }
 
 
@@ -341,7 +359,16 @@ def detect_outliers(
         Outlier indices, values, and visualizations
     """
     data = np.asarray(data)
-    data_clean = data[~np.isnan(data)]
+    data_clean = data[pd.notna(data)].astype(float)
+    if not data_clean.size or not np.isfinite(data_clean).all():
+        return {
+            'method': method, 'threshold': threshold,
+            'n_outliers': None, 'pct_outliers': None,
+            'outlier_indices': None, 'outlier_values': None,
+            'lower_bound': None, 'upper_bound': None,
+            'interpretation': 'Outlier check indeterminate.',
+            'recommendation': 'Check for missing or non-finite data.'
+        }
 
     if method == "iqr":
         q1 = np.percentile(data_clean, 25)
@@ -449,14 +476,18 @@ def check_regression_diagnostics(
     exog = model.model.exog
     exog_names = list(model.model.exog_names)
 
-    # Normality of residuals
-    sw_stat, sw_p = stats.shapiro(residuals)
-
-    # Heteroscedasticity (Breusch-Pagan)
-    bp_lm, bp_p, _, _ = het_breuschpagan(residuals, exog)
-
-    # Autocorrelation (Durbin-Watson: ~2 = none, <1.5 or >2.5 = concern)
-    dw = durbin_watson(residuals)
+    bp_lm = bp_p = dw = np.nan
+    usable = (model.df_resid > 0 and np.isfinite(residuals).all()
+              and residuals.std() > 0)
+    normality = check_normality(residuals if usable else [], alpha=alpha, plot=False)
+    sw_ok = normality['is_normal']
+    if usable:
+        if exog.shape[1] >= 2:
+            with np.errstate(invalid='ignore', divide='ignore'):
+                bp_lm, bp_p, _, _ = het_breuschpagan(residuals, exog)
+        dw = durbin_watson(residuals)
+    bp_ok = _test_ok(bp_lm, bp_p, alpha)
+    dw_ok = bool(1.5 <= dw <= 2.5) if np.isfinite(dw) else None
 
     # Multicollinearity (VIF, skipping the constant)
     vif_rows = []
@@ -468,7 +499,7 @@ def check_regression_diagnostics(
     vif_table = pd.DataFrame(vif_rows)
     max_vif = vif_table['VIF'].max() if not vif_table.empty else np.nan
 
-    if plot:
+    if plot and usable:
         fig, axes = plt.subplots(2, 2, figsize=(12, 10))
 
         axes[0, 0].scatter(fitted, residuals, alpha=0.6, edgecolors='black', linewidths=0.5)
@@ -500,27 +531,35 @@ def check_regression_diagnostics(
         plt.show()
 
     issues = []
-    if sw_p <= alpha:
+    indeterminate = [name for name, ok in [('Shapiro-Wilk', sw_ok), ('Breusch-Pagan', bp_ok),
+                                           ('Durbin-Watson', dw_ok)] if ok is None]
+    if not vif_table.empty and vif_table['VIF'].isna().any():
+        indeterminate.append('VIF')
+    if sw_ok is False:
         issues.append("non-normal residuals (consider transformation or robust/bootstrap inference)")
-    if bp_p <= alpha:
+    if bp_ok is False:
         issues.append("heteroscedasticity (consider robust SEs, e.g. model.get_robustcov_results('HC3'), or WLS)")
-    if dw < 1.5 or dw > 2.5:
+    if dw_ok is False:
         issues.append("possible autocorrelation (if data are ordered/temporal, use time-series methods or cluster-robust SEs)")
     if not np.isnan(max_vif) and max_vif > 5:
         issues.append("multicollinearity (VIF > 5; consider dropping/combining predictors)")
 
+    summary = []
+    if issues:
+        summary.append('Concerns: ' + '; '.join(issues))
+    if indeterminate:
+        summary.append('Indeterminate: ' + ', '.join(indeterminate))
     return {
-        'residual_normality': {'test': 'Shapiro-Wilk', 'statistic': sw_stat,
-                               'p_value': sw_p, 'ok': sw_p > alpha},
+        'residual_normality': {'test': 'Shapiro-Wilk', 'statistic': normality['statistic'],
+                               'p_value': normality['p_value'], 'ok': sw_ok},
         'heteroscedasticity': {'test': 'Breusch-Pagan', 'statistic': bp_lm,
-                               'p_value': bp_p, 'ok': bp_p > alpha},
-        'autocorrelation': {'test': 'Durbin-Watson', 'statistic': dw,
-                            'ok': 1.5 <= dw <= 2.5},
+                               'p_value': bp_p, 'ok': bp_ok},
+        'autocorrelation': {'test': 'Durbin-Watson', 'statistic': dw, 'ok': dw_ok},
         'vif': vif_table,
         'max_vif': max_vif,
         'issues': issues,
-        'interpretation': ("No assumption concerns detected." if not issues
-                           else "Concerns: " + "; ".join(issues))
+        'indeterminate': indeterminate,
+        'interpretation': '. '.join(summary) or 'No assumption concerns detected.'
     }
 
 
@@ -528,7 +567,8 @@ def comprehensive_assumption_check(
     data: pd.DataFrame,
     value_col: str,
     group_col: Optional[str] = None,
-    alpha: float = 0.05
+    alpha: float = 0.05,
+    plot: bool = True
 ) -> Dict:
     """
     Perform comprehensive assumption checking for common statistical tests.
@@ -543,6 +583,8 @@ def comprehensive_assumption_check(
         Column name for grouping variable (if applicable)
     alpha : float
         Significance level
+    plot : bool
+        Whether to display diagnostic plots
 
     Returns
     -------
@@ -562,7 +604,7 @@ def comprehensive_assumption_check(
         data[value_col].dropna(),
         name=value_col,
         method='iqr',
-        plot=True
+        plot=plot
     )
     results['outliers'] = outlier_results
     print(f"   {outlier_results['interpretation']}")
@@ -574,21 +616,16 @@ def comprehensive_assumption_check(
         print(f"\n2. NORMALITY CHECK (by {group_col})")
         print("-" * 70)
         normality_results = check_normality_per_group(
-            data, value_col, group_col, alpha=alpha, plot=True
+            data, value_col, group_col, alpha=alpha, plot=plot
         )
         results['normality_per_group'] = normality_results
         print(normality_results.to_string(index=False))
-
-        all_normal = normality_results['Normal'].eq('Yes').all()
-        print(f"\n   All groups normal: {'Yes' if all_normal else 'No'}")
-        if not all_normal:
-            print("   → Consider non-parametric alternative (Mann-Whitney, Kruskal-Wallis)")
 
         # Homogeneity of variance
         print(f"\n3. HOMOGENEITY OF VARIANCE")
         print("-" * 70)
         homogeneity_results = check_homogeneity_of_variance(
-            data, value_col, group_col, alpha=alpha, plot=True
+            data, value_col, group_col, alpha=alpha, plot=plot
         )
         results['homogeneity'] = homogeneity_results
         print(f"   {homogeneity_results['interpretation']}")
@@ -602,7 +639,7 @@ def comprehensive_assumption_check(
             data[value_col].dropna(),
             name=value_col,
             alpha=alpha,
-            plot=True
+            plot=plot
         )
         results['normality'] = normality_results
         print(f"   {normality_results['interpretation']}")
@@ -614,21 +651,16 @@ def comprehensive_assumption_check(
     print("=" * 70)
 
     if group_col is not None:
-        all_normal = results.get('normality_per_group', pd.DataFrame()).get('Normal', pd.Series()).eq('Yes').all()
-        is_homogeneous = results.get('homogeneity', {}).get('is_homogeneous', False)
-
-        if all_normal and is_homogeneous:
-            print("✓ All assumptions met. Proceed with parametric test (t-test, ANOVA).")
-        elif not all_normal:
-            print("✗ Normality violated. Use non-parametric alternative.")
-        elif not is_homogeneous:
-            print("✗ Homogeneity violated. Use Welch's correction or transformation.")
+        statuses = normality_results['Normal']
+        if statuses.empty or statuses.eq('Indeterminate').any():
+            print('Normality indeterminate for one or more groups.')
+        if statuses.eq('No').any():
+            print('Normality rejected for one or more groups; assess robustness.')
+        elif not statuses.empty and statuses.eq('Yes').all():
+            print('Normality not rejected in any group.')
+        print(homogeneity_results['interpretation'])
     else:
-        is_normal = results.get('normality', {}).get('is_normal', False)
-        if is_normal:
-            print("✓ Normality assumption met.")
-        else:
-            print("✗ Normality violated. Consider transformation or non-parametric method.")
+        print(normality_results['interpretation'])
 
     print("=" * 70)
 

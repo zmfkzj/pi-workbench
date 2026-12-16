@@ -10,6 +10,7 @@ metadata:
   tags: scientific writing, manuscripts, academic writing, research papers, reporting guidelines
 ---
 
+<!-- Modified by pi-workbench: strict audit for a tracked handoff. -->
 # Scientific Writing
 
 ## Purpose
@@ -187,9 +188,11 @@ difference, but that difference must be named rather than silently normalized.
 ```bash
 python3 scripts/validate_manifest.py source_manifest.json \
   --kind source --require-verified
-python3 scripts/audit_claims.py manuscript.md claims.csv source_manifest.json
+python3 scripts/audit_claims.py manuscript.md claims.csv source_manifest.json --strict
 python3 scripts/check_references.py source_manifest.json
 ```
+
+For `--strict`, put one registered claim on one line, exactly once, with its exact evidence set. For `claim_text_sha256`, remove the claim, evidence and `[@E001]` markers from that line, normalize to Unicode NFC, collapse whitespace with `" ".join(text.split())`, then hash the UTF-8 bytes (lowercase SHA-256 hex). Recheck support before updating a changed hash. Without `--strict` the original structural audit does not compare text hashes. Neither mode detects all unmarked prose or establishes truth.
 
 The reference checker validates syntax and duplicate identifiers without network
 resolution. A human must still compare every identifier and quotation with the opened

@@ -23,7 +23,7 @@ Literature reviews follow a structured, multi-phase workflow:
    - List synonyms, abbreviations, and related terms for each concept
    - Plan Boolean operators (AND, OR, NOT) to combine terms
    - Select minimum 3 complementary databases
-   - **Use the parallel-web skill (`parallel-cli search`) for initial scoping** to quickly gauge the landscape before formal database searches
+   - Scope the field with available authorized sources before formal database searches.
 
 4. **Set Inclusion/Exclusion Criteria**:
    - Date range (e.g., last 10 years: 2015-2024)
@@ -36,9 +36,9 @@ Literature reviews follow a structured, multi-phase workflow:
 
 1. **Multi-Database Search**:
 
-   Select databases appropriate for the domain. **Always start with parallel-web for broad academic coverage**, then supplement with domain-specific databases.
+   Select databases appropriate for the domain and record their coverage. A paid provider is not required.
 
-   **Web-Based Academic Search (parallel-web skill — START HERE):**
+   **Optional web search (parallel-web, only if available and authorized):**
    - Use `parallel-cli search` with academic domain filtering for broad scholarly coverage
    - Run two searches: academic-focused + general to catch all relevant sources
    ```bash
@@ -197,6 +197,7 @@ Literature reviews follow a structured, multi-phase workflow:
    - Compare with previous reviews if applicable
    - Propose specific future research directions
 
+<!-- Modified by pi-workbench: distinguish lookup from citation checks. -->
 ### Phase 6: Citation Verification
 
 **CRITICAL**: All citations must be verified for accuracy before final submission.
@@ -206,23 +207,18 @@ Literature reviews follow a structured, multi-phase workflow:
    python scripts/verify_citations.py my_literature_review.md
    ```
 
-   This script:
-   - Extracts all DOIs from the document
-   - Verifies each DOI resolves correctly
-   - Retrieves metadata from CrossRef
-   - Generates verification report
-   - Outputs properly formatted citations
+   This script extracts DOI candidates and looks up handles and Crossref metadata. Preserve the report under a unique name before re-running. A `resolved` result does not check the bibliography or the cited claim.
 
 2. **Review Verification Report**:
    - Check for any failed DOIs
    - Verify author names, titles, and publication details match
    - Correct any errors in the original document
-   - Re-run verification until all citations pass
+   - Check each cited passage against the claim; record unsupported or unconfirmed entries separately.
 
 3. **Format Citations Consistently**:
    - Choose one citation style and use throughout (see `references/citation_styles.md`)
    - Common styles: APA, Nature, Vancouver, Chicago, IEEE
-   - Use verification script output to format citations correctly
+   - Format citations from the checked records, not the lookup status.
    - Ensure in-text citations match reference list format
 
 ### Phase 7: Document Generation

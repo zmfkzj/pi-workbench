@@ -1,13 +1,15 @@
 ---
 name: statistical-analysis
-description: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, and APA-formatted reporting. Use whenever a user wants to compare groups, test a hypothesis, analyze experimental or survey data, check statistical assumptions, compute required sample sizes, or write up results - even if they never name a specific test. Covers t-tests, ANOVA, chi-square, correlation, regression, non-parametric and Bayesian methods. For low-level model APIs, see the statsmodels and pymc skills.
+description: Guided statistical analysis for research data - test selection, assumption checking, effect sizes, power analysis, Bayesian alternatives, and APA-formatted reporting. Use whenever a user wants to compare groups, test a hypothesis, analyze experimental or survey data, check statistical assumptions or write up results. For sample size planning before collection use statistical-power. Covers t-tests, ANOVA, chi-square, correlation, regression, non-parametric and Bayesian methods. For low-level model APIs, see the statsmodels and pymc skills.
 license: MIT
+compatibility: Python 3.10+. Assumption checks import NumPy, pandas, SciPy, Matplotlib and Seaborn. Regression diagnostics need statsmodels. See Installation for inference and optional Bayesian packages.
 metadata:
   version: '1.2'
   category: data-science-and-ml
   maintainer: Kalaris Labs
   tags: statistics, hypothesis testing, effect sizes, power analysis, APA reporting
 ---
+<!-- Modified by pi-workbench: specify Welch explicitly and distinguish indeterminate checks, p-values and effect estimates. -->
 
 # Statistical Analysis
 
@@ -58,8 +60,8 @@ Every sound analysis follows the same arc. Skipping steps is how analyses end up
 1. **Frame the question before touching the data.** State the hypothesis, the outcome and predictor variables, and the design (independent vs. paired, number of groups). Commit to a planned test now — choosing the test after peeking at results is p-hacking, even when done innocently.
 2. **Inspect the data.** Per group: n, mean, SD, median, missing values. Plot the raw data (histograms or box plots) before any test. Unequal group sizes, missingness, floor/ceiling effects, and outliers all change what test is appropriate — surface them to the user rather than silently working around them.
 3. **Select the test** using the quick reference below, or `references/test_selection_guide.md` for designs beyond the basics (counts, time-to-event, reliability, factorial).
-4. **Check assumptions** with `scripts/assumption_checks.py`. If an assumption fails, switch to the remedial test (table below) and report both the plan and the change.
-5. **Run the test** and always compute the effect size alongside it — a p-value says an effect exists; the effect size says whether anyone should care.
+4. **Check assumptions** with `scripts/assumption_checks.py`. Review diagnostics alongside the design and planned analysis. Document any changes and their rationale; an unavailable check is not a violation.
+5. **Run the test** and report the effect estimate with a confidence interval. A p-value is the probability, under the null model, of a test statistic at least as extreme as observed. It is not the probability that an effect exists.
 6. **Report** using the APA templates below, including descriptives, exact statistics, effect sizes with CIs, and the assumption checks performed.
 
 If the user only needs one step (e.g., "how many participants do I need?"), jump straight to that section — but still confirm the design assumptions the calculation rests on.
@@ -130,6 +132,8 @@ print(result['interpretation'])
 print(result['recommendation'])
 ```
 
+`is_normal`, `is_homogeneous` and regression `ok` may be `None` (indeterminate). For example, Shapiro-Wilk needs at least three non-missing observations with finite values and nonzero spread. The per-group `Normal` column reports `Indeterminate`, `Yes` (not rejected), or `No` (rejected). Inspect missingness, sample sizes and plots; neither a non-rejection nor an unavailable test establishes an assumption.
+
 ### What to Do When Assumptions Are Violated
 
 **Normality violated:**
@@ -138,7 +142,7 @@ print(result['recommendation'])
 - Severe violation → Transform data or use non-parametric test
 
 **Homogeneity of variance violated:**
-- For t-test → Use Welch's t-test (`pg.ttest` applies it automatically with `correction='auto'`)
+- For two independent means → Use Welch's t-test (`pg.ttest(..., correction=True)`). `correction='auto'` uses Welch when sample sizes differ; it does not test for unequal variances.
 - For ANOVA → Use Welch's ANOVA (`pg.welch_anova`) or Brown-Forsythe
 - For regression → Use robust standard errors or weighted least squares
 
@@ -162,8 +166,8 @@ Primary libraries:
 ```python
 import pingouin as pg
 
-# correction='auto' applies Welch's correction when variances are unequal
-result = pg.ttest(group_a, group_b, correction='auto')
+# Explicit Welch test for independent means, even with equal group sizes
+result = pg.ttest(group_a, group_b, correction=True)
 
 # Pingouin >= 0.6 column names
 t_stat = result['T'].values[0]
@@ -172,7 +176,8 @@ p_value = result['p_val'].values[0]
 cohens_d = result['cohen_d'].values[0]
 ci_lower, ci_upper = result['CI95'].values[0]  # CI for the mean difference
 
-print(f"t({df:.0f}) = {t_stat:.2f}, p = {p_value:.3f}, d = {cohens_d:.2f}")
+print(f"Welch t({df:.2f}) = {t_stat:.2f}, p = {p_value:.3g}, d = {cohens_d:.2f}, "
+      f"95% CI for the mean difference [{ci_lower:.2f}, {ci_upper:.2f}]")
 ```
 
 ### ANOVA with Post-Hoc Tests
@@ -250,7 +255,7 @@ Scale priors to the data (e.g., `sigma=10` suits outcomes with SD near 10; use t
 
 ## Effect Sizes
 
-**Effect sizes quantify magnitude; p-values only indicate existence.** Report one for every test. See `references/effect_sizes_and_power.md` for the full guide.
+**Effect estimates quantify magnitude; intervals express uncertainty.** Interpret them against a meaningful threshold, not just statistical significance. See `references/effect_sizes_and_power.md` for the full guide.
 
 ### Quick Reference: Common Effect Sizes
 
@@ -356,9 +361,9 @@ Follow `references/reporting_standards.md` for APA style. Every report needs:
 ```
 Group A (n = 48, M = 75.2, SD = 8.5) scored significantly higher than
 Group B (n = 52, M = 68.3, SD = 9.2), t(98) = 3.82, p < .001, d = 0.77,
-95% CI [0.36, 1.18], two-tailed. Assumptions of normality (Shapiro-Wilk:
-Group A W = 0.97, p = .18; Group B W = 0.96, p = .12) and homogeneity
-of variance (Levene's F(1, 98) = 1.23, p = .27) were satisfied.
+95% CI [0.36, 1.18], two-tailed. Shapiro-Wilk (Group A W = 0.97, p = .18;
+Group B W = 0.96, p = .12) and Levene's test (F(1, 98) = 1.23, p = .27)
+did not detect departures from normality or equal variances, respectively.
 ```
 
 #### One-Way ANOVA

@@ -1,3 +1,4 @@
+<!-- Modified by pi-workbench: clarify unavailable diagnostics, non-rejection and explicit Welch selection. -->
 # Statistical Assumptions and Diagnostic Procedures
 
 This document provides comprehensive guidance on checking and validating statistical assumptions for various analyses.
@@ -65,6 +66,7 @@ stats.probplot(data, dist="norm", plot=plt)
 ```
 
 **Interpretation guidance**:
+- Fewer than three usable observations, constant data or non-finite Shapiro-Wilk results: report normality as indeterminate, not rejected or established.
 - For n < 30: Both visual and formal tests important
 - For 30 ≤ n < 100: Visual inspection primary, formal tests secondary
 - For n ≥ 100: Formal tests overly sensitive; rely on visual inspection
@@ -88,7 +90,7 @@ stats.probplot(data, dist="norm", plot=plt)
 **What it means**: Variances are equal across groups or across the range of predictors.
 
 **When required**:
-- Independent samples t-test
+- Pooled-variance independent samples t-test (not Welch's test)
 - ANOVA
 - Linear regression (constant variance of residuals)
 
@@ -146,7 +148,7 @@ _, p_value, _, _ = het_breuschpagan(residuals, exog)
 **Assumptions**:
 1. Independence of observations
 2. Normality (each group for independent t-test; differences for paired t-test)
-3. Homogeneity of variance (independent t-test only)
+3. Homogeneity of variance (pooled two-sample t-test only)
 
 **Diagnostic workflow**:
 ```python
@@ -163,8 +165,8 @@ stats.levene(group1, group2)
 # If assumptions violated:
 # Option 1: Welch's t-test (unequal variances)
 pg.ttest(group1, group2, correction=True)  # correction=True applies Welch's
-# (correction='auto' applies Welch only when variances/group sizes are unequal;
-# correction=False forces Student's t-test)
+# correction='auto' selects Welch for unequal sample sizes, not unequal variances.
+# correction=False forces Student's t-test.
 
 # Option 2: Non-parametric alternative
 pg.mwu(group1, group2)  # Mann-Whitney U
@@ -372,8 +374,8 @@ When reporting analyses, include:
 1. **Statement of assumptions checked**: List all assumptions tested
 2. **Methods used**: Describe visual and formal tests employed
 3. **Results of diagnostic tests**: Report test statistics and p-values
-4. **Assessment**: State whether assumptions were met or violated
+4. **Assessment**: Describe departures, limitations and indeterminate checks; non-rejection is not proof.
 5. **Actions taken**: If violated, describe remedial actions (transformations, alternative tests, robust methods)
 
 **Example reporting statement**:
-> "Normality was assessed using Shapiro-Wilk tests and Q-Q plots. Data for Group A (W = 0.97, p = .18) and Group B (W = 0.96, p = .12) showed no significant departure from normality. Homogeneity of variance was assessed using Levene's test, which was non-significant (F(1, 58) = 1.23, p = .27), indicating equal variances across groups. Therefore, assumptions for the independent samples t-test were satisfied."
+> "Normality was assessed using Shapiro-Wilk tests and Q-Q plots. Data for Group A (W = 0.97, p = .18) and Group B (W = 0.96, p = .12) showed no significant departure from normality. Levene's test did not detect a difference in variance (F(1, 58) = 1.23, p = .27)."

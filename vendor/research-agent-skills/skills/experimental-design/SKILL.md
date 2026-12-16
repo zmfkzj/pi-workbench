@@ -10,6 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: experimental design, randomization, blocking, study design, statistics
 ---
+<!-- Modified by pi-workbench: distinguish unit labels from stratum counts and clarify block requirements. -->
 
 # Experimental Design
 
@@ -117,8 +118,10 @@ arm_balance(sched)            # sanity-check the counts per arm
 sched.to_csv("allocation_schedule.csv", index=False)
 ```
 
+For an existing roster, pass one stratum label per unit in order, e.g. `stratified_block_randomization(["B", "A", "B", "A"], block_size=2)`. `unit_id` is the original one-based position, not a DataFrame index. The count dictionary above instead generates new IDs in dictionary order. Missing or blank strata are invalid; `block_size` must be a positive integer multiple of the ratio sum.
+
 Choosing among them: **simple** is fine for large n but can produce imbalance with
-small n; **block** guarantees balance throughout; **stratified block** additionally
+small n; **block** guarantees the requested ratio in complete blocks only; **stratified block** additionally
 balances a known prognostic factor; **cluster** is mandatory when the intervention
 is delivered at a group level. See `references/randomization_and_blocking.md`.
 
