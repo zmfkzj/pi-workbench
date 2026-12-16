@@ -37,6 +37,7 @@ const tasks = {
 const MODELS = {
   opus: { provider: "cliproxyapi", id: "cliproxyapi/claude-opus-5-5", thinking: "high" },
   astra: { provider: "cliproxyapi", id: "cliproxyapi/gpt-6-astra", thinking: "high" },
+  astra63: { provider: "cliproxyapi", id: "cliproxyapi/gpt-6.3-astra", thinking: "high" },
   fable: { provider: "cliproxyapi", id: "cliproxyapi/claude-fable-5-2", thinking: "high" },
   sol: { provider: "cliproxyapi", id: "cliproxyapi/gpt-6.1-sol", thinking: "high" },
 };

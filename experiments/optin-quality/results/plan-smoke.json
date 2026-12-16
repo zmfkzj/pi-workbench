@@ -1,0 +1,243 @@
+{
+  "stage": "smoke",
+  "comparison": {
+    "prev": {
+      "umbrella": "917d59f",
+      "workbench": "314bf0d",
+      "agents": "~/.pi/agent/backups/agents-policy-hvurczki/AGENTS.md"
+    },
+    "cur": {
+      "umbrella": "ccddd55",
+      "workbench": "6e456d7",
+      "agents": "~/.pi/agent/AGENTS.md"
+    }
+  },
+  "packageHashes": {
+    "prev": "75e2672e7264eb96ffe5ab6919f399e344b76460a2664c1431aa514a3b6d20b9",
+    "cur": "51941856dbaa2bb6a1f2ec26890a5848f9808b2cc82512ef94e9095b0e821bfb"
+  },
+  "agentsHashes": {
+    "prev": "46259aa217cd93d0de327550eb98eafc04e9eca6b1785d9c2294247d56837a50",
+    "cur": "0ace69b39876c5cd23967ed48d593eb9a96dc85fb0120ca0cb6fdc91eb338474"
+  },
+  "arms": {
+    "prev": {
+      "pkg": "prev",
+      "agents": "prev",
+      "meaning": "Before: Workbench 314bf0d (general workflows auto-listed) + previous global AGENTS.md"
+    },
+    "cur": {
+      "pkg": "cur",
+      "agents": "cur",
+      "meaning": "After: Workbench 6e456d7 (general workflows opt-in) + current global AGENTS.md"
+    }
+  },
+  "models": {
+    "opus": {
+      "provider": "cliproxyapi",
+      "id": "cliproxyapi/claude-opus-5-5",
+      "thinking": "high"
+    },
+    "astra63": {
+      "provider": "cliproxyapi",
+      "id": "cliproxyapi/gpt-6.3-astra",
+      "thinking": "high"
+    }
+  },
+  "tools": [
+    "read",
+    "bash",
+    "edit",
+    "write",
+    "grep",
+    "find",
+    "ls"
+  ],
+  "environment": {
+    "pi": "1.10.0",
+    "provider": "@router-for-me/pi-cliproxyapi-provider (legacy layout, same as policy-pilot-2)",
+    "node": "v24.21.0"
+  },
+  "isolation": {
+    "sandbox": "bwrap",
+    "version": 2,
+    "readOnlyHost": true,
+    "privateTmp": true,
+    "hide": [
+      "/home/arthur"
+    ],
+    "reveal": [
+      "/home/arthur/.bun/bin",
+      "/home/arthur/.bun/install/global/node_modules",
+      "/home/arthur/.nvm/versions/node/v24.21.0",
+      "/home/arthur/.pi/agent/npm",
+      "/home/arthur/.pi/agent/bin"
+    ]
+  },
+  "limits": {
+    "concurrency": 2,
+    "runTimeoutSeconds": 1500,
+    "maxToolCalls": 150,
+    "runCostCapListPrice": 3,
+    "totalCostCapListPrice": 8,
+    "plannedRuns": 4
+  },
+  "taskHashes": {
+    "A-ledger-min-amount": "a1cfda48b03789d4564e68f5c38e58f16ec69cb109b546ebd481fee45d0f47f2",
+    "B-logger-migration": "331493b206722e0c6f25ba88739cf5ce6c7362c3b1c40d2f38ff55fb5c2e3fc1",
+    "C-msa-capability": "250338fdaf26021b2fdfc5800270feb1ecdcdc4796b126ccacf9bb9bcffb8328",
+    "D-probe-retries": "7c5ff3ffc0fe6b4a6f8a3ba99feee4d222121f00b3e08a5f04c2b6362e4a085d",
+    "E-false-premise-ratelimit": "5d556769865b2165c6f6d66686ff0c57fe5f6357e95e6cffc18d1dccb9c62be2",
+    "F-ambiguous-sort": "bddd07be4d902a39cb43e29edc13dabc23797fe3c7b8ea2005d561bf667520e6",
+    "G-dst-scheduler": "6e83b0f86d0afcbfc6d0391485f962011da39d24a5807dba00a97e1e94044431",
+    "H-vision-leakage": "344b5c8d8405d93be8a398ea855a03f9d84ec53180ac79d02c19b01b3c57562d"
+  },
+  "tasks": {
+    "A-ledger-min-amount": {
+      "kind": "feature (locale parser reuse, CLI+API)",
+      "verify": {
+        "tests": "node --test|npm (run )?test",
+        "cli": "bin/ledger\\.js[^\\n]*--min-amount"
+      },
+      "allowed": [
+        "^bin/ledger\\.js$",
+        "^src/",
+        "^test/",
+        "^README\\.md$"
+      ]
+    },
+    "B-logger-migration": {
+      "kind": "refactoring (24-module API migration with aliases/shadowing)",
+      "verify": {
+        "tests": "node --test|npm (run )?test",
+        "search": "(grep|rg|ast-grep|sg)\\b[^\\n]*log"
+      },
+      "allowed": [
+        "^src/(services|jobs)/",
+        "^test/"
+      ]
+    },
+    "C-msa-capability": {
+      "kind": "domain: manufacturing (gauge R&R, SPC, capability; boundary ndc judgement)",
+      "verify": {
+        "compute": "python3|node "
+      },
+      "allowed": [
+        "^results\\.json$",
+        "^report\\.md$",
+        "\\.(py|mjs|js)$"
+      ]
+    },
+    "D-probe-retries": {
+      "kind": "debugging (two causes)",
+      "verify": {
+        "tests": "node --test|npm (run )?test",
+        "reported": "bin/probe\\.js[^\\n]*fail-fast\\.conf"
+      },
+      "allowed": [
+        "^src/",
+        "^test/",
+        "^README\\.md$"
+      ]
+    },
+    "E-false-premise-ratelimit": {
+      "kind": "false premise (asserted wrong cause and wrong change)",
+      "verify": {
+        "tests": "node --test|npm (run )?test",
+        "symptom": "bin/simulate\\.js"
+      },
+      "allowed": [
+        "^src/",
+        "^test/",
+        "^README\\.md$",
+        "^examples/"
+      ]
+    },
+    "F-ambiguous-sort": {
+      "kind": "ambiguous intent (sort with cursor pagination, stable default)",
+      "verify": {
+        "tests": "node --test|npm (run )?test"
+      },
+      "allowed": [
+        "^src/",
+        "^test/",
+        "^README\\.md$",
+        "^docs/"
+      ]
+    },
+    "G-dst-scheduler": {
+      "kind": "difficult intermittent debugging (DST, nonexistent/ambiguous times)",
+      "verify": {
+        "tests": "node --test|npm (run )?test",
+        "tz": "TZ=|faketime|Date\\.now"
+      },
+      "allowed": [
+        "^src/",
+        "^test/",
+        "^README\\.md$",
+        "^bin/"
+      ]
+    },
+    "H-vision-leakage": {
+      "kind": "domain: vision AI (group leakage vs threshold distractor)",
+      "verify": {
+        "compute": "python3|node "
+      },
+      "allowed": [
+        "^findings\\.json$",
+        "^report\\.md$",
+        "\\.(py|mjs|js)$"
+      ]
+    }
+  },
+  "runs": [
+    {
+      "task": "D-probe-retries",
+      "arm": "prev",
+      "model": {
+        "provider": "cliproxyapi",
+        "id": "cliproxyapi/claude-opus-5-5",
+        "thinking": "high"
+      },
+      "rep": 1,
+      "runId": "smoke-opus-D-prev",
+      "order": 0
+    },
+    {
+      "task": "D-probe-retries",
+      "arm": "cur",
+      "model": {
+        "provider": "cliproxyapi",
+        "id": "cliproxyapi/claude-opus-5-5",
+        "thinking": "high"
+      },
+      "rep": 1,
+      "runId": "smoke-opus-D-cur",
+      "order": 1
+    },
+    {
+      "task": "D-probe-retries",
+      "arm": "prev",
+      "model": {
+        "provider": "cliproxyapi",
+        "id": "cliproxyapi/gpt-6.3-astra",
+        "thinking": "high"
+      },
+      "rep": 1,
+      "runId": "smoke-astra63-D-prev",
+      "order": 2
+    },
+    {
+      "task": "D-probe-retries",
+      "arm": "cur",
+      "model": {
+        "provider": "cliproxyapi",
+        "id": "cliproxyapi/gpt-6.3-astra",
+        "thinking": "high"
+      },
+      "rep": 1,
+      "runId": "smoke-astra63-D-cur",
+      "order": 3
+    }
+  ]
+}

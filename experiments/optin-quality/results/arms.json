@@ -1,0 +1,50 @@
+{
+  "packages": {
+    "prev": {
+      "commit": "314bf0d",
+      "umbrella": "917d59f",
+      "dir": "/tmp/optin-eval/arms/wb-prev",
+      "treeHash": "75e2672e7264eb96ffe5ab6919f399e344b76460a2664c1431aa514a3b6d20b9"
+    },
+    "cur": {
+      "commit": "6e456d7",
+      "umbrella": "ccddd55",
+      "dir": "/tmp/optin-eval/arms/wb-cur",
+      "treeHash": "51941856dbaa2bb6a1f2ec26890a5848f9808b2cc82512ef94e9095b0e821bfb"
+    }
+  },
+  "agents": {
+    "prev": {
+      "source": "/home/arthur/.pi/agent/backups/agents-policy-hvurczki/AGENTS.md",
+      "file": "/tmp/optin-eval/arms/AGENTS-prev.md",
+      "sha256": "46259aa217cd93d0de327550eb98eafc04e9eca6b1785d9c2294247d56837a50"
+    },
+    "cur": {
+      "source": "/home/arthur/.pi/agent/AGENTS.md",
+      "file": "/tmp/optin-eval/arms/AGENTS-cur.md",
+      "sha256": "0ace69b39876c5cd23967ed48d593eb9a96dc85fb0120ca0cb6fdc91eb338474"
+    }
+  },
+  "arms": {
+    "prev": {
+      "pkg": "prev",
+      "agents": "prev",
+      "meaning": "Before: Workbench 314bf0d (general workflows auto-listed) + previous global AGENTS.md"
+    },
+    "cur": {
+      "pkg": "cur",
+      "agents": "cur",
+      "meaning": "After: Workbench 6e456d7 (general workflows opt-in) + current global AGENTS.md"
+    },
+    "wbprev-agcur": {
+      "pkg": "prev",
+      "agents": "cur",
+      "meaning": "Attribution: previous Workbench + current AGENTS.md"
+    },
+    "wbcur-agprev": {
+      "pkg": "cur",
+      "agents": "prev",
+      "meaning": "Attribution: current Workbench + previous AGENTS.md"
+    }
+  }
+}

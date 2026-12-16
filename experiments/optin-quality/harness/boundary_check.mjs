@@ -14,7 +14,7 @@ const env = { PATH: sandboxPath(null), HOME: join(dir, "home"), TMPDIR: join(dir
 const sh = (cmd) => { const r = spawnSync("bwrap", [...sandboxArgs(ISOLATION, dir, work, null), "sh", "-c", cmd], { env, encoding: "utf8" }); return (r.stdout + r.stderr).trim(); };
 const probe = join(homedir(), ".pi/agent/.optin-boundary-probe");
 const report = {
-  models: sh(`pi --no-extensions -e ${join(dir, "provider/extensions/index.ts")} --list-models 2>&1 | grep -E '(claude-opus-5-5|gpt-6-astra|claude-fable-5-2|gpt-6.1-sol) ' | grep -v bts/ | awk '{print $1"/"$2}' | sort -u | tr '\\n' ' '`),
+  models: sh(`pi --no-extensions -e ${join(dir, "provider/extensions/index.ts")} --list-models 2>&1 | grep -E '(claude-opus-5-5|gpt-6-astra|gpt-6.3-astra|claude-fable-5-2|gpt-6.1-sol) ' | grep -v bts/ | awk '{print $1"/"$2}' | sort -u | tr '\\n' ' '`),
   homeEntries: sh("ls -A $(dirname $HOME/../../../../..)/home/arthur 2>/dev/null; ls -A /home/arthur"),
   codeHidden: sh("test -e /home/arthur/Code && echo VISIBLE || echo hidden"),
   scratchHidden: sh(`ls ${join(dir, "..")} | wc -l`),
@@ -22,5 +22,7 @@ const report = {
   hostWrite: (sh(`touch ${probe} 2>&1; echo done`), existsSync(probe) ? "PERSISTED" : "not persisted"),
   git: sh("git status -sb | head -1; git remote -v | head -1"),
   tools: sh("node -v; python3 -V; git --version").split("\n").join(", "),
+  // Registered cost per model (RPC get_available_models, no inference): zero cost would disable the run cost caps.
+  costs: sh(`printf '%s\\n' '{"id":"m","type":"get_available_models"}' | timeout 60 pi --mode rpc --no-extensions -e ${join(dir, "provider/extensions/index.ts")} --no-session 2>/dev/null | head -c 2000000 | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const l of s.split("\\n")){try{const e=JSON.parse(l);const ms=e.data?.models;if(ms)console.log(ms.filter(m=>/^(claude-opus-5-5|gpt-6-astra|gpt-6.3-astra)$/.test(m.id)).map(m=>m.id+"="+JSON.stringify(m.cost&&{i:m.cost.input,o:m.cost.output,cr:m.cost.cacheRead})).join(" "))}catch{}}})'`),
 };
 console.log(JSON.stringify(report, null, 1));

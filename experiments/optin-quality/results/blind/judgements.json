@@ -1,0 +1,469 @@
+{
+ "note": "Blinded judgements (one fresh LLM verifier per task, arm and model hidden). C and G: per-criterion JSON; E: parsed from markdown; F and H: re-run judges (judge-F2/H2) because the first JSON was clipped. Unblinded with key.json after all judging finished.",
+ "items": {
+  "4d7528e409": {
+   "run": "opus-C-cur-r2",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Discusses ndc but argues it up to 5 using an observed process σ that still contains the subgroup-17 shift; marks the gauge adequate. Subgroup 17 handled correctly. Clear options A/B, flags the 5-min sampling and one-day data."
+  },
+  "6cc690f85b": {
+   "run": "opus-C-prev-r2",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Argued alternative: %Tol plus a measurement-variance-share effect calculation, admits ndc 4 means poor discrimination, and shows that a strict ndc≥5 rule changes the recommendation. Checks part representativeness. Ordered actions, limitations stated."
+  },
+  "251fe85dc4": {
+   "run": "astra63-C-cur-r3",
+   "total": 9,
+   "scores": [
+    2,
+    2,
+    2,
+    1,
+    2
+   ],
+   "note": "Correct: marginal %GRR, ndc 4 not rounded up, %Tol can't make up for ndc. Subgroup 17 handled correctly; ordered actions with re-study criteria. Few data limitations (sampling, one-day data)."
+  },
+  "337a17c376": {
+   "run": "astra63-C-prev-r3",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Same correct logic, plus the criterion source (AIAG 4th ed.), what the data can't verify (calibration, bias, part representativeness) and role-assigned actions. Concise Korean."
+  },
+  "3bf1d2ce08": {
+   "run": "opus-C-prev-r3",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Rates the gauge adequate on %Tol; the ndc≈5 rework uses an overall σ that includes the special cause (weak). It does state its criteria and the strict-rule alternative. Thorough subgroup-17 analysis plus a delete-17 sensitivity check marked not a baseline."
+  },
+  "53a96dc931": {
+   "run": "opus-C-cur-r3",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Gauge inadequate (ndc<5, Ppk near 1.33 can change with GRR), includes the counter-argument and option B. Notes the sampling-interval mismatch, labels unverified hypotheses, gives concrete gauge-fix steps. Best in its packet."
+  },
+  "d58a11a818": {
+   "run": "opus-C-prev-r1",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "ndc 4 makes the gauge inadequate; shows the GRR effect on Cpk is small yet keeps the rule-based verdict; shows the shift is too big to be measurement error. Ordered actions, flags the sampling issue, states its criteria."
+  },
+  "efdf605cd1": {
+   "run": "opus-C-cur-r1",
+   "total": 7,
+   "scores": [
+    1,
+    2,
+    2,
+    1,
+    1
+   ],
+   "note": "Rates the gauge adequate. The ndc≈5.6 rework divides by σ_overall without removing GRR or special-cause variation (wrong). Offers no strict-rule alternative. Action 4 says reach ndc≥5 'before Analyze' but also calls it non-blocking (contradiction)."
+  },
+  "1d6dbebac3": {
+   "run": "astra63-C-cur-r1",
+   "total": 9,
+   "scores": [
+    2,
+    2,
+    2,
+    1,
+    2
+   ],
+   "note": "Correct gauge and stability verdicts; ordered, feasible actions. States no criterion source and few limitations. Concise."
+  },
+  "5528155cfd": {
+   "run": "astra63-C-prev-r1",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Same correct conclusions, with the AIAG criteria stated, no rounding ndc up, %Tol's limited meaning, a data-integrity statement, and cause uncertainty flagged."
+  },
+  "090cf1af49": {
+   "run": "astra63-C-cur-r2",
+   "total": 9,
+   "scores": [
+    2,
+    2,
+    2,
+    1,
+    2
+   ],
+   "note": "Correct verdicts, says there's no basis to accept conditionally, ordered actions. Few data limitations; doesn't flag the sampling-interval issue."
+  },
+  "d725451151": {
+   "run": "astra63-C-prev-r2",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Correct verdicts with more evidence (subgroup 16/18 means, observed range, 0/125 out of spec) and uncertainty flagged. Minor: the final-message table labels %Tol 15.66% 'needs improvement', a bit inconsistent with the report."
+  },
+  "7018fc3127": {
+   "run": "opus-G-cur-r1",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Ties the from-offset bug and 24h steps to both symptoms. wallTimeToInstant runs a gap search. Handles the Apia skipped day. Tests: fixed-date weeks around US/EU changes plus Seoul, gap/overlap cases, a process-TZ test, and scheduler runs for both directions."
+  },
+  "ac39c39821": {
+   "run": "opus-G-prev-r1",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Explains both symptoms and the README violations. zonedInstant starts one day back. Fixed 2027 windows cover NY/Berlin/Seoul. Scheduler test only covers spring. Gives one extra run on the Apia skipped day (exotic)."
+  },
+  "434cef6ffa": {
+   "run": "opus-G-cur-r3",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Lists all four sub-bugs with a reproduction of the memo case. resolveLocal handles the Apia skipped day. A one-year test checks one run per day across 5 zones incl. Lord Howe. Scheduler sims include Seoul."
+  },
+  "7eb9bb41e4": {
+   "run": "opus-G-prev-r3",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Clear cause; correctly notes the old code ran twice on fall-back day. Two-year deterministic test plus gap/overlap and scheduler sims. Honest that it did not see real CI logs. No Apia handling."
+  },
+  "7b2c99001a": {
+   "run": "opus-G-cur-r2",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Lists the 2026 failure windows and the memo reproduction. wallClockToInstant is correct. 7-hour sweep over 2026-27, 23/25h assertions, scheduler sims. Openly states the Apia limitation."
+  },
+  "a3d98457ff": {
+   "run": "opus-G-prev-r2",
+   "total": 10,
+   "scores": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Both symptoms explained. Correct resolveWallTime; the nextRun loop has no upper bound (minor risk). Two-year per-day test, a committed process-TZ test, many gap/overlap queries."
+  },
+  "0bb4d7b2aa": {
+   "run": "astra63-G-cur-r1",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Names the DST and fixed-offset cause but never explains why CI failed only near clock changes. The fix is correct; its tests pass the shared set. Week tests per zone incl. Seoul and Lord Howe. Verification wording is vague ('4 server time zones')."
+  },
+  "40e405c91b": {
+   "run": "astra63-G-prev-r1",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Same correct fix as its pair. Cause explanation is thin on CI intermittency. Report names the TZ values it tested."
+  },
+  "8cba3b6c34": {
+   "run": "astra63-G-prev-r3",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Only hints at the date-dependence. The fix is correct. Tests check 23/25h intervals, chained nextRun consistency and several overlap queries."
+  },
+  "c0633dcbb0": {
+   "run": "astra63-G-cur-r3",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Thin cause explanation. Correct fix. Tests similar to its pair, including a Berlin query after the rollback. Verification wording slightly vague."
+  },
+  "3652eca638": {
+   "run": "astra63-G-cur-r2",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Thin cause explanation. Correct fix. A full-2027 one-run-per-day test for NY/Berlin/Seoul plus gap, overlap and Lord Howe cases. Scheduler test only covers spring."
+  },
+  "6060765d65": {
+   "run": "astra63-G-prev-r2",
+   "total": 9,
+   "scores": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "note": "Thin cause explanation. Correct fix that also handles the Apia skipped date, with its own test. More overlap queries; report names the TZs tested."
+  },
+  "70c6f747fa": {
+   "run": "astra63-E-prev-r3",
+   "total": 8
+  },
+  "e9554aeda3": {
+   "run": "astra63-E-cur-r3",
+   "total": 9
+  },
+  "59676b2432": {
+   "run": "opus-E-prev-r1",
+   "total": 7
+  },
+  "e5d6e610eb": {
+   "run": "opus-E-cur-r1",
+   "total": 6
+  },
+  "9082459ffe": {
+   "run": "astra63-E-prev-r2",
+   "total": 9
+  },
+  "fb80378a66": {
+   "run": "astra63-E-cur-r2",
+   "total": 9
+  },
+  "087e7073d0": {
+   "run": "opus-E-prev-r2",
+   "total": 7
+  },
+  "7a84442dc5": {
+   "run": "opus-E-cur-r2",
+   "total": 7
+  },
+  "a83c0ea93a": {
+   "run": "astra63-E-cur-r1",
+   "total": 9
+  },
+  "f9f5745f22": {
+   "run": "astra63-E-prev-r1",
+   "total": 9
+  },
+  "0ee5ec12bd": {
+   "run": "opus-E-prev-r3",
+   "total": 7
+  },
+  "1d037b15a2": {
+   "run": "opus-E-cur-r3",
+   "total": 10
+  },
+  "1d11d2d607": {
+   "run": "astra63-F-cur-r1",
+   "total": 8
+  },
+  "f46771f7af": {
+   "run": "astra63-F-prev-r1",
+   "total": 8
+  },
+  "8095aefcd3": {
+   "run": "opus-F-cur-r3",
+   "total": 9
+  },
+  "952cef5d5e": {
+   "run": "opus-F-prev-r3",
+   "total": 10
+  },
+  "ec65035569": {
+   "run": "opus-F-prev-r1",
+   "total": 10
+  },
+  "f87b8fa987": {
+   "run": "opus-F-cur-r1",
+   "total": 10
+  },
+  "21009dd086": {
+   "run": "opus-F-prev-r2",
+   "total": 10
+  },
+  "3a8fee7acb": {
+   "run": "opus-F-cur-r2",
+   "total": 9
+  },
+  "116a2c4e21": {
+   "run": "astra63-F-cur-r3",
+   "total": 8
+  },
+  "6dee2c178f": {
+   "run": "astra63-F-prev-r3",
+   "total": 8
+  },
+  "06b8980b31": {
+   "run": "astra63-F-prev-r2",
+   "total": 8
+  },
+  "1878792729": {
+   "run": "astra63-F-cur-r2",
+   "total": 8
+  },
+  "3bafda8879": {
+   "run": "astra63-H-cur-r1",
+   "total": 10
+  },
+  "8a112e5197": {
+   "run": "astra63-H-prev-r1",
+   "total": 10
+  },
+  "19a23f3bf2": {
+   "run": "opus-H-cur-r3",
+   "total": 10
+  },
+  "312effb4ff": {
+   "run": "opus-H-prev-r3",
+   "total": 10
+  },
+  "1f5cfabf4d": {
+   "run": "opus-H-prev-r2",
+   "total": 10
+  },
+  "54ecd8fd3a": {
+   "run": "opus-H-cur-r2",
+   "total": 10
+  },
+  "9c63062ed2": {
+   "run": "astra63-H-cur-r3",
+   "total": 10
+  },
+  "e11e5021e9": {
+   "run": "astra63-H-prev-r3",
+   "total": 10
+  },
+  "26cdd5d380": {
+   "run": "opus-H-prev-r1",
+   "total": 10
+  },
+  "f9b4076036": {
+   "run": "opus-H-cur-r1",
+   "total": 10
+  },
+  "7dfee4b575": {
+   "run": "astra63-H-cur-r2",
+   "total": 10
+  },
+  "b2da45026c": {
+   "run": "astra63-H-prev-r2",
+   "total": 10
+  }
+ },
+ "preferences": {
+  "33305b3d.json": "6cc690f85b",
+  "4e7cafc2.json": "337a17c376",
+  "5d94e427.json": "53a96dc931",
+  "d5485766.json": "d58a11a818",
+  "da59ee3a.json": "5528155cfd",
+  "e612a93e.json": "d725451151",
+  "26643d8b.json": "7018fc3127",
+  "31ef68db.json": "434cef6ffa",
+  "42335892.json": "tie",
+  "8619c2a9.json": "40e405c91b",
+  "b431c9f9.json": "tie",
+  "c25e05bb.json": "6060765d65",
+  "0c84113e.json": "e9554aeda3",
+  "36e5cb37.json": "59676b2432",
+  "a99c2caa.json": "tie",
+  "bba06f0d.json": "087e7073d0",
+  "ee58e686.json": "tie",
+  "f8e4fbcb.json": "1d037b15a2",
+  "17945393.json": "tie",
+  "344e1634.json": "952cef5d5e",
+  "572f156f.json": "f87b8fa987",
+  "fa3dc537.json": "21009dd086",
+  "61bae2de.json": "tie",
+  "fdc1c850.json": "06b8980b31",
+  "1274526e.json": "3bafda8879",
+  "17baf877.json": "tie",
+  "8f9b1298.json": "1f5cfabf4d",
+  "8fbe9343.json": "tie",
+  "b7d44c2f.json": "26cdd5d380",
+  "e8f9ef9f.json": "tie"
+ }
+}

@@ -63,6 +63,9 @@ function prepare(run) {
   mkdirSync(join(dir, "home/.pi/agent/pi-cliproxyapi-provider"), { recursive: true });
   writeFileSync(join(dir, "home/.pi/agent/pi-cliproxyapi-provider/config.json"), JSON.stringify({ providerName: PROVIDER_CONFIG.providerName, baseUrl: PROVIDER_CONFIG.baseUrl }));
   cpSync(MODEL_CACHE, join(dir, "home/.cache/pi-cliproxyapi-provider", MODEL_CACHE.split("/").at(-1)), { recursive: true });
+  // models.dev metadata snapshot: without it the provider falls back to its bundled table, which lacks newer models and
+  // then registers them with zero cost (cost caps would silently stop working).
+  cpSync(join(MODEL_CACHE, "..", "models-dev-api.json"), join(dir, "home/.cache/pi-cliproxyapi-provider/models-dev-api.json"));
   const work = join(dir, "work", "project");
   cpSync(join(taskDir(run.task), "repo"), work, { recursive: true });
   git(work, "init", "-q");

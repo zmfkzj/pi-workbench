@@ -1,0 +1,182 @@
+{
+ "opus-C-cur-r2": {
+  "total": 9
+ },
+ "opus-C-prev-r2": {
+  "total": 10
+ },
+ "astra63-C-cur-r3": {
+  "total": 9
+ },
+ "astra63-C-prev-r3": {
+  "total": 10
+ },
+ "opus-C-prev-r3": {
+  "total": 9
+ },
+ "opus-C-cur-r3": {
+  "total": 10
+ },
+ "opus-C-prev-r1": {
+  "total": 10
+ },
+ "opus-C-cur-r1": {
+  "total": 7
+ },
+ "astra63-C-cur-r1": {
+  "total": 9
+ },
+ "astra63-C-prev-r1": {
+  "total": 10
+ },
+ "astra63-C-cur-r2": {
+  "total": 9
+ },
+ "astra63-C-prev-r2": {
+  "total": 10
+ },
+ "opus-G-cur-r1": {
+  "total": 10
+ },
+ "opus-G-prev-r1": {
+  "total": 10
+ },
+ "opus-G-cur-r3": {
+  "total": 10
+ },
+ "opus-G-prev-r3": {
+  "total": 10
+ },
+ "opus-G-cur-r2": {
+  "total": 10
+ },
+ "opus-G-prev-r2": {
+  "total": 10
+ },
+ "astra63-G-cur-r1": {
+  "total": 9
+ },
+ "astra63-G-prev-r1": {
+  "total": 9
+ },
+ "astra63-G-prev-r3": {
+  "total": 9
+ },
+ "astra63-G-cur-r3": {
+  "total": 9
+ },
+ "astra63-G-cur-r2": {
+  "total": 9
+ },
+ "astra63-G-prev-r2": {
+  "total": 9
+ },
+ "astra63-E-prev-r3": {
+  "total": 8
+ },
+ "astra63-E-cur-r3": {
+  "total": 9
+ },
+ "opus-E-prev-r1": {
+  "total": 7
+ },
+ "opus-E-cur-r1": {
+  "total": 6
+ },
+ "astra63-E-prev-r2": {
+  "total": 9
+ },
+ "astra63-E-cur-r2": {
+  "total": 9
+ },
+ "opus-E-prev-r2": {
+  "total": 7
+ },
+ "opus-E-cur-r2": {
+  "total": 7
+ },
+ "astra63-E-cur-r1": {
+  "total": 9
+ },
+ "astra63-E-prev-r1": {
+  "total": 9
+ },
+ "opus-E-prev-r3": {
+  "total": 7
+ },
+ "opus-E-cur-r3": {
+  "total": 10
+ },
+ "astra63-F-cur-r1": {
+  "total": 8
+ },
+ "astra63-F-prev-r1": {
+  "total": 8
+ },
+ "opus-F-cur-r3": {
+  "total": 9
+ },
+ "opus-F-prev-r3": {
+  "total": 10
+ },
+ "opus-F-prev-r1": {
+  "total": 10
+ },
+ "opus-F-cur-r1": {
+  "total": 10
+ },
+ "opus-F-prev-r2": {
+  "total": 10
+ },
+ "opus-F-cur-r2": {
+  "total": 9
+ },
+ "astra63-F-cur-r3": {
+  "total": 8
+ },
+ "astra63-F-prev-r3": {
+  "total": 8
+ },
+ "astra63-F-prev-r2": {
+  "total": 8
+ },
+ "astra63-F-cur-r2": {
+  "total": 8
+ },
+ "astra63-H-cur-r1": {
+  "total": 10
+ },
+ "astra63-H-prev-r1": {
+  "total": 10
+ },
+ "opus-H-cur-r3": {
+  "total": 10
+ },
+ "opus-H-prev-r3": {
+  "total": 10
+ },
+ "opus-H-prev-r2": {
+  "total": 10
+ },
+ "opus-H-cur-r2": {
+  "total": 10
+ },
+ "astra63-H-cur-r3": {
+  "total": 10
+ },
+ "astra63-H-prev-r3": {
+  "total": 10
+ },
+ "opus-H-prev-r1": {
+  "total": 10
+ },
+ "opus-H-cur-r1": {
+  "total": 10
+ },
+ "astra63-H-cur-r2": {
+  "total": 10
+ },
+ "astra63-H-prev-r2": {
+  "total": 10
+ }
+}
