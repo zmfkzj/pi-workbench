@@ -341,7 +341,7 @@
         },
         {
           "file": "patches/research-agent-skills/0002-protect-inputs-and-lookup-credentials.patch",
-          "reason": "Redact pagination errors and credentials, guard the local corpus index against unintended pruning, keep manuscript inputs and prior DOI reports intact, and separate resolution from verification."
+          "reason": "Reject malformed or error pages rather than returning empty results. Redact pagination errors and credentials, guard the local corpus index against unintended pruning, keep manuscript inputs and prior DOI reports intact, and separate resolution from verification."
         },
         {
           "file": "patches/research-agent-skills/0003-trace-evidence-and-screening.patch",
@@ -349,14 +349,18 @@
         },
         {
           "file": "patches/research-agent-skills/0004-study-design-and-inference.patch",
-          "reason": "Respect direction in correlation planning, fail bounded searches below target, preserve stratified allocation IDs and distinguish indeterminate diagnostics from rejected assumptions. Correct Welch and p-value guidance."
+          "reason": "Respect direction in correlation planning, require boolean simulation decisions, count fit failures, fail bounded searches below target, reject ambiguous groups, preserve stratified IDs and seed order, and distinguish indeterminate diagnostics from rejected assumptions. Correct Welch and p-value guidance."
         },
         {
           "file": "patches/research-agent-skills/0005-language-and-submission-boundaries.patch",
           "reason": "Do not score Korean prose with an English linter, require the matching main bibliography in arXiv checks and label upstream-only authoring dependencies."
+        },
+        {
+          "file": "patches/research-agent-skills/0006-research-quality-and-metrology.patch",
+          "reason": "Keep tracking known overlap keys at capacity, validate real verification dates, appraise individual results, check covariance and finite uncertainty, and distinguish mean equivalence from agreement in paired method comparisons."
         }
       ],
-      "licenseEvidence": "MIT (Kalaris Labs) for the whole skills/ tree; 257 skills are adapted from the MIT-licensed K-Dense-AI/scientific-agent-skills and orchestra-research/AI-research-SKILLs, whose notices are preserved in LICENSES/ and the upstream THIRD_PARTY_NOTICES.md, with per-skill provenance in third_party/upstream-manifest.json. A non-MIT `license:` frontmatter value names the license of the software a skill documents, not of the skill text. Bundled LaTeX classes, styles and bibliography styles from publishers and conferences keep their own terms."
+      "licenseEvidence": "MIT (Kalaris Labs) for the whole skills/ tree; 257 skills are adapted from the MIT-licensed K-Dense-AI/scientific-agent-skills and orchestra-research/AI-research-SKILLs, whose notices are preserved in LICENSES/ and the upstream THIRD_PARTY_NOTICES.md, with per-skill provenance in third_party/upstream-manifest.json. Patches 0002 (paper-lookup), 0004 (statistical-power, experimental-design) and 0006 (data quality, writing, appraisal and measurement) include selective adaptations informed by [K-Dense Scientific Agent Skills 157fc7be](https://github.com/K-Dense-AI/scientific-agent-skills/tree/157fc7be3a4b6784821be0b58fa19d69b26990e0/skills), Copyright (c) 2025 K-Dense Inc., MIT; its LICENSE.md is byte-identical to the preserved LICENSES/MIT-upstream-a.txt. These are corrections to the locked Kalaris base, not a replacement of its provenance. A non-MIT `license:` frontmatter value names the license of the software a skill documents, not of the skill text. Bundled LaTeX classes, styles and bibliography styles from publishers and conferences keep their own terms."
     },
     {
       "id": "modern-web-guidance",

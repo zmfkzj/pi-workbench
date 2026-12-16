@@ -10,6 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: exploratory data analysis, data profiling, data quality, scientific data
 ---
+<!-- Modified by pi-workbench: clarify tabular tracking limits and inconclusive results. -->
 
 # Exploratory Data Analysis
 
@@ -249,6 +250,17 @@ raw values, paths, and sensitive metadata out of the report.
 ## Output interpretation
 
 - “Not detected” means not detected within the bounded scanned scope.
+- For CSV/TSV, report `row_limit_reached` separately from key tracking. The
+  profile keeps the first 200,000 distinct full-row hashes. The split audit
+  tracks up to 200,000 keys each for row hashes (excluding the split column),
+  entity tokens and group tokens. The audit still rejects more than 1,000
+  distinct nonmissing values in either the group or split column.
+- When a new key cannot be stored, `duplicate_tracking_truncated` (profile) or
+  `leakage_audit.tracking_truncated` (audit) is true. Previously tracked keys
+  still count. With either row or key truncation, report duplicate and overlap
+  counts as lower bounds, never as evidence of clean splits. A split audit
+  with no flags then returns `inconclusive_truncated_scan`; a positive flag
+  still returns `potential_leakage_detected`.
 - A missingness gap or split overlap is a diagnostic flag, not proof of bias or
   leakage.
 - IQR fences, MAD, trimmed means, winsorized means, and log diagnostics are

@@ -45,6 +45,7 @@
     "check": "node scripts/check.mjs",
     "test": "node --test tests/runtime.test.mjs tests/dependencies.test.mjs tests/vendor-corrections.test.mjs tests/research-skills.test.mjs tests/web-diagram-skills.test.mjs tests/routing-skills.test.mjs",
     "test:research": "python3 -B -m unittest discover -s tests -p \"research_*.py\"",
+    "test:research:isolated": "python3 -B scripts/test_research.py",
     "test:measurement": "node --test experiments/routing-selection/observe.test.mjs",
     "test:pi-session": "node tests/pi-session.mjs",
     "test:pi-editor": "node tests/pi-editor.mjs",

@@ -10,7 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: power analysis, sample size, study design, statistics
 ---
-<!-- Modified by pi-workbench: document signed correlation planning and the simulation search limit. -->
+<!-- Modified by pi-workbench: document signed correlations, simulation decisions, fit diagnostics and search limits. -->
 
 # Statistical Power & Sample Size
 
@@ -113,16 +113,18 @@ Closed-form power exists only for a handful of simple tests. For **logistic/Pois
 `scripts/simulate_power.py` provides a reusable harness plus worked examples (two-group difference, logistic regression, cluster-randomized trial with an ICC, and a linear mixed model). The core is just:
 
 ```python
-from simulate_power import simulate_power
+from simulate_power import example_logistic_regression, simulate_power
 
-def gen_and_test(n, rng):
-    # build a dataset of size n under the assumed effect, run the planned test,
-    # return True if the result is significant
-    ...
-
-est = simulate_power(gen_and_test, n=200, n_sims=2000, alpha=0.05)
-print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3f})")
+alpha = 0.05
+gen_and_test = example_logistic_regression(beta=0.8, base_rate=0.2, alpha=alpha)
+est = simulate_power(gen_and_test, n=200, n_sims=2000, alpha=alpha)
+print(est)  # power, 95% Monte Carlo CI, failed and warned replicates
+print(est.failure_reasons, est.warning_counts)
 ```
+
+Use positive integers for `n` and `n_sims` and `0 < alpha < 1`. Apply α **inside** `gen_and_test(n, rng)`; the harness validates but does not pass it to the callback. Return a `bool` or `numpy.bool_` (e.g. `pvalue < alpha`), never a p-value or a 0/1 integer.
+
+For anticipated fit failures only, raise `SimulationFitError` from `simulate_power`. Failed replicates count as non-rejections in the full denominator. Report `n_failures` and `failure_reasons` separately from `n_warned` (replicates with warnings) and `warning_counts` (occurrences by category). The model examples treat perfect separation and Hessian inversion warnings as failures. Other warnings alone do not change the decision; unexpected exceptions propagate.
 
 `find_sample_size()` assumes approximately monotone power and expands its initial `hi` up to 1,000,000. It returns `(n, estimate)` only when the estimate reaches the target; a `RuntimeError` means the search failed, not that the cap suffices.
 

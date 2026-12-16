@@ -109,6 +109,8 @@
 10. 지연은 촬영·전송·대기·추론·후처리를 구분해 측정하고, 실제 기기·부하·백분위 조건을 남긴다.
 11. 변경 요인을 가능한 한 분리해 비교한다. 데이터·조명·임계값 개선과 모델 교체의 비용·효과를 함께 평가한다.
 
+분할 명세의 제품·로트·프레임 중복은 `exploratory-data-analysis`로 점검한다. 표의 ID가 달라도 유사 이미지일 수 있으므로 이미지 평가는 별도다. 픽셀을 길이로 환산한다면 `uncertainty-and-units`, 두 카메라의 짝지은 치수 비교라면 `analytical-method-validation`을 사용한다. [공통 검사 기준](#연구비전제조-공통-검사-기준)을 따른다.
+
 실험 기록에는 데이터 버전·분할·설정·체크포인트·평가 조건을 남긴다. 데이터가 없으면 진단 계획까지를 결과로 보고한다.
 
 ## manufacturing — 제조업 SW 분석
@@ -121,6 +123,8 @@
 6. 측정 방법과 기준의 일관성을 먼저 확인한다. 사용할 수 없는 공정능력 지표나 일률적인 샘플 수를 강제하지 않는다.
 7. 임시 억제 조치와 영구 개선을 구분하고, 조치가 어떤 원인 또는 검출 실패에 작용하는지 설명한다.
 8. 파일럿과 운영 관측으로 개선 효과를 확인한다. 물리 작업·고객 통지·승인을 수행했다고 꾸며 쓰지 않는다.
+
+로그의 누락·중복은 `exploratory-data-analysis`, 센서 단위·교정값의 불확실성은 `uncertainty-and-units`, 같은 제품을 두 방법으로 측정한 정량값의 편향·동등성은 `analytical-method-validation`을 고른다. [공통 검사 기준](#연구비전제조-공통-검사-기준)을 따르며 게이지 R&R·공정능력·규격 적합성은 별도로 판단한다.
 
 단일 장애에는 필요한 8D 요소만, 반복되는 공정 손실에는 적절한 측정·개선 절차를 적용한다.
 GPU·모델 교체는 가능한 후보 중 하나다. 센서·소프트웨어·공정 변경을 같은 기준으로 비교한다.
@@ -164,8 +168,10 @@ GPU·모델 교체는 가능한 후보 중 하나다. 센서·소프트웨어·�
 | 요청 | 먼저 선택할 스킬 | 다음 단계로 넘기거나 멈출 조건 |
 |---|---|---|
 | 방향 발상 / 검증 가능한 설명 / 기존 주장 비판 | 각각 `scientific-brainstorming` / `hypothesis-generation` / `scientific-critical-thinking` | 목표·제약, 경쟁 설명, 예측·기각 조건. 미검색 공백은 신규성으로 단정하지 않는다. |
+| 연구 계획의 유지·전환·중단 조건 | [연구 시나리오](RESEARCH_SCENARIOS.ko.md)와 필요시 `scientific-critical-thinking` | 고정한 평가 기준과 관찰 조건을 대조한다. 자료 부족은 보류하고 실행은 별도 요청을 기다린다. |
 | 논문 한 편 찾기 / DB 값 / 참고문헌 일치 | `paper-lookup` / `database-lookup` / `citation-verification` | 검색어·출처·날짜·버전·건수·조회 한계. 실패·일부 수집·0건을 구분한다. 서지 일치와 본문 지지를 분리한다. |
 | 문헌 종합 / 체계적 검색·중복 제거·선별 흐름도 | `literature-review` / `systematic-review-prisma` | 검색 경계와 제외 사유를 남긴다. 원본을 보존하고 모호한 중복은 직접 대조한다. 식별 수·제거 수·선별 수가 맞지 않으면 도표를 내지 않는다. |
+| 표 데이터 품질 / 측정 불확실성 / 짝지은 정량 측정법 비교 | `exploratory-data-analysis` / `uncertainty-and-units` / `analytical-method-validation` | 아래 공통 기준으로 확인한다. 입력이나 검사 범위가 불충분하면 해당 결론만 보류한다. |
 | 배정·실험 배치 / 필요한 표본 수 / 이미 수집한 자료 | `experimental-design` / `statistical-power` / `statistical-analysis` | 독립 단위, 효과·분산의 근거, 방향·α·목표 검정력, 군별/전체 n과 결측 처리를 고정한다. 근거가 없으면 가정별 범위만 제시한다. 계획과 관측 결과를 섞지 않는다. |
 | 원고 작성·주장 근거 추적 / 그림 / 문체 | `scientific-writing` / `scientific-visualization` / `unslop-academic-writing` | 수치·분모·단위·불확실성·그림을 근거와 대조한다. 유의성만으로 인과나 무효과를 주장하지 않는다. 한국어는 아래 기준을 적용한다. |
 | 공개 선언 / 양식 / arXiv 소스 / 지원서 | `reproducibility-statement` / `venue-templates` / `arxiv-submission` / `research-grants` | 최신 공모·투고 규칙과 실제 공개 상태를 확인한다. 준비·점검은 투고·승인·공개가 아니다. |
@@ -175,9 +181,17 @@ GPU·모델 교체는 가능한 후보 중 하나다. 센서·소프트웨어·�
 
 [Research Agent Skills 색인](../vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md)은 패키지의 `vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md`다. 필요한 이름이나 영문 동의어만 검색하고 형제 경로 `vendor/research-agent-skills/skills/<name>/SKILL.md`를 읽는다. 안내 파일을 연 것만으로 실행 환경이 준비되지는 않는다.
 
+### 연구·비전·제조 공통 검사 기준
+
+표·계측 데이터가 결론에 영향을 줄 때 필요한 검사만 선택한다. 동일 스킬의 `scripts/`는 각 원본 `SKILL.md` 기준이다. 읽을 권한이 있는 자료만 로컬에서 처리하고 원본 식별자를 보고서에 노출하지 않는다.
+
+- **데이터 품질:** [탐색적 분석](../vendor/research-agent-skills/skills/exploratory-data-analysis/SKILL.md)의 `tabular_profile.py`와 `missingness_leakage_audit.py`에 실제 개체·그룹·분할 열을 지정한다. 행 수와 독립 개체 수를 구분한다. 행·키 추적이 잘리면 검출 수는 하한이다. `inconclusive_truncated_scan`은 무누수가 아니며, ID 누락·잘못된 그룹 지정도 음성 근거가 아니다. 양성은 원자료를 대조한 뒤 분할을 바로잡는다. 자동 삭제하지 않는다.
+- **측정 불확실성:** [단위 및 불확실성](../vendor/research-agent-skills/skills/uncertainty-and-units/SKILL.md)에서 측정식, 단위, 표준 불확실성, 교정값 공유 여부와 상관·자유도 출처를 확인한다. 상관행렬이 유효하지 않거나 상관과 유한 자유도를 함께 다룰 근거가 없으면 독립으로 바꾸지 않는다. 고정 횟수 모의 결과와 선형 근사의 일치는 진단이지 모델 검증이 아니다.
+- **측정법 비교:** [방법 검증](../vendor/research-agent-skills/skills/analytical-method-validation/SKILL.md)의 `compare_methods.py`는 동일 개체의 `reference,test` 정량값에 한한다. 사전 허용폭·비교 단위와 양쪽 오차 구조를 정하고 평균 편향의 동등성, 개별 차이의 일치 한계, 비례 편향을 구분한다. 평균 동등성만으로 장비 교체를 승인하지 않는다. 이진 불량 판정·FP/FN·독립 표본에는 적용하지 않는다.
+
 ### 여러 단계의 인계와 한국어 근거 대조
 
 - 여러 단계에 걸치면 `질문 ID → 가설·예측 → 자료·실행 버전 → 결과 → 주장 ID ↔ 근거 ID·원문 위치` 중 실제로 수행한 부분만 연결한다. 선행 자료의 ID를 보존한다. 예: `F1 → H1 → 분석 실행 R1 → C001 ↔ E001 표 2`. 원본 스킬마다 ID 형식이 다르면 대응 관계를 남긴다. 조건·자료·수치가 바뀌면 연결된 결론을 다시 확인한다. 일회성 답변에는 별도 파일을 만들지 않는다.
 - 한국어 원제·저자 표기를 보존한다. 번역 제목·로마자명은 검색 보조로만 쓴다. 한글·영문 병기는 같은 논문이라는 증거가 아니다. 교정 전후의 주어, 부정·조건, 비교 방향, 수치·단위, 인용 위치를 대조한다. 영문 전용 문체 점수를 한국어 품질로 보고하지 않는다.
-- `식별자 조회 → 서지 일치 → 본문 지지·반박·판단 보류`를 따로 기록한다. 서지에서 `verified`라도 읽지 않은 본문은 미확인이다. 초록만 읽으면 그 범위를 표시한다. 근거 감사나 원고 인계는 [근거 추적 절차](RESEARCH_EVIDENCE.ko.md)를 따른다.
+- `식별자 조회 → 서지 일치 → 본문 지지·반박·판단 보류`를 따로 기록한다. 서지에서 `verified`라도 읽지 않은 본문은 미확인이다. 초록만 읽으면 그 범위를 표시한다. 결과별 근거 평가나 원고 인계는 [근거 추적 절차](RESEARCH_EVIDENCE.ko.md)를 따른다. 중복 표본을 독립 재현으로 세지 않고 보고 누락과 미수행을 구분한다.
 - 실행한 범위·버전, 확인한 출처·한계와 남은 판단을 요청 형식에 맞춰 보고한다. 사전등록·윤리 승인·실험·수정을 지어내지 않는다. 의료·임상 내용은 연구 보조이며 진료 판단을 대신하지 않는다. 유료 API·GPU·업로드·대화 기록 저장·투고·게시는 명시적 요청과 호스트 권한이 있을 때만 한다.

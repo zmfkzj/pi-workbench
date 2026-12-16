@@ -11,6 +11,7 @@ metadata:
   last-reviewed: '2026-07-27'
   tags: method validation, ICH Q2, bioanalysis, analytical chemistry, quality control
 ---
+<!-- Modified by pi-workbench: paired comparison limits, regression assumptions and uncertainty. -->
 
 # Analytical Method Validation
 
@@ -90,7 +91,7 @@ cd skills/analytical-method-validation/scripts
 | `check_accuracy_precision.py` | What is the recovery, and how much of the variability is between days? |
 | `check_detection_limits.py` | What are DL and QL by each allowed approach, and do they serve the reporting threshold? |
 | `check_bioanalytical_run.py` | Does this run meet ICH M10 for its modality? |
-| `compare_methods.py` | Are two procedures equivalent, at a pre-stated margin? |
+| `compare_methods.py` | Is the mean paired bias within a pre-stated margin, and how variable are individual differences? |
 
 All take `--format table|tsv|json`. Provenance, guideline citations, and caveats go to stderr;
 data goes to stdout, so `> out.tsv` keeps them separate. Exit code is `0` for no findings, `1`
@@ -244,37 +245,47 @@ finding: QC level high: 0/2 within tolerance (0%); M10 requires at least 50% at 
 
 ### 7. Transfer and method comparison
 
+Use one independent pair per row, with finite `reference` (x) and `test` (y) in the same units.
+Supply CSV, TSV or JSON via `-i paired.csv` or stdin. At least three pairs are needed, with
+variation in the differences and a defined Deming fit. Repeated readings on one item are not
+independent pairs; use an analysis that retains the grouping.
+
+Pre-state a positive finite `--margin` in units of `test - reference`. With `--relative`, it is
+in percentage points of `100 * (test - reference) / pair_mean`; avoid zero or near-zero means.
+`--alpha` is one-sided (0 < α < 0.5, default 0.05). TOST requires the entire `(1 − 2α)` CI for
+**mean paired difference** strictly inside the margin. A non-significant paired t test does not
+show equivalence. Set separate acceptable limits for individual agreement and bias at relevant
+points in the range. Neither is established by TOST.
+
+Choose the regression before inspecting the estimates:
+
+- OLS treats x as fixed; appreciable independent reference error can attenuate its slope.
+- Deming allows error on both axes. Justify `--lambda` as **variance of test error / variance
+  of reference error**, estimated as `(SD_test / SD_reference)²` from replicate precision.
+  The default 1 assumes equal error variances. A finite `--slope-tolerance t` ≥ 0 requires the
+  full approximate 95% Deming jackknife CI within `[1 − t, 1 + t]`. An unavailable CI cannot
+  satisfy this check. `--alpha` does not change the slope CI.
+- Passing–Bablok is rank-based, not assumption-free. This implementation requires 5–1000
+  pairs, distinct x, positive association and supported confidence ranks. Unsupported fits
+  are omitted with a note (`passing_bablok: null` in JSON), not substituted for Deming.
+
+Synthetic example, from this skill's `scripts/` directory:
+
 ```bash
-python3 compare_methods.py -i paired.csv --margin 2 --relative --slope-tolerance 0.05
+python3 -B compare_methods.py -i - --margin 0.7 --slope-tolerance 0.05 <<'CSV'
+reference,test
+10,10
+20,21
+30,30
+40,39
+50,50
+CSV
 ```
 
-```
-mean difference (%)                       1.4646
-TOST margin                               2.0000
-TOST p-value                              1.0528e-13
-90% CI (TOST)                             1.44127 to 1.48797
-equivalent at stated margin               yes
---- for contrast only ---
-paired t-test p (NOT equivalence)         0.0000
-OLS slope (biased here)                   1.0396
-Deming slope                              1.0398
-Passing-Bablok slope                      1.0351
-```
-
-Two errors this replaces:
-
-- **"p > 0.05, no significant difference, therefore the methods are equivalent."** Failing to
-  detect a difference is not evidence of equivalence, and on a small transfer dataset that outcome
-  is close to guaranteed. TOST tests the hypothesis that matters — that the true difference lies
-  inside a pre-stated margin. Here the t test says the difference is highly significant *and* TOST
-  says the methods are equivalent at ±2%; both are true, and only one answers the question.
-- **Ordinary least squares for method comparison.** OLS assumes the reference values carry no
-  error, which is false when comparing two procedures, and biases the slope toward zero. Deming
-  (with a stated error-variance ratio) and Passing–Bablok (non-parametric, outlier-resistant) are
-  the appropriate regressions and are reported side by side with OLS for contrast.
-
-The script also flags proportional bias — when the difference trends with concentration, a single
-mean bias and its limits of agreement are misleading regardless of how tight they look.
+Here the 90% mean-bias CI (about −0.674 to 0.674) meets the margin, yet the approximate
+Bland–Altman limits of agreement are much wider (−1.386 to 1.386). The Deming slope is near
+1, but its 95% CI (0.893 to 1.069) extends outside `[0.95, 1.05]`, so this example exits **1**.
+Inspect any trend in difference versus pair mean before relying on a single bias or limits.
 
 ## What this skill exists to prevent
 

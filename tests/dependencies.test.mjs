@@ -102,7 +102,7 @@ test("a fully equipped machine is healthy; doctor runs nothing and prints no sec
   const { text, level } = formatDependencyReport("pi-workbench", report, "check");
   assert.equal(level, "info");
   assert.match(text, /^pi-workbench doctor: healthy$/m);
-  assert.match(text, /\[ok\] bundled catalog and skills: 56 skills in 8 profiles/);
+  assert.match(text, /\[ok\] bundled catalog and skills: 59 skills in 8 profiles/);
   assert.match(text, /\[ok\] python3 \/ python: python3: found, python: found/);
   assert.match(text, new RegExp(`\\[ok\\] ${ARCHIFY_BROWSER}: .*/chromium \\(via PATH; presence only, the browser gate is not run\\)$`, "m"));
   for (const name of VARIABLE_NAMES) assert.match(text, new RegExp(`\\[ok\\] ${name}: set$`, "m"));

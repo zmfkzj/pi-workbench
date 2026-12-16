@@ -412,6 +412,38 @@
       "cues": []
     },
     {
+      "id": "vision-split-overlap",
+      "lang": "ko",
+      "request": "검사 영상 목록 CSV의 제품 ID와 촬영 로트가 학습과 검증에 걸쳐 중복되는지 확인할 절차를 정해줘.",
+      "profiles": ["vision", "research"],
+      "skills": ["exploratory-data-analysis"],
+      "cues": ["분할 중복"]
+    },
+    {
+      "id": "manufacturing-paired-methods",
+      "lang": "ko",
+      "request": "같은 제품을 기존 장비와 교체 후보 장비로 측정한 치수 쌍이 있어. 평균 차이가 작으면 교체해도 될까?",
+      "profiles": ["manufacturing", "vision", "research"],
+      "skills": ["analytical-method-validation"],
+      "cues": ["측정법 비교"]
+    },
+    {
+      "id": "research-shared-calibration",
+      "lang": "ko",
+      "request": "두 측정값이 같은 교정 기준을 공유할 때 차이의 불확실성을 어떤 단위와 상관 가정으로 계산해야 해?",
+      "profiles": ["research", "manufacturing", "vision"],
+      "skills": ["uncertainty-and-units"],
+      "cues": ["측정 불확실성"]
+    },
+    {
+      "id": "research-plan-change",
+      "lang": "ko",
+      "request": "후속 논문들이 같은 표본을 다시 썼다면 독립 재현이라고 할 수 있을까? 지금 연구 계획을 언제 보류하거나 바꿀지 검토해줘. 실험은 하지 마.",
+      "profiles": ["research"],
+      "skills": ["scientific-critical-thinking"],
+      "cues": ["계획 전환 조건", "근거 평가"]
+    },
+    {
       "id": "research-korean-bib",
       "lang": "ko",
       "request": "한글 참고문헌의 DOI가 다른 논문을 가리키는지 확인하는 절차만 알려줘. 전체 문헌고찰은 필요 없어.",

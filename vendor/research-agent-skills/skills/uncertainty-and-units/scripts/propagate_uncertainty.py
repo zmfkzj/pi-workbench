@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Propagate uncertainty through a measurement model two ways and compare them.
 
 The GUM uncertainty framework (JCGM 100:2008) linearizes the model about the
 best estimates. A Monte Carlo run (JCGM 101:2008) propagates the distributions
-themselves. Clause 8 of JCGM 101 turns the difference between the two into a
-pass/fail check on whether the linearization was allowed to begin with. This
-CLI runs both and reports that check.
+themselves. This fixed-trial comparison of interval endpoints does not verify
+numerical stabilization (JCGM 101, 7.9 and 8.2) or validate the model.
 """
 
 from __future__ import annotations
@@ -124,41 +124,47 @@ def gum_framework(
             f"`{_common.PINNED_INSTALL}`"
         ) from exc
 
+    if correlations:
+        correlation_factor(variables, correlations)
+        if any(math.isfinite(entry["dof"]) for entry in variables):
+            raise CliError(
+                "correlated inputs with finite degrees of freedom need a joint model; "
+                "independent-input Welch-Satterthwaite does not apply"
+            )
+
     handles = {
         entry["name"]: ufloat(entry["value"], entry["standard_uncertainty"])
         for entry in variables
     }
     result = _common.reduce_expression(tree, handles, _common.scalar_functions())
-    value = float(getattr(result, "nominal_value", result))
+    value = _common.as_finite(getattr(result, "nominal_value", result), label="model value")
     derivatives = getattr(result, "derivatives", {})
 
     inputs: list[dict[str, Any]] = []
     for entry in variables:
         sensitivity = float(derivatives.get(handles[entry["name"]], 0.0))
-        contribution = sensitivity * entry["standard_uncertainty"]
+        contribution = _common.as_finite(
+            sensitivity * entry["standard_uncertainty"], label=f"{entry['name']} contribution"
+        )
         inputs.append({**entry, "sensitivity": sensitivity, "contribution": contribution})
 
-    independent = sum(item["contribution"] ** 2 for item in inputs)
-    by_name = {item["name"]: item for item in inputs}
-    covariance_term = 0.0
-    for (first, second), coefficient in correlations.items():
-        left = by_name[first]
-        right = by_name[second]
-        covariance_term += (
-            2.0
-            * left["sensitivity"]
-            * right["sensitivity"]
-            * coefficient
-            * left["standard_uncertainty"]
-            * right["standard_uncertainty"]
-        )
-    variance = independent + covariance_term
-    if variance < 0:
+    by_name = {item["name"]: item["contribution"] for item in inputs}
+    independent = _common.as_finite(
+        sum(c * c for c in by_name.values()), label="independent variance"
+    )
+    if independent == 0 and any(by_name.values()):
+        raise CliError("variance underflow; rescale the measurement model")
+    covariance_term = sum(
+        2.0 * coefficient * by_name[first] * by_name[second]
+        for (first, second), coefficient in correlations.items()
+    )
+    variance = _common.as_finite(independent + covariance_term, label="combined variance")
+    if variance < -1e-12 * independent:
         raise CliError(
             "the supplied correlations give a negative combined variance; "
             "check the correlation matrix for consistency"
         )
-    combined = math.sqrt(variance)  # audit-units: ignore UNC003 -- plain float
+    combined = math.sqrt(max(variance, 0.0))  # audit-units: ignore UNC003 -- plain float
 
     # Budget percentages are taken against the sum of squared contributions,
     # not against u_c**2. With correlated inputs the covariance term can make
@@ -168,11 +174,11 @@ def gum_framework(
             (item["contribution"] ** 2) / independent if independent > 0 else 0.0
         )
 
-    effective_dof = _common.welch_satterthwaite(
+    effective_dof = math.inf if correlations else _common.welch_satterthwaite(
         combined, [(abs(item["contribution"]), item["dof"]) for item in inputs]
     )
     factor = _common.coverage_factor(effective_dof, coverage_probability)
-    expanded = factor * combined
+    expanded = _common.as_finite(factor * combined, label="expanded uncertainty")
     for item in inputs:
         item["dof"] = _common.json_dof(item["dof"])
     return {
@@ -186,7 +192,10 @@ def gum_framework(
         "coverage_probability": coverage_probability,
         "coverage_factor": factor,
         "expanded_uncertainty": expanded,
-        "coverage_interval": [value - expanded, value + expanded],
+        "coverage_interval": [
+            _common.as_finite(value - expanded, label="lower endpoint"),
+            _common.as_finite(value + expanded, label="upper endpoint"),
+        ],
         "inputs": inputs,
     }
 
@@ -214,43 +223,62 @@ def _draw(rng: Any, entry: dict[str, Any], trials: int) -> Any:
     raise CliError(f"cannot sample distribution {shape!r}")
 
 
-def _draw_correlated(
-    rng: Any,
-    variables: list[dict[str, Any]],
-    correlations: dict[tuple[str, str], float],
-    trials: int,
-) -> dict[str, Any]:
-    """Sample jointly normal inputs from a correlation matrix."""
+def correlation_factor(
+    variables: list[dict[str, Any]], correlations: dict[tuple[str, str], float]
+) -> tuple[list[str], Any]:
+    """Check the complete matrix even when only linear propagation is requested."""
 
-    import numpy as np
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise CliError(f"NumPy is unavailable; install with `{_common.PINNED_INSTALL}`") from exc
 
     involved = sorted({name for pair in correlations for name in pair})
     by_name = {entry["name"]: entry for entry in variables}
     for name in involved:
-        entry = by_name[name]
-        if entry["distribution"] != "normal":
-            raise CliError(
-                f"{name}: correlated Monte Carlo sampling requires a normal "
-                "distribution; declare an uncorrelated model or supply normals"
-            )
-        if entry["standard_uncertainty"] <= 0:
+        if name not in by_name:
+            raise CliError(f"correlation references unknown variable {name!r}")
+        if by_name[name]["standard_uncertainty"] <= 0:
             raise CliError(f"{name}: a correlated input needs a positive uncertainty")
 
     index = {name: position for position, name in enumerate(involved)}
     size = len(involved)
     matrix = np.eye(size)
     for (first, second), coefficient in correlations.items():
+        if first == second or not math.isfinite(coefficient) or not -1 <= coefficient <= 1:
+            raise CliError("correlations require distinct inputs and finite r in [-1, 1]")
         matrix[index[first], index[second]] = coefficient
         matrix[index[second], index[first]] = coefficient
+    # Preserve seeded draws for positive definite matrices. Perfect correlation
+    # is also valid, but a singular matrix has no ordinary Cholesky factor.
     try:
-        factor = np.linalg.cholesky(matrix)
-    except np.linalg.LinAlgError as exc:
-        raise CliError(
-            "the correlation matrix is not positive definite; the supplied "
-            "coefficients cannot come from a single joint distribution"
-        ) from exc
+        return involved, np.linalg.cholesky(matrix)
+    except np.linalg.LinAlgError:
+        eigenvalues, vectors = np.linalg.eigh(matrix)
+        if eigenvalues.min() < -1e-12 * size:
+            raise CliError("the correlation matrix is not positive semidefinite") from None
+        # audit-units: ignore UNC003 -- numeric eigenvalues, not uncertain inputs
+        return involved, vectors * np.sqrt(np.maximum(eigenvalues, 0.0))
 
-    standard = rng.standard_normal((size, trials))
+
+def _draw_correlated(
+    rng: Any,
+    variables: list[dict[str, Any]],
+    correlations: dict[tuple[str, str], float],
+    trials: int,
+) -> dict[str, Any]:
+    """Sample a jointly normal distribution, including perfect correlations."""
+
+    involved, factor = correlation_factor(variables, correlations)
+    by_name = {entry["name"]: entry for entry in variables}
+    index = {name: position for position, name in enumerate(involved)}
+    for name in involved:
+        if by_name[name]["distribution"] != "normal":
+            raise CliError(
+                f"{name}: correlated Monte Carlo sampling requires a jointly normal "
+                "model; other joint distributions need a separate sampler"
+            )
+    standard = rng.standard_normal((len(involved), trials))
     correlated = factor @ standard
     samples: dict[str, Any] = {}
     for name in involved:
@@ -288,12 +316,17 @@ def monte_carlo(
         )
 
     rng = np.random.default_rng(seed)
-    if correlations:
-        samples = _draw_correlated(rng, variables, correlations, trials)
-    else:
-        samples = {
-            entry["name"]: _draw(rng, entry, trials) for entry in variables
-        }
+    try:
+        if correlations:
+            samples = _draw_correlated(rng, variables, correlations, trials)
+        else:
+            samples = {entry["name"]: _draw(rng, entry, trials) for entry in variables}
+    except CliError:
+        raise
+    except (ArithmeticError, ValueError) as exc:
+        raise CliError(f"cannot sample Monte Carlo inputs: {exc}") from exc
+    if any(not np.isfinite(sample).all() for sample in samples.values()):
+        raise CliError("Monte Carlo input draws must be finite")
 
     drawn = _common.reduce_expression(tree, samples, _common.array_functions())
     drawn = np.asarray(drawn, dtype=float)
@@ -309,19 +342,25 @@ def monte_carlo(
 
     tail = 0.5 * (1.0 - coverage_probability)
     ordered = np.sort(drawn)
-    symmetric = (
-        float(np.quantile(ordered, tail)),
-        float(np.quantile(ordered, 1.0 - tail)),
-    )
+    # Even finite draws can overflow when reduced to a mean or variance.
+    with np.errstate(over="ignore", invalid="ignore"):
+        mean = _common.as_finite(float(np.mean(drawn)), label="Monte Carlo mean")
+        standard = _common.as_finite(float(np.std(drawn, ddof=1)), label="Monte Carlo uncertainty")
+        median = _common.as_finite(float(np.median(drawn)), label="Monte Carlo median")
+        symmetric = [
+            _common.as_finite(float(np.quantile(ordered, p)), label="Monte Carlo endpoint")
+            for p in (tail, 1.0 - tail)
+        ]
     shortest = _common.shortest_coverage_interval(ordered, coverage_probability)
     return {
         "trials": trials,
         "seed": seed,
-        "mean": float(np.mean(drawn)),
-        "standard_uncertainty": float(np.std(drawn, ddof=1)),
-        "median": float(np.median(drawn)),
+        "mean": mean,
+        "standard_uncertainty": standard,
+        "median": median,
+        "numerical_stability_verified": False,
         "coverage_probability": coverage_probability,
-        "probabilistically_symmetric_interval": list(symmetric),
+        "probabilistically_symmetric_interval": symmetric,
         "shortest_coverage_interval": list(shortest),
     }
 
@@ -329,34 +368,36 @@ def monte_carlo(
 def validate_linearization(
     framework: dict[str, Any], sampling: dict[str, Any], significant_digits: int
 ) -> dict[str, Any]:
-    """Apply the JCGM 101:2008 clause 8 comparison of the two coverage intervals."""
+    """Compare endpoints, without claiming validation from a fixed trial count."""
 
-    combined = framework["combined_standard_uncertainty"]
+    combined = sampling["standard_uncertainty"]
     if combined <= 0:
         return {
             "significant_digits": significant_digits,
             "numerical_tolerance": None,
             "gum_framework_validated": None,
-            "note": "combined standard uncertainty is zero; no comparison is defined",
+            "endpoint_agreement": None,
+            "numerical_stability_verified": False,
+            "note": "Monte Carlo standard uncertainty is zero; no comparison is defined",
         }
     tolerance = _common.numerical_tolerance(combined, significant_digits)
     guf_low, guf_high = framework["coverage_interval"]
     mc_low, mc_high = sampling["probabilistically_symmetric_interval"]
-    low_gap = abs(guf_low - mc_low)
-    high_gap = abs(guf_high - mc_high)
-    validated = low_gap <= tolerance and high_gap <= tolerance
+    low_gap = _common.as_finite(abs(guf_low - mc_low), label="lower endpoint difference")
+    high_gap = _common.as_finite(abs(guf_high - mc_high), label="upper endpoint difference")
+    agree = low_gap <= tolerance and high_gap <= tolerance
     return {
         "significant_digits": significant_digits,
         "numerical_tolerance": tolerance,
         "endpoint_difference_low": low_gap,
         "endpoint_difference_high": high_gap,
-        "gum_framework_validated": validated,
+        "endpoint_agreement": agree,
+        "gum_framework_validated": None,
+        "numerical_stability_verified": False,
         "note": (
-            "linearization reproduces the Monte Carlo coverage interval to within "
-            "the numerical tolerance"
-            if validated
-            else "linearization does not reproduce the Monte Carlo coverage "
-            "interval; report the Monte Carlo result"
+            ("endpoints agree" if agree else "endpoints disagree")
+            + " in this fixed-trial run. Check numerical stabilization (JCGM 101 "
+            "7.9 and 8.2), input distributions and the model before reporting."
         ),
     }
 
@@ -377,15 +418,15 @@ def collect_warnings(
         )
     if correlations:
         warnings.append(
-            "inputs are correlated, so the Welch-Satterthwaite effective degrees "
-            "of freedom (JCGM 100:2008 annex G) does not strictly apply"
+            "correlation alone does not specify the joint distribution; the "
+            "correlated Monte Carlo sampler assumes a jointly normal model"
         )
     dominant = max(framework["inputs"], key=lambda item: item["variance_fraction"])
     if dominant["variance_fraction"] > 0.9 and len(framework["inputs"]) > 1:
         warnings.append(
             f"{dominant['name']} contributes "
             f"{dominant['variance_fraction'] * 100:.1f}% of the summed squared "
-            "contributions; the other inputs barely affect the result"
+            "contributions before covariance is included"
         )
     if framework["covariance_term"] != 0:
         share = framework["covariance_term"] / framework["independent_variance"]
@@ -396,28 +437,32 @@ def collect_warnings(
         )
     for item in framework["inputs"]:
         if item["value"] != 0:
-            relative = item["standard_uncertainty"] / abs(item["value"])
-            if relative > 0.3:
+            if item["standard_uncertainty"] > 0.3 * abs(item["value"]):
                 warnings.append(
-                    f"{item['name']} has a relative standard uncertainty of "
-                    f"{relative * 100:.0f}%; first-order expansion is unreliable "
-                    "at that width"
+                    f"{item['name']} has relative standard uncertainty above 30%; "
+                    "check model curvature and input support"
                 )
     if sampling is not None:
+        if any(item["dof"] is not None for item in framework["inputs"]):
+            warnings.append(
+                "finite input degrees of freedom affect the GUM coverage factor "
+                "but are not sampled: Monte Carlo uses the declared fixed distributions"
+            )
         if sampling["trials"] < _common.RECOMMENDED_TRIALS:
             warnings.append(
                 f"{sampling['trials']} Monte Carlo trials is below the "
-                f"{_common.RECOMMENDED_TRIALS} JCGM 101:2008 recommends for a 95% "
-                "coverage interval; the clause 8 comparison is partly measuring "
-                "sampling noise"
+                f"{_common.RECOMMENDED_TRIALS} initial trial-count guideline; "
+                "sampling noise can affect endpoint agreement"
             )
         combined = framework["combined_standard_uncertainty"]
         if combined > 0:
-            shift = abs(sampling["mean"] - framework["value"]) / combined
+            shift = _common.as_finite(
+                abs(sampling["mean"] - framework["value"]) / combined, label="Monte Carlo mean shift"
+            )
             if shift > 0.1:
                 warnings.append(
                     f"the Monte Carlo mean differs from the model value by "
-                    f"{shift:.2f} u_c, which indicates a nonlinear model"
+                    f"{shift:.2f} u_c; check nonlinearity and sampling noise"
                 )
     return warnings
 
@@ -461,7 +506,7 @@ def render_markdown(document: dict[str, Any]) -> str:
     if sampling:
         lines += [
             "",
-            "## Monte Carlo propagation (JCGM 101:2008)",
+            "## Fixed-trial Monte Carlo propagation (numerical stability not verified)",
             "",
             f"- Trials: {sampling['trials']} (seed {sampling['seed']})",
             f"- Mean: {sampling['mean']:.6g}{unit}",
@@ -474,17 +519,19 @@ def render_markdown(document: dict[str, Any]) -> str:
             f"{sampling['shortest_coverage_interval'][1]:.6g}]{unit}",
         ]
     validation = document.get("validation")
-    if validation and validation.get("gum_framework_validated") is not None:
-        verdict = "PASS" if validation["gum_framework_validated"] else "FAIL"
+    if validation and validation["endpoint_agreement"] is None:
+        lines += ["", validation["note"]]
+    elif validation:
+        verdict = "AGREE" if validation["endpoint_agreement"] else "DISAGREE"
         lines += [
             "",
-            "## Linearization check (JCGM 101:2008 clause 8)",
+            "## Fixed-trial interval comparison (not full JCGM validation)",
             "",
             f"- Numerical tolerance delta: {validation['numerical_tolerance']:.4g}",
             f"- Endpoint differences: "
             f"{validation['endpoint_difference_low']:.4g} (low), "
             f"{validation['endpoint_difference_high']:.4g} (high)",
-            f"- Verdict: **{verdict}** - {validation['note']}",
+            f"- Endpoints: **{verdict}** - {validation['note']}",
         ]
     if document.get("warnings"):
         lines += ["", "## Warnings", ""]
@@ -496,7 +543,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Propagate uncertainty through a measurement model with both the GUM "
-            "framework and Monte Carlo sampling, then check the linearization."
+            "framework and fixed-trial Monte Carlo sampling, then compare endpoints."
         )
     )
     parser.add_argument(
@@ -515,7 +562,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="A,B=R",
-        help="correlation coefficient between two inputs; repeatable",
+        help="pairwise correlation; nonzero correlations require infinite input dof",
     )
     parser.add_argument("--spec", help="JSON file holding the whole model")
     parser.add_argument("--measurand", help="name of the output quantity")
@@ -542,7 +589,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--significant-digits",
         type=_common.bounded_int(1, 2),
         default=2,
-        help="significant digits retained in u_c for the clause 8 tolerance",
+        help="significant digits in the Monte Carlo uncertainty for the endpoint tolerance",
     )
     parser.add_argument(
         "--no-monte-carlo",
@@ -571,6 +618,10 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
     if not expression:
         raise CliError("supply --expression or a spec file containing 'expression'")
 
+    if any(key in spec for key in ("correlation_matrix", "covariance_matrix", "covariance")):
+        raise CliError("supply correlations as [name_a, name_b, r] pairs, not a matrix")
+    if not isinstance(spec.get("variables", []), list):
+        raise CliError("variables must be a list")
     records: list[Any] = list(spec.get("variables", []))
     records += [parse_variable(item) for item in arguments.variable]
     variables = normalize_variables(records)
@@ -588,6 +639,8 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
         )
 
     pairs: list[tuple[str, str, float]] = []
+    if not isinstance(spec.get("correlations", []), list):
+        raise CliError("correlations must be a list of [name_a, name_b, r] pairs")
     for item in spec.get("correlations", []):
         if not isinstance(item, (list, tuple)) or len(item) != 3:
             raise CliError("each spec correlation must be [name_a, name_b, r]")
@@ -598,6 +651,8 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
 
     correlations: dict[tuple[str, str], float] = {}
     for first, second, coefficient in pairs:
+        if first == second:
+            raise CliError("a variable cannot be correlated with itself")
         for name in (first, second):
             if name not in supplied:
                 raise CliError(f"correlation references unknown variable {name!r}")
@@ -606,8 +661,8 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
         key = (first, second) if first < second else (second, first)
         if key in correlations and correlations[key] != coefficient:
             raise CliError(f"conflicting correlations given for {key[0]} and {key[1]}")
-        if coefficient != 0.0:
-            correlations[key] = coefficient
+        correlations[key] = coefficient
+    correlations = {pair: r for pair, r in correlations.items() if r != 0.0}
 
     coverage = spec.get("coverage_probability", arguments.coverage)
     coverage = _common.as_finite(coverage, label="coverage_probability")

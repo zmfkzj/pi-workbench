@@ -1,11 +1,11 @@
 ---
 name: wb-research
-description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향 탐색·문제 재정의, 논문·문헌 조사, 체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 통계 분석, 논문 작성·그림·LaTeX 투고·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, literature review, experimental design, sample size, power analysis, statistics, paper writing, citation checks, evidence audit, grants, peer review and reviewer responses, domain research tools). Use for the research workflow; select only relevant bundled skills and their references."
+description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향 탐색·문제 재정의·계획 전환 조건, 근거 평가, 논문·문헌 조사, 체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 탐색적 데이터 분석·측정 불확실성, 논문 작성·그림·LaTeX 투고·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비 제안서, 동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML 학습 등 분야별 연구 도구 (research directions, reframing, contingency planning, literature review, experimental design, sample size, power analysis, EDA, statistics, paper writing, evidence audit, grants, peer review and responses). Use for the research workflow; select only relevant bundled skills and their references."
 ---
 
 # 연구·학술
 
-Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested output; stop there. Only for new directions, stalled approaches or reframing, use Research formulation before hypotheses; keep goals and constraints. Skip for summaries, translations, fixed calculations and chosen hypotheses. Route a single source to paper-lookup, bibliography checks to citation-verification, screening to systematic-review-prisma, planning n to statistical-power, observed data to statistical-analysis. For domain tools use the Research Agent Skills index in this package and read the chosen sibling SKILL.md. Preserve Korean originals. Carry claim IDs, source locations and uncertainty across stages. DOI lookup is not claim support; plans are not results. No autonomous loop, paid API, upload or submission unless requested.
+Use the research decision table in docs/WORKFLOWS.ko.md. Stop at the requested output. Use Research formulation only for new directions, stalls or reframing. For plan changes under uncertainty use Research scenarios in Pi adapters, not a loop. Skip both for translation, summaries and fixed calculations. Use the package index for specialists. Preserve Korean originals, claim IDs, source locations and limits. Distinguish lookup, support and independent replication. No paid calls, uploads, loops or submission without permission.
 
 ## Start here
 
@@ -31,6 +31,9 @@ Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested 
 | [Paper Lookup](../../vendor/research-agent-skills/skills/paper-lookup/SKILL.md) | 18개 학술 API로 논문·인용·오픈액세스 원문을 재현 가능한 출처와 함께 조회 |
 | [Systematic Review (PRISMA 2020)](../../vendor/research-agent-skills/skills/systematic-review-prisma/SKILL.md) | PRISMA 2020 프로토콜·검색식·중복 제거·선별·비뚤림 평가·흐름도 작성 |
 | [Database Lookup](../../vendor/research-agent-skills/skills/database-lookup/SKILL.md) | 공개 데이터베이스 API를 명시한 엔드포인트·필터·출처로 재현 가능하게 조회 |
+| [Exploratory Data Analysis](../../vendor/research-agent-skills/skills/exploratory-data-analysis/SKILL.md) | 표 데이터 결측·이상치·중복 및 개체·그룹별 학습/평가 누수 점검 |
+| [Uncertainty and Units](../../vendor/research-agent-skills/skills/uncertainty-and-units/SKILL.md) | 단위·측정 불확실성 예산과 상관 입력의 전파·근사 한계 검토 |
+| [Analytical Method Validation](../../vendor/research-agent-skills/skills/analytical-method-validation/SKILL.md) | 동일 시료·제품의 정량 측정법 비교, 편향·일치 한계·동등성 평가 |
 | [Experimental Design](../../vendor/research-agent-skills/skills/experimental-design/SKILL.md) | 데이터 수집 전 무작위화·블록화·요인 설계·DOE 배치 설계 |
 | [Statistical Power](../../vendor/research-agent-skills/skills/statistical-power/SKILL.md) | 표본 수·검정력·최소 검출 효과 크기 계산과 시뮬레이션 검정력 |
 | [Statistical Analysis](../../vendor/research-agent-skills/skills/statistical-analysis/SKILL.md) | 검정 선택·가정 점검·효과 크기·베이즈 대안·APA 형식 보고 |
@@ -48,12 +51,12 @@ Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested 
 
 ## Integration notes
 
-- **research-agent-skills**: 색인은 이 스킬 디렉터리의 references/catalog.md(패키지 경로 vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md)다. 여기서 고른 전문 스킬은 이 패키지의 vendor/research-agent-skills/skills/<name>/SKILL.md(이 색인 디렉터리의 형제 폴더)에 함께 번들되어 있다. 원문의 설치 안내 대신 그 SKILL.md를 읽는다. /workbench skill로 직접 고를 수 있는 것은 research 프로필의 핵심 항목뿐이다. 나머지 전문 스킬은 이 색인으로 찾아 그 경로를 읽는다.
+- **research-agent-skills**: 색인(패키지 경로 vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md)에서 선택한 형제 폴더 vendor/research-agent-skills/skills/<name>/SKILL.md를 읽는다. 별도 설치하지 않는다.
 - **hypothesis-generation**: 가설을 사실로 쓰지 않는다. 판별 예측과 기각 조건을 함께 남긴다. 새 방향·정체·재정의에만 Pi adapters의 Research formulation을 먼저 적용한다. 목표·제약과 질문 ID를 가설에 연결한다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
-- **scientific-brainstorming**: 실증 검증·윤리·임상 판단은 해당 전문가나 스킬로 넘긴다. 새 연구 방향·접근 정체·명시적 재정의 요청은 먼저 Pi adapters의 Research formulation을 따른다. 목표·평가 기준·고정 방법을 유지하며 질문을 재구성한다. 정해진 계산·요약·번역·확정된 가설 실행에는 적용하지 않는다.
+- **scientific-brainstorming**: 새 방향·정체·재정의는 Research formulation, 계획 전환 조건은 Research scenarios를 따른다. 단순 번역·계산은 제외한다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
-- **scientific-critical-thinking**: 근거 등급은 판단이며 측정값이 아니다. 확인한 출처만 인용한다.
+- **scientific-critical-thinking**: 결과별 원문 위치·표본 중복·편향·적용 범위를 평가한다. 보고 누락과 미수행을 구분한다.
   Required when executing: 선택: scientific-schematics 그림 생성에는 OPENROUTER_API_KEY·OpenRouter 네트워크 접근(유료 API).
 - **literature-review**: parallel-cli·OpenRouter·AI 그림은 필수가 아니다. 외부 전송·유료 사용은 별도 승인 범위에서만 한다. 이 스킬의 resolved는 DOI 조회일 뿐이다. 검색 문자열·날짜·결과 수를 기록한다. 읽지 않은 논문을 읽었다고 쓰지 않는다.
   Required when executing: DOI 조회: Python 3, requests, 네트워크; 선택: parallel-cli, OpenRouter, PDF용 Pandoc·XeLaTeX.
@@ -63,6 +66,12 @@ Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested 
   Required when executing: Python 3.9+ (번들 스크립트); 선택: Graphviz.
 - **database-lookup**: 일반 지식으로 추정한 값을 조회 결과처럼 쓰지 않는다. 조회 시점·버전·쿼리를 남긴다.
   Required when executing: 네트워크; 데이터베이스별 선택 API 키(예: NCBI_API_KEY, FRED_API_KEY).
+- **exploratory-data-analysis**: 계보·분할 단위를 확인한다. 추적 한도 도달 시 0건도 누수 없음이 아니다.
+  Required when executing: 표 검사: Python 3.11+ 표준 라이브러리.
+- **uncertainty-and-units**: 단위·상관·자유도 근거를 확인한다. 고정 횟수 모의 결과는 검증 인증이 아니다.
+  Required when executing: 수치 CLI: Python 3.12+, pint, uncertainties, numpy, scipy.
+- **analytical-method-validation**: 허용폭을 먼저 정한다. 평균 동등성만으로 개별 호환·규격 적합을 선언하지 않는다.
+  Required when executing: Python 3.11+ 표준 라이브러리.
 - **experimental-design**: 실험 수행·윤리 승인·측정 결과를 만들어내지 않는다. 설계의 가정과 제약을 밝힌다.
   Required when executing: Python 3.10+, numpy, pandas, pyDOE3 (프로젝트 환경에 설치).
 - **statistical-power**: 표본 단위·효과 크기 출처·단측 방향을 밝히고 산출 n의 검정력을 역산한다. 가정 부족·목표 미달이면 확정하지 않는다.
@@ -87,7 +96,7 @@ Use the research decision table in docs/WORKFLOWS.ko.md. Start at the requested 
 - **peer-review**: 권한 있는 심사에만 사용하고 기밀 원고를 외부 서비스에 보내지 않는다.
   Required when executing: Python 3.11+ (번들 CLI 실행 시, 표준 라이브러리).
 - **rebuttal-and-response-to-reviewers**: 수행하지 않은 추가 실험이나 수정을 완료했다고 쓰지 않는다.
-- **autoresearch**: Pi에는 Claude Code /loop나 OpenClaw cron이 없다. 반복 실행·정기 호출·git commit·외부 공개는 사용자가 명시하고 호스트가 허용할 때만 한다. 'never stop' 지시는 사용자 범위와 중단 요청보다 우선하지 않는다. 원본 Claude·OpenClaw·Codex 전용 명령·설치 안내는 Pi에서 실행 가능한 기능으로 간주하지 않는다.
+- **autoresearch**: Pi에 /loop·cron을 가정하지 않는다. 반복·예약·커밋·공개는 명시적 승인과 권한 내에서만 한다. 중단 요청을 우선한다.
   Required when executing: 실험 대상 런타임·데이터·연산 자원; 선택: arxiv, semanticscholar Python 패키지.
 
 Use `/workbench skill <id>` for an explicit one-request selection, or `/workbench use research` for a session-branch profile. The default `auto` mode relies on normal Pi skill discovery.

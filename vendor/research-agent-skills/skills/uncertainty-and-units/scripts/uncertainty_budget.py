@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Turn a list of uncertainty components into a GUM uncertainty budget.
 
 Each component arrives the way it is actually stated on a certificate, a data
@@ -118,7 +119,7 @@ def normalize_component(raw: Any, index: int, measurand: float | None) -> dict[s
         raw.get("sensitivity", 1.0), label=f"{label}.sensitivity"
     )
     dof = _common.as_degrees_of_freedom(raw.get("dof"), label=f"{label}.dof")
-    standard = value / divisor
+    standard = _common.as_finite(value / divisor, label=f"{label} standard uncertainty")
     note = raw.get("note")
     if note is not None and (not isinstance(note, str) or len(note) > 500):
         raise CliError(f"{label}: note must be a string under 500 chars")
@@ -131,7 +132,7 @@ def normalize_component(raw: Any, index: int, measurand: float | None) -> dict[s
         "divisor": divisor,
         "standard_uncertainty": standard,
         "sensitivity": sensitivity,
-        "contribution": sensitivity * standard,
+        "contribution": _common.as_finite(sensitivity * standard, label=f"{label} contribution"),
         "dof": dof,
         "note": note,
     }
@@ -140,6 +141,8 @@ def normalize_component(raw: Any, index: int, measurand: float | None) -> dict[s
 def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[str, Any]:
     """Combine components into u_c, effective degrees of freedom, and U."""
 
+    if any(spec.get(key) for key in ("correlations", "correlation_matrix", "covariance", "covariance_matrix")):
+        raise CliError("this budget combines independent components only; use a joint model")
     raw_components = spec.get("components")
     if not isinstance(raw_components, list) or not raw_components:
         raise CliError("the spec must contain a non-empty 'components' list")
@@ -155,11 +158,12 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
         for index, raw in enumerate(raw_components)
     ]
 
-    variance = sum(item["contribution"] ** 2 for item in components)
-    combined = math.sqrt(variance)
+    combined = _common.as_finite(
+        math.hypot(*(item["contribution"] for item in components)), label="combined uncertainty"
+    )
     for item in components:
         item["variance_fraction"] = (
-            (item["contribution"] ** 2) / variance if variance > 0 else 0.0
+            (item["contribution"] / combined) ** 2 if combined > 0 else 0.0
         )
 
     coverage = coverage_override
@@ -174,7 +178,7 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
         combined, [(abs(item["contribution"]), item["dof"]) for item in components]
     )
     factor = _common.coverage_factor(effective_dof, coverage)
-    expanded = factor * combined
+    expanded = _common.as_finite(factor * combined, label="expanded uncertainty")
 
     result: dict[str, Any] = {
         "measurand": spec.get("measurand"),
@@ -191,11 +195,13 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
     }
     if measurand_value is not None:
         result["coverage_interval"] = [
-            measurand_value - expanded,
-            measurand_value + expanded,
+            _common.as_finite(measurand_value - expanded, label="lower endpoint"),
+            _common.as_finite(measurand_value + expanded, label="upper endpoint"),
         ]
         if measurand_value != 0:
-            result["relative_standard_uncertainty"] = combined / abs(measurand_value)
+            result["relative_standard_uncertainty"] = _common.as_finite(
+                combined / abs(measurand_value), label="relative standard uncertainty"
+            )
     result["warnings"] = collect_warnings(result)
     for item in components:
         item["dof"] = _common.json_dof(item["dof"])
@@ -205,7 +211,10 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
 def collect_warnings(budget: dict[str, Any]) -> list[str]:
     """Flag budget defects that change how the result should be reported."""
 
-    warnings: list[str] = []
+    warnings = [
+        "this budget assumes independent components and a suitable output "
+        "distribution; normal or Student-t coverage is not verified"
+    ]
     components = budget["components"]
     for item in components:
         if item["type"] == "A" and not math.isfinite(item["dof"]):
@@ -301,7 +310,7 @@ def render_markdown(budget: dict[str, Any]) -> str:
         "",
         "Components are combined in quadrature, which assumes they are "
         "uncorrelated (JCGM 100:2008 equation 10). Use "
-        "`propagate_uncertainty.py --correlation` when they are not.",
+        "a joint uncertainty model for correlated inputs.",
     ]
     return "\n".join(lines) + "\n"
 

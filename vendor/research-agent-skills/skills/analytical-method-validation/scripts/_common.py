@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: check finite rows and paired comparison assumptions and uncertainty.
 """Shared statistics and I/O for analytical method validation checks.
 
 Standard library only. Every distribution function here is implemented from the
@@ -566,19 +567,16 @@ def deming(
     inverse regression (y treated as error-free). lambda = 1 means equal error
     variances and reduces to orthogonal regression.
 
-    In practice lambda is estimated as (SD of x replicates / SD of y replicates)
-    squared, so equal-precision procedures give 1.
-
-    Ordinary least squares assumes x is error-free, which is false when
-    comparing two measurement procedures, and biases the slope toward zero.
+    Estimate lambda as (SD of test replicates / SD of reference replicates)
+    squared. Appreciable independent error in x can attenuate an OLS slope.
     """
     n = len(xs)
     if n != len(ys):
         raise InputError("x and y must be the same length")
     if n < 3:
         raise InputError("Deming regression needs at least 3 points")
-    if lambda_ratio <= 0:
-        raise InputError("lambda_ratio must be > 0")
+    if not math.isfinite(lambda_ratio) or lambda_ratio <= 0:
+        raise InputError("--lambda must be finite and > 0")
 
     def _fit(xv: Sequence[float], yv: Sequence[float]) -> tuple[float, float]:
         xb, yb = mean(xv), mean(yv)
@@ -587,11 +585,19 @@ def deming(
         sxy = math.fsum((x - xb) * (y - yb) for x, y in zip(xv, yv))
         if abs(sxy) < 1e-300:
             raise InputError("zero covariance; Deming slope is undefined")
-        term = syy - lambda_ratio * sxx
-        slope = (term + math.sqrt(term * term + 4.0 * lambda_ratio * sxy * sxy)) / (
-            2.0 * sxy
-        )
-        return slope, yb - slope * xb
+        # Scale by max(1, lambda) and rationalise the subtractive root near the OLS limit.
+        scale = max(1.0, lambda_ratio)
+        ratio = lambda_ratio / scale
+        term = syy / scale - ratio * sxx
+        root = math.hypot(term, 2.0 * (math.sqrt(lambda_ratio) / scale) * sxy)
+        if term < 0:
+            slope = ratio * sxy / (0.5 * root - 0.5 * term)
+        else:
+            slope = (0.5 * root + 0.5 * term) / sxy * scale
+        intercept = yb - slope * xb
+        if not (math.isfinite(slope) and math.isfinite(intercept)):
+            raise InputError("non-finite Deming fit; check measurement scale")
+        return slope, intercept
 
     slope, intercept = _fit(xs, ys)
 
@@ -603,21 +609,23 @@ def deming(
         try:
             s, a = _fit(xv, yv)
         except InputError:
-            continue
+            break  # A subset of leave-one-out fits is not a jackknife.
         slopes.append(s)
         intercepts.append(a)
-    if len(slopes) > 2:
-        m = len(slopes)
-        se_slope = math.sqrt((m - 1) / m * math.fsum((s - mean(slopes)) ** 2 for s in slopes))
-        se_int = math.sqrt(
-            (m - 1) / m * math.fsum((a - mean(intercepts)) ** 2 for a in intercepts)
-        )
-        df = m - 2
-    else:
-        se_slope = se_int = float("nan")
-        df = 1
+    if len(slopes) == n:
+        def jackknife_se(values: list[float]) -> float:
+            center = mean(values)
+            return math.sqrt((n - 1) / n * math.fsum((v - center) ** 2 for v in values))
 
-    t = t_ppf(0.975, df) if df > 0 else float("nan")
+        se_slope = jackknife_se(slopes)
+        se_int = jackknife_se(intercepts)
+        df = n - 2
+        t = t_ppf(0.975, df)
+        slope_ci = (slope - t * se_slope, slope + t * se_slope)
+        intercept_ci = (intercept - t * se_int, intercept + t * se_int)
+    else:
+        df = se_slope = se_int = None
+        slope_ci = intercept_ci = (None, None)
     return {
         "n": n,
         "lambda_ratio": lambda_ratio,
@@ -625,34 +633,37 @@ def deming(
         "intercept": intercept,
         "se_slope": se_slope,
         "se_intercept": se_int,
-        "slope_ci95": (slope - t * se_slope, slope + t * se_slope),
-        "intercept_ci95": (intercept - t * se_int, intercept + t * se_int),
+        "slope_ci95": slope_ci,
+        "intercept_ci95": intercept_ci,
         "df": df,
     }
 
 
 def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
-    """Passing-Bablok regression: non-parametric, no distributional assumption.
-
-    Robust to outliers and does not assume a known error-variance ratio, which
-    is why CLSI EP09-style method comparison work often prefers it.
-    """
+    """Rank-based regression for positively associated linear data with distinct x."""
     n = len(xs)
     if n != len(ys):
         raise InputError("x and y must be the same length")
     if n < 5:
         raise InputError("Passing-Bablok needs at least 5 points")
+    if n > 1000:
+        raise InputError("Passing-Bablok limited to 1000 pairs (quadratic storage)")
+    if len(set(xs)) != n:
+        raise InputError("tied reference values are unsupported")
+    xb, yb = mean(xs), mean(ys)
+    if math.fsum((x - xb) * (y - yb) for x, y in zip(xs, ys)) <= 0:
+        raise InputError("Passing-Bablok needs positive association")
 
     slopes: list[float] = []
     for i in range(n):
         for j in range(i + 1, n):
             dx = xs[j] - xs[i]
             dy = ys[j] - ys[i]
-            if dx == 0 and dy == 0:
-                continue
-            if dx == 0:
-                continue  # vertical pair carries no finite slope
-            slopes.append(dy / dx)
+            slope = dy / dx
+            if not math.isfinite(slope):
+                raise InputError("non-finite pairwise slope")
+            if slope != -1.0:
+                slopes.append(slope)
     if not slopes:
         raise InputError("no usable pairwise slopes")
 
@@ -660,27 +671,22 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
     n_slopes = len(slopes)
     shift = sum(1 for s in slopes if s < -1.0)
 
-    def _shifted_median(offset: int) -> float:
-        idx = n_slopes // 2 + offset
-        if n_slopes % 2:
-            return slopes[min(max(idx, 0), n_slopes - 1)]
-        lo = slopes[min(max(idx - 1, 0), n_slopes - 1)]
-        hi = slopes[min(max(idx, 0), n_slopes - 1)]
-        return 0.5 * (lo + hi)
-
-    slope = _shifted_median(shift)
-    intercept = median([y - slope * x for x, y in zip(xs, ys)])
-
     # Rank-based 95% CI on the slope. M1 and M2 are 1-based order statistics of
     # the shifted slope list, so both convert to 0-based with the same -1.
     c = z_ppf(0.975) * math.sqrt(n * (n - 1.0) * (2.0 * n + 5.0) / 18.0)
     m1 = int(round((n_slopes - c) / 2.0))
     m2 = n_slopes - m1 + 1
-    lo_idx = min(max(m1 + shift - 1, 0), n_slopes - 1)
-    hi_idx = min(max(m2 + shift - 1, 0), n_slopes - 1)
-    slope_lo, slope_hi = slopes[lo_idx], slopes[hi_idx]
+    if m1 + shift < 1 or m2 + shift > n_slopes:
+        raise InputError("Passing-Bablok confidence ranks outside available slopes")
+    slope_lo = slopes[m1 + shift - 1]
+    slope_hi = slopes[m2 + shift - 1]
+    mid = n_slopes // 2 + shift
+    slope = slopes[mid] if n_slopes % 2 else 0.5 * slopes[mid - 1] + 0.5 * slopes[mid]
+    intercept = median([y - slope * x for x, y in zip(xs, ys)])
     int_lo = median([y - slope_hi * x for x, y in zip(xs, ys)])
     int_hi = median([y - slope_lo * x for x, y in zip(xs, ys)])
+    if not all(map(math.isfinite, (intercept, int_lo, int_hi))):
+        raise InputError("non-finite Passing-Bablok intercept or interval")
 
     return {
         "n": n,
@@ -688,7 +694,7 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
         "slope": slope,
         "intercept": intercept,
         "slope_ci95": (slope_lo, slope_hi),
-        "intercept_ci95": (int_lo, int_hi),
+        "intercept_ci95": (min(int_lo, int_hi), max(int_lo, int_hi)),
     }
 
 
@@ -722,10 +728,11 @@ def bland_altman(
     trend = None
     try:
         tf = fit_linear(means, diffs)
-        t_stat = tf.slope / tf.se_slope if tf.se_slope > 0 else float("nan")
+        if not math.isfinite(tf.slope) or not math.isfinite(tf.se_slope):
+            raise InputError("non-finite trend")
         trend = {
             "slope": tf.slope,
-            "p_value": 2.0 * (1.0 - t_cdf(abs(t_stat), tf.df)) if math.isfinite(t_stat) else float("nan"),
+            "p_value": 2.0 * t_cdf(-abs(tf.slope / tf.se_slope), tf.df) if tf.se_slope > 0 else None,
         }
     except InputError:
         trend = None
@@ -750,25 +757,31 @@ def tost_paired(
 
     Absence of a significant difference is not evidence of equivalence. TOST
     tests the hypothesis that actually matters at a method transfer: that the
-    true difference lies inside +/- margin.
+    mean paired difference lies strictly inside +/- margin.
     """
     n = len(diffs)
     if n < 2:
         raise InputError("TOST needs at least 2 differences")
-    if margin <= 0:
-        raise InputError("margin must be > 0")
+    if not math.isfinite(margin) or margin <= 0:
+        raise InputError("--margin must be finite and > 0")
+    if not 0 < alpha < 0.5:
+        raise InputError("--alpha must be between 0 and 0.5 (exclusive)")
+    if not all(map(math.isfinite, diffs)):
+        raise InputError("paired differences must be finite")
     d = mean(diffs)
     sd = sample_sd(diffs)
     se = sd / math.sqrt(n)
     df = n - 1
-    if se <= 0:
+    if se <= 0 or min(diffs) == max(diffs):
         raise InputError("zero variability; TOST is undefined")
     t_lower = (d + margin) / se
     t_upper = (d - margin) / se
-    p_lower = 1.0 - t_cdf(t_lower, df)
+    p_lower = t_cdf(-t_lower, df)
     p_upper = t_cdf(t_upper, df)
     p = max(p_lower, p_upper)
-    t_crit = t_ppf(1.0 - alpha, df)
+    if alpha < t_cdf(-1e4, df):
+        raise InputError("--alpha outside the supported t quantile range")
+    t_crit = -t_ppf(alpha, df)
     ci = (d - t_crit * se, d + t_crit * se)
     return {
         "n": n,
@@ -854,21 +867,23 @@ def parse_rows(text: str, path_hint: str | None = None) -> list[dict[str, str]]:
 
 
 def require_columns(rows: list[dict[str, str]], columns: Iterable[str]) -> None:
-    present = set(rows[0].keys())
-    missing = [c for c in columns if c not in present]
-    if missing:
-        raise InputError(
-            f"missing required column(s): {', '.join(missing)}; found: {', '.join(sorted(present))}"
-        )
+    required = tuple(columns)
+    for i, row in enumerate(rows, 1):
+        missing = [c for c in required if c not in row]
+        if missing:
+            raise InputError(f"row {i}: missing required column(s): {', '.join(missing)}")
 
 
 def to_float(value: str, column: str, row_index: int) -> float:
     try:
-        return float(str(value).strip())
+        number = float(str(value).strip())
     except (TypeError, ValueError) as exc:
         raise InputError(
             f"row {row_index + 1}: column '{column}' is not numeric: {value!r}"
         ) from exc
+    if not math.isfinite(number):
+        raise InputError(f"row {row_index + 1}: column '{column}' must be finite")
+    return number
 
 
 def fmt(value: Any, digits: int = 4) -> str:

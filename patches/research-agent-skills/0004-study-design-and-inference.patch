@@ -1,52 +1,86 @@
 diff --git a/skills/experimental-design/SKILL.md b/skills/experimental-design/SKILL.md
-index c81c86b..0871305 100644
+index c81c86b..0bee0fc 100644
 --- a/skills/experimental-design/SKILL.md
 +++ b/skills/experimental-design/SKILL.md
 @@ -12,0 +13 @@ metadata:
-+<!-- Modified by pi-workbench: distinguish unit labels from stratum counts and clarify block requirements. -->
-@@ -119,0 +121,2 @@ sched.to_csv("allocation_schedule.csv", index=False)
++<!-- Modified by pi-workbench: clarify arm and cluster labels, stratum order and block requirements. -->
+@@ -105,2 +106 @@ from randomization import (
+-# Permuted blocks keep the arms balanced throughout enrollment (use for n < ~100
+-# or sequential intake — simple randomization can drift out of balance with small n)
++# Permuted blocks guarantee balance at complete-block boundaries.
+@@ -119,0 +120,4 @@ sched.to_csv("allocation_schedule.csv", index=False)
++Supply at least two distinct arm labels to any randomizer. Cluster IDs must also be unique: list each cluster once, not once per member. Use hashable labels with no missing or blank entries. For unequal allocation, use `ratio` rather than repeating an arm name.
++
 +For an existing roster, pass one stratum label per unit in order, e.g. `stratified_block_randomization(["B", "A", "B", "A"], block_size=2)`. `unit_id` is the original one-based position, not a DataFrame index. The count dictionary above instead generates new IDs in dictionary order. Missing or blank strata are invalid; `block_size` must be a positive integer multiple of the ratio sum.
 +
-@@ -121 +124 @@ Choosing among them: **simple** is fine for large n but can produce imbalance wi
+@@ -121 +125 @@ Choosing among them: **simple** is fine for large n but can produce imbalance wi
 -small n; **block** guarantees balance throughout; **stratified block** additionally
 +small n; **block** guarantees the requested ratio in complete blocks only; **stratified block** additionally
 diff --git a/skills/experimental-design/scripts/randomization.py b/skills/experimental-design/scripts/randomization.py
-index d21e124..a27b565 100644
+index d21e124..e309729 100644
 --- a/skills/experimental-design/scripts/randomization.py
 +++ b/skills/experimental-design/scripts/randomization.py
 @@ -0,0 +1 @@
-+# Modified by pi-workbench: preserve per-unit strata and validate counts, labels and blocks.
-@@ -33,0 +35,2 @@ def _normalize_ratio(arms, ratio):
-+    if not arms:
-+        raise ValueError("at least one arm is required")
-@@ -62,0 +66,5 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
++# Modified by pi-workbench: preserve seeded strata and validate counts, blocks, arm and cluster labels.
+@@ -30,0 +32,10 @@ import pandas as pd
++def _validate_labels(labels, name, *, unique=False):
++    if pd.Series(labels, dtype=object).isna().any() or any(
++            isinstance(label, str) and not label.strip() for label in labels):
++        raise ValueError(f"{name} labels must not be missing or blank")
++    if not all(pd.api.types.is_hashable(label) for label in labels):
++        raise ValueError(f"{name} labels must be hashable")
++    if unique and len(set(labels)) != len(labels):
++        raise ValueError(f"{name} labels must be unique")
++
++
+@@ -33,0 +45,3 @@ def _normalize_ratio(arms, ratio):
++    if len(arms) < 2:
++        raise ValueError("at least two arms are required")
++    _validate_labels(arms, "arm", unique=True)
+@@ -39 +53,5 @@ def _normalize_ratio(arms, ratio):
+-    if any(isinstance(r, bool) or r <= 0 or int(r) != r for r in ratio):
++    try:
++        invalid = any(isinstance(r, (bool, np.bool_)) or r <= 0 or int(r) != r for r in ratio)
++    except (TypeError, ValueError, OverflowError):
++        invalid = True
++    if invalid:
+@@ -53,0 +72 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
++    _validate_count(n)
+@@ -59 +78,2 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
+-    assign = rng.choice(arms, size=n, p=probs)
++    # Draw indices so NumPy cannot coerce distinct labels such as 1 and "1" to strings.
++    assign = [arms[i] for i in rng.choice(len(arms), size=n, p=probs)]
+@@ -62,0 +83,5 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
 +def _validate_count(n):
 +    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n < 0:
 +        raise ValueError("unit counts must be nonnegative integers")
 +
 +
-@@ -71,0 +80 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
+@@ -65 +90 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
+-    """Permuted-block randomization: balance is maintained throughout enrollment.
++    """Permuted-block randomization: balance is guaranteed for complete blocks only.
+@@ -71,0 +97 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
 +    _validate_count(n)
-@@ -77,0 +87,4 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
+@@ -77,0 +104,4 @@ def block_randomization(n, arms=("treatment", "control"), block_size=None,
 +    if (isinstance(block_size, bool) or not isinstance(block_size, (int, np.integer))
 +            or block_size <= 0):
 +        raise ValueError("block_size must be a positive integer")
 +    block_size = int(block_size)
-@@ -100,3 +113,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+@@ -100,3 +130,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
 -    across arms. `strata` is a dict {stratum_label: n_in_that_stratum} or a
 -    sequence of stratum labels (one per unit). Each stratum gets its own permuted
 -    blocks, guaranteeing balance within every subgroup.
 +    across arms. A sequence of labels keeps its input order and one-based unit
 +    positions. A dict {stratum_label: count} generates new IDs in dict order.
 +    Only complete blocks guarantee the specified ratio within a stratum.
-@@ -103,0 +117,6 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+@@ -103,0 +134,6 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
++    arms = list(arms)
 +    positions = None
 +    labels = pd.Series(list(strata), dtype=object)
-+    if labels.isna().any() or any(isinstance(s, str) and not s.strip() for s in labels):
-+        raise ValueError("stratum labels must not be missing or blank")
++    _validate_labels(labels, "stratum")
 +    if labels.empty:
 +        raise ValueError("strata must not be empty")
-@@ -105,4 +124,7 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+@@ -105,4 +141,7 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
 -        items = list(strata.items())
 -    else:  # sequence of labels
 -        s = pd.Series(list(strata))
@@ -58,18 +92,27 @@ index d21e124..a27b565 100644
 +        # Keep the original sorted seed order, not the sorted output order.
 +        positions = labels.groupby(labels, sort=True).indices
 +        items = ((label, len(indices)) for label, indices in positions.items())
-@@ -114 +136,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+@@ -114 +153,3 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
 -        df.insert(1, "stratum", label)
 +        df.insert(1, "stratum", [label] * count)
 +        if positions is not None:
 +            df["unit_id"] = positions[label] + 1
-@@ -117,2 +141,4 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
+@@ -117,2 +158,4 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
 -    out["unit_id"] = np.arange(1, len(out) + 1)
 -    return out
 +    if positions is None:
 +        out["unit_id"] = np.arange(1, len(out) + 1)
 +        return out
 +    return out.sort_values("unit_id", ignore_index=True)
+@@ -131 +174,2 @@ def cluster_randomization(clusters, arms=("treatment", "control"), ratio=None,
+-    if isinstance(clusters, int):
++    if isinstance(clusters, (int, np.integer, np.bool_)):
++        _validate_count(clusters)
+@@ -133 +177,3 @@ def cluster_randomization(clusters, arms=("treatment", "control"), ratio=None,
+-    clusters = list(clusters)
++    else:
++        clusters = list(clusters)
++        _validate_labels(clusters, "cluster", unique=True)
 diff --git a/skills/statistical-analysis/SKILL.md b/skills/statistical-analysis/SKILL.md
 index c0c9670..879dcce 100644
 --- a/skills/statistical-analysis/SKILL.md
@@ -400,15 +443,35 @@ index 56a4912..dab47fe 100644
 -            print("✗ Normality violated. Consider transformation or non-parametric method.")
 +        print(normality_results['interpretation'])
 diff --git a/skills/statistical-power/SKILL.md b/skills/statistical-power/SKILL.md
-index afe2962..2082f16 100644
+index afe2962..c831b49 100644
 --- a/skills/statistical-power/SKILL.md
 +++ b/skills/statistical-power/SKILL.md
 @@ -12,0 +13 @@ metadata:
-+<!-- Modified by pi-workbench: document signed correlation planning and the simulation search limit. -->
++<!-- Modified by pi-workbench: document signed correlations, simulation decisions, fit diagnostics and search limits. -->
 @@ -99,0 +101,2 @@ Supported `test=` values: `t_ind` (two independent means), `t_paired`/`t_one` (p
 +For `correlation` the Fisher-z approximation requires −1 < *r* < 1 and `nobs > 3`. Use `alternative="two-sided"` (default), `"larger"` (positive), or `"smaller"` (negative). `power()` uses the signed *r*, even opposite the chosen direction. For a target between α and 1, `sample_size()` needs a nonzero *r* in the planned direction and `mde()` returns a negative *r* for `"smaller"`, otherwise a positive magnitude.
 +
-@@ -123,0 +127,2 @@ print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3
+@@ -113,6 +116 @@ Closed-form power exists only for a handful of simple tests. For **logistic/Pois
+-from simulate_power import simulate_power
+-
+-def gen_and_test(n, rng):
+-    # build a dataset of size n under the assumed effect, run the planned test,
+-    # return True if the result is significant
+-    ...
++from simulate_power import example_logistic_regression, simulate_power
+@@ -120,2 +118,5 @@ def gen_and_test(n, rng):
+-est = simulate_power(gen_and_test, n=200, n_sims=2000, alpha=0.05)
+-print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3f})")
++alpha = 0.05
++gen_and_test = example_logistic_regression(beta=0.8, base_rate=0.2, alpha=alpha)
++est = simulate_power(gen_and_test, n=200, n_sims=2000, alpha=alpha)
++print(est)  # power, 95% Monte Carlo CI, failed and warned replicates
++print(est.failure_reasons, est.warning_counts)
+@@ -123,0 +125,6 @@ print(f"Power at n=200: {est.power:.3f} (95% CI {est.ci_low:.3f}-{est.ci_high:.3
++Use positive integers for `n` and `n_sims` and `0 < alpha < 1`. Apply α **inside** `gen_and_test(n, rng)`; the harness validates but does not pass it to the callback. Return a `bool` or `numpy.bool_` (e.g. `pvalue < alpha`), never a p-value or a 0/1 integer.
++
++For anticipated fit failures only, raise `SimulationFitError` from `simulate_power`. Failed replicates count as non-rejections in the full denominator. Report `n_failures` and `failure_reasons` separately from `n_warned` (replicates with warnings) and `warning_counts` (occurrences by category). The model examples treat perfect separation and Hessian inversion warnings as failures. Other warnings alone do not change the decision; unexpected exceptions propagate.
++
 +`find_sample_size()` assumes approximately monotone power and expands its initial `hi` up to 1,000,000. It returns `(n, estimate)` only when the estimate reaches the target; a `RuntimeError` means the search failed, not that the cap suffices.
 +
 diff --git a/skills/statistical-power/scripts/power.py b/skills/statistical-power/scripts/power.py
@@ -497,12 +560,112 @@ index baa3864..c04ae86 100644
 +        shift = _corr_target_shift(alpha, power, alternative)
 +        return math.tanh(shift / _corr_scale(n))
 diff --git a/skills/statistical-power/scripts/simulate_power.py b/skills/statistical-power/scripts/simulate_power.py
-index 8b55b37..571d160 100644
+index 8b55b37..f4ee6d8 100644
 --- a/skills/statistical-power/scripts/simulate_power.py
 +++ b/skills/statistical-power/scripts/simulate_power.py
 @@ -0,0 +1 @@
-+# Modified by pi-workbench: bound the sample-size search and fail if the target is not reached.
-@@ -76,3 +77,4 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
++# Modified by pi-workbench: validate decisions and inputs, track fit diagnostics, bound sample-size search.
+@@ -21 +22,4 @@ import math
+-from dataclasses import dataclass
++import warnings
++from collections import Counter
++from dataclasses import dataclass, field
++from numbers import Integral, Real
+@@ -32,0 +37,4 @@ class PowerEstimate:
++    n_failures: int = 0
++    failure_reasons: dict[str, int] = field(default_factory=dict)
++    n_warned: int = 0
++    warning_counts: dict[str, int] = field(default_factory=dict)
+@@ -36 +44,50 @@ class PowerEstimate:
+-                f"(95% MC CI {self.ci_low:.3f}-{self.ci_high:.3f}, {self.n_sims} sims)")
++                f"(95% MC CI {self.ci_low:.3f}-{self.ci_high:.3f}, {self.n_sims} sims; "
++                f"{self.n_failures} failed, {self.n_warned} warned)")
++
++
++class SimulationFitError(RuntimeError):
++    """Expected fit failure; this replicate remains in the power denominator."""
++
++
++def _check_count(name, value, minimum=1):
++    if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
++        raise ValueError(f"{name} must be an integer >= {minimum}")
++
++
++def _check_finite(**parameters):
++    for name, value in parameters.items():
++        if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
++            raise ValueError(f"{name} must be a finite real number")
++
++
++def _check_alpha(alpha):
++    _check_finite(alpha=alpha)
++    if not 0 < alpha < 1:
++        raise ValueError("alpha must lie strictly between 0 and 1")
++
++
++def _reject(pvalue, alpha):
++    if not 0 <= pvalue <= 1:
++        raise SimulationFitError("invalid p-value")
++    return bool(pvalue < alpha)
++
++
++def _fit_decision(fit, coefficient, alpha):
++    """Convert known statsmodels fit failures only; let coding errors surface."""
++    from statsmodels.tools.sm_exceptions import (
++        HessianInversionWarning, PerfectSeparationError, PerfectSeparationWarning,
++    )
++
++    try:
++        with warnings.catch_warnings():
++            warnings.simplefilter("error", PerfectSeparationWarning)
++            warnings.simplefilter("error", HessianInversionWarning)
++            result = fit()
++            converged = (result.converged if hasattr(result, "converged")
++                         else result.mle_retvals.get("converged", False))
++            if not converged:
++                raise SimulationFitError("nonconvergence")
++            return _reject(result.pvalues[coefficient], alpha)
++    except (np.linalg.LinAlgError, FloatingPointError, PerfectSeparationError,
++            PerfectSeparationWarning, HessianInversionWarning) as exc:
++        raise SimulationFitError(type(exc).__name__) from exc
+@@ -56,2 +113,4 @@ def simulate_power(gen_and_test, n, n_sims=2000, alpha=0.05, seed=0):
+-        replicate is independent. (Take alpha into account inside the function,
+-        or compare a returned p-value yourself; see examples.)
++        replicate uses fresh draws. Apply alpha in the callback; the harness
++        validates but does not forward it. Return a bool or numpy.bool_, never
++        a p-value. Raise SimulationFitError only for an anticipated fit failure:
++        it counts as a non-rejection. All other exceptions propagate.
+@@ -61,0 +121,4 @@ def simulate_power(gen_and_test, n, n_sims=2000, alpha=0.05, seed=0):
++    _check_count("n", n)
++    _check_count("n_sims", n_sims)
++    _check_alpha(alpha)
++    n_sims = int(n_sims)
+@@ -63 +126,3 @@ def simulate_power(gen_and_test, n, n_sims=2000, alpha=0.05, seed=0):
+-    hits = 0
++    hits = n_warned = 0
++    failures = Counter()
++    warning_counts = Counter()
+@@ -65 +130,13 @@ def simulate_power(gen_and_test, n, n_sims=2000, alpha=0.05, seed=0):
+-        if gen_and_test(n, rng):
++        with warnings.catch_warnings(record=True) as caught:
++            warnings.simplefilter("always")
++            try:
++                rejected = gen_and_test(n, rng)
++            except SimulationFitError as exc:
++                failures[str(exc) or "unspecified fit failure"] += 1
++                rejected = False
++        if caught:
++            n_warned += 1
++            warning_counts.update(w.category.__name__ for w in caught)
++        if not isinstance(rejected, (bool, np.bool_)):
++            raise TypeError("gen_and_test must return a boolean decision, not a p-value")
++        if rejected:
+@@ -69 +146,3 @@ def simulate_power(gen_and_test, n, n_sims=2000, alpha=0.05, seed=0):
+-                         ci_low=lo, ci_high=hi)
++                         ci_low=lo, ci_high=hi, n_failures=sum(failures.values()),
++                         failure_reasons=dict(failures), n_warned=n_warned,
++                         warning_counts=dict(warning_counts))
+@@ -76,3 +155,4 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
 -    Assumes power is (roughly) monotincreasing in n -- true for essentially all
 -    real designs. Uses a fixed seed per n so the search is stable; widen n_sims
 -    near the boundary if the curve is noisy. Returns (n, PowerEstimate).
@@ -510,23 +673,91 @@ index 8b55b37..571d160 100644
 +    near the boundary if the curve is noisy. The initial hi can grow up to
 +    1,000,000. Returns (n, PowerEstimate) or raises RuntimeError if the estimate
 +    still misses the target at that limit.
-@@ -80 +82,10 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+@@ -80 +160,10 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
 -    # expand hi until it clears target (guards against too-small upper bound)
 +    limit = 1_000_000
-+    if any(isinstance(x, bool) or not isinstance(x, (int, np.integer)) or x <= 0
-+           for x in (lo, hi, n_sims)):
-+        raise ValueError("lo, hi and n_sims must be positive integers")
++    _check_count("lo", lo)
++    _check_count("hi", hi)
++    _check_finite(target_power=target_power)
 +    if not lo <= hi <= limit:
 +        raise ValueError(f"require lo <= hi <= {limit}")
 +    if not 0 < target_power <= 1:
 +        raise ValueError("target_power must be in (0, 1]")
 +
 +    lo, hi = int(lo), int(hi)
-@@ -83 +94 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+@@ -83 +172 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
 -        if est_hi.power >= target_power or hi >= 1_000_000:
 +        if est_hi.power >= target_power:
-@@ -85 +96,3 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
+@@ -85 +174,3 @@ def find_sample_size(gen_and_test, target_power=0.80, n_sims=2000, alpha=0.05,
 -        lo, hi = hi, hi * 2
 +        if hi == limit:
 +            raise RuntimeError(f"target power {target_power:g} not reached at {est_hi}")
 +        lo, hi = hi + 1, min(hi * 2, limit)
+@@ -107,0 +199,4 @@ def example_two_group_difference(effect=0.5, sd=1.0, alpha=0.05):
++    _check_alpha(alpha)
++    _check_finite(effect=effect, sd=sd)
++    if sd <= 0:
++        raise ValueError("sd must be positive")
+@@ -109,0 +205 @@ def example_two_group_difference(effect=0.5, sd=1.0, alpha=0.05):
++        _check_count("n per group", n, 2)
+@@ -113 +209 @@ def example_two_group_difference(effect=0.5, sd=1.0, alpha=0.05):
+-        return p < alpha
++        return _reject(p, alpha)
+@@ -121,2 +217,2 @@ def example_logistic_regression(beta=0.8, base_rate=0.2, x_sd=1.0, alpha=0.05):
+-    beta is the log-odds change per 1-SD increase in a continuous predictor x.
+-    No closed form -- this is the canonical reason to simulate.
++    beta is the log-odds change per unit of x (SD x_sd).
++    base_rate is the event probability when x = 0.
+@@ -124,0 +221,6 @@ def example_logistic_regression(beta=0.8, base_rate=0.2, x_sd=1.0, alpha=0.05):
++    from scipy.special import expit
++
++    _check_alpha(alpha)
++    _check_finite(beta=beta, base_rate=base_rate, x_sd=x_sd)
++    if not 0 < base_rate < 1 or x_sd <= 0:
++        raise ValueError("base_rate must lie in (0, 1) and x_sd must be positive")
+@@ -128,0 +231 @@ def example_logistic_regression(beta=0.8, base_rate=0.2, x_sd=1.0, alpha=0.05):
++        _check_count("n observations", n, 3)
+@@ -131 +234 @@ def example_logistic_regression(beta=0.8, base_rate=0.2, x_sd=1.0, alpha=0.05):
+-        p = 1 / (1 + np.exp(-logit))
++        p = expit(logit)
+@@ -134,5 +237 @@ def example_logistic_regression(beta=0.8, base_rate=0.2, x_sd=1.0, alpha=0.05):
+-        try:
+-            res = sm.Logit(y, X).fit(disp=0)
+-            return res.pvalues[1] < alpha
+-        except Exception:
+-            return False  # non-convergence / perfect separation -> not significant
++        return _fit_decision(lambda: sm.Logit(y, X).fit(disp=0), 1, alpha)
+@@ -153,0 +253,6 @@ def example_cluster_randomized(effect=0.3, icc=0.05, cluster_size=20,
++    _check_alpha(alpha)
++    _check_finite(effect=effect, icc=icc, resid_sd=resid_sd)
++    _check_count("cluster_size", cluster_size, 2)
++    if not 0 <= icc < 1 or resid_sd <= 0:
++        raise ValueError("icc must lie in [0, 1) and resid_sd must be positive")
++
+@@ -157,0 +263 @@ def example_cluster_randomized(effect=0.3, icc=0.05, cluster_size=20,
++        _check_count("n clusters per arm", n, 2)
+@@ -168,5 +274,2 @@ def example_cluster_randomized(effect=0.3, icc=0.05, cluster_size=20,
+-        try:
+-            res = smf.mixedlm("y ~ arm", df, groups=df["cluster"]).fit()
+-            return res.pvalues["arm"] < alpha
+-        except Exception:
+-            return False
++        return _fit_decision(lambda: smf.mixedlm("y ~ arm", df, groups=df["cluster"]).fit(),
++                             "arm", alpha)
+@@ -186,0 +290,6 @@ def example_linear_mixed_repeated(effect=0.4, n_timepoints=3, subj_sd=0.7,
++    _check_alpha(alpha)
++    _check_finite(effect=effect, subj_sd=subj_sd, resid_sd=resid_sd)
++    _check_count("n_timepoints", n_timepoints, 2)
++    if subj_sd < 0 or resid_sd <= 0:
++        raise ValueError("subj_sd must be nonnegative and resid_sd must be positive")
++
+@@ -187,0 +297 @@ def example_linear_mixed_repeated(effect=0.4, n_timepoints=3, subj_sd=0.7,
++        _check_count("n subjects", n, 2)
+@@ -195,5 +305,2 @@ def example_linear_mixed_repeated(effect=0.4, n_timepoints=3, subj_sd=0.7,
+-        try:
+-            res = smf.mixedlm("y ~ time", df, groups=df["subj"]).fit()
+-            return res.pvalues["time"] < alpha
+-        except Exception:
+-            return False
++        return _fit_decision(lambda: smf.mixedlm("y ~ time", df, groups=df["subj"]).fit(),
++                             "time", alpha)

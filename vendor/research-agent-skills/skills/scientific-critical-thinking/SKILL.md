@@ -11,6 +11,7 @@ metadata:
   tags: critical thinking, evidence quality, bias, GRADE, research methods
 ---
 
+<!-- Modified by pi-workbench: make the unit of appraisal and evidence handoff explicit. -->
 # Scientific Critical Thinking
 
 ## Overview
@@ -27,6 +28,14 @@ This skill should be used when:
 - Conducting systematic reviews or meta-analyses
 - Applying GRADE or Cochrane risk of bias assessments
 - Providing critical analysis of research papers
+
+## Appraise a specific result
+
+- Identify the claim as descriptive, predictive or causal. Bind it to a comparator, outcome, time point and target population. Inspect the actual denominator, estimate and uncertainty at the cited location. Distinguish independent units from repeated measurements.
+- Trace study and dataset provenance across reports. Flag overlapping participants, evaluation sets or sites before treating findings as independent replication. If overlap is unknown, do not assume independence.
+- Separate unreported procedures from procedures known not to have occurred. Test how confounding, missingness, measurement, multiple analyses or a change of protocol could alter this result. Good prediction or convergence alone does not identify a cause.
+- Do not use reporting checklist totals as quality scores. Distinguish reporting completeness, risk of bias in this result and certainty across studies. If applicable, justify GRADE judgments by domain for each outcome and comparison, not for an entire paper.
+- For each claim give the source location, observations, objections, remaining scope and the smallest check that could change the judgment. Keep conflicting and inconclusive evidence visible.
 
 ## Visual Aids (Optional)
 

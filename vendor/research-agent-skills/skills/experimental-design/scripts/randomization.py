@@ -1,4 +1,4 @@
-# Modified by pi-workbench: preserve per-unit strata and validate counts, labels and blocks.
+# Modified by pi-workbench: preserve seeded strata and validate counts, blocks, arm and cluster labels.
 """Reproducible randomization / allocation schedules for experiments and trials.
 
 Randomization is what licenses causal inference: it breaks the link between
@@ -29,17 +29,32 @@ import numpy as np
 import pandas as pd
 
 
+def _validate_labels(labels, name, *, unique=False):
+    if pd.Series(labels, dtype=object).isna().any() or any(
+            isinstance(label, str) and not label.strip() for label in labels):
+        raise ValueError(f"{name} labels must not be missing or blank")
+    if not all(pd.api.types.is_hashable(label) for label in labels):
+        raise ValueError(f"{name} labels must be hashable")
+    if unique and len(set(labels)) != len(labels):
+        raise ValueError(f"{name} labels must be unique")
+
+
 def _normalize_ratio(arms, ratio):
     """Turn arms + integer ratio into a block template list, e.g.
     arms=['A','B'], ratio=(2,1) -> ['A','A','B']."""
-    if not arms:
-        raise ValueError("at least one arm is required")
+    if len(arms) < 2:
+        raise ValueError("at least two arms are required")
+    _validate_labels(arms, "arm", unique=True)
     if ratio is None:
         ratio = [1] * len(arms)
     if len(ratio) != len(arms):
         raise ValueError("ratio must have one entry per arm")
     # Reject fractional weights too: int(0.5) == 0 would silently delete an arm.
-    if any(isinstance(r, bool) or r <= 0 or int(r) != r for r in ratio):
+    try:
+        invalid = any(isinstance(r, (bool, np.bool_)) or r <= 0 or int(r) != r for r in ratio)
+    except (TypeError, ValueError, OverflowError):
+        invalid = True
+    if invalid:
         raise ValueError("ratio entries must be positive integers")
     template = []
     for arm, r in zip(arms, ratio):
@@ -54,12 +69,14 @@ def simple_randomization(n, arms=("treatment", "control"), ratio=None, seed=0):
     (like flipping few coins). Fine for large n. Use block_randomization when you
     need balance, especially for n < ~100 or sequential enrollment.
     """
+    _validate_count(n)
     rng = np.random.default_rng(seed)
     arms = list(arms)
     template = _normalize_ratio(arms, ratio)
     probs = np.array([template.count(a) for a in arms], dtype=float)
     probs /= probs.sum()
-    assign = rng.choice(arms, size=n, p=probs)
+    # Draw indices so NumPy cannot coerce distinct labels such as 1 and "1" to strings.
+    assign = [arms[i] for i in rng.choice(len(arms), size=n, p=probs)]
     return pd.DataFrame({"unit_id": np.arange(1, n + 1), "arm": assign})
 
 
@@ -70,7 +87,7 @@ def _validate_count(n):
 
 def block_randomization(n, arms=("treatment", "control"), block_size=None,
                         ratio=None, seed=0):
-    """Permuted-block randomization: balance is maintained throughout enrollment.
+    """Permuted-block randomization: balance is guaranteed for complete blocks only.
 
     Within each block every arm appears in the specified ratio; the order inside
     a block is shuffled. block_size must be a multiple of sum(ratio). Leaving it
@@ -114,10 +131,10 @@ def stratified_block_randomization(strata, arms=("treatment", "control"),
     positions. A dict {stratum_label: count} generates new IDs in dict order.
     Only complete blocks guarantee the specified ratio within a stratum.
     """
+    arms = list(arms)
     positions = None
     labels = pd.Series(list(strata), dtype=object)
-    if labels.isna().any() or any(isinstance(s, str) and not s.strip() for s in labels):
-        raise ValueError("stratum labels must not be missing or blank")
+    _validate_labels(labels, "stratum")
     if labels.empty:
         raise ValueError("strata must not be empty")
     if isinstance(strata, dict):
@@ -154,9 +171,12 @@ def cluster_randomization(clusters, arms=("treatment", "control"), ratio=None,
     clustering (mixed model / GEE); treating members as independent is
     pseudoreplication. Uses blocking across clusters for arm balance.
     """
-    if isinstance(clusters, int):
+    if isinstance(clusters, (int, np.integer, np.bool_)):
+        _validate_count(clusters)
         clusters = [f"cluster_{i+1}" for i in range(clusters)]
-    clusters = list(clusters)
+    else:
+        clusters = list(clusters)
+        _validate_labels(clusters, "cluster", unique=True)
     df = block_randomization(len(clusters), arms=arms, ratio=ratio,
                              block_size=block_size, seed=seed)
     df = df.drop(columns=["unit_id"])

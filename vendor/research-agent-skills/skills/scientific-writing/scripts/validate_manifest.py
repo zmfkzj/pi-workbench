@@ -1,3 +1,4 @@
+# Modified by pi-workbench: require real calendar dates on completed verifications.
 """Validate bounded manuscript and source manifests without network access."""
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from _common import (
     InputError,
     Issue,
     emit_report,
+    is_iso_date,
     is_nonempty_string,
     is_placeholder,
     issue,
@@ -22,7 +24,6 @@ from _common import (
 TOOL = "validate_manifest"
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{1,63}$")
 EVIDENCE_ID_RE = re.compile(r"^E[0-9]{3,8}$")
-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 SOURCE_TYPES = {
     "journal_article",
     "book",
@@ -109,8 +110,7 @@ def _validate_human_gate(
         return
     if completed:
         _missing_or_placeholder(gate, "verified_by", location=location, issues=issues)
-        verified_on = gate.get("verified_on")
-        if not isinstance(verified_on, str) or not DATE_RE.fullmatch(verified_on):
+        if not is_iso_date(gate.get("verified_on")):
             issues.append(
                 issue("error", "INVALID_VERIFICATION_DATE", location=location)
             )
@@ -382,8 +382,7 @@ def validate_source_manifest(
                 location=location,
                 issues=issues,
             )
-            verified_on = verification.get("verified_on")
-            if not isinstance(verified_on, str) or not DATE_RE.fullmatch(verified_on):
+            if not is_iso_date(verification.get("verified_on")):
                 issues.append(
                     issue(
                         "error",

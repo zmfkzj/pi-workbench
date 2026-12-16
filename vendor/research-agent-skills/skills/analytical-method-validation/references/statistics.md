@@ -1,8 +1,9 @@
+<!-- Modified by pi-workbench: qualify regression, agreement and mean equivalence. -->
 # The Statistics, and Why Each One
 
 Every method in this file is implemented in `scripts/_common.py` using only the standard library.
-Distribution functions are computed from the regularised incomplete beta and gamma functions, and the
-implementations are checked against published quantiles in `tests/analytical-method-validation/`.
+Distribution functions use regularised incomplete beta and gamma functions. For offline paired
+comparison checks in this bundle, see `tests/research_methods.py` at the project root.
 
 ## Calibration response
 
@@ -151,23 +152,23 @@ Consequences for practice:
 
 ## Method comparison and transfer
 
-### Ordinary least squares is the wrong regression here
+### Choose a regression from the error model
 
-OLS assumes the x values are known without error. In a method comparison both procedures have
-measurement error, and ignoring the error in x biases the slope toward zero — a regression-dilution
-effect that manufactures apparent proportional bias where none exists.
+Ordinary least squares (OLS) treats the reference x as fixed. Appreciable independent error in
+x can attenuate the slope. Do not select the regression that looks closest to the identity line.
 
-**Deming regression** accounts for error in both variables given `λ`, the ratio of error variances.
-With `λ = 1` (equal precision) it reduces to orthogonal regression. Standard errors here come from a
-jackknife, which avoids distributional assumptions about the slope.
+**Deming regression** allows error in x and y. Here `λ = var(test error) / var(reference error)`,
+not the ratio of the observed spreads across items. Check the convention in other software.
+`λ = 1` gives orthogonal regression. The simple model assumes a linear relation and constant
+error variances; changing precision may call for a weighted errors-in-variables model. Report
+the source of λ. The approximate t intervals use leave-one-pair-out jackknife standard errors
+conditional on λ; they do not propagate uncertainty in its estimate. If any refit is undefined,
+the script reports no interval rather than silently dropping that refit.
 
-**Passing–Bablok** is non-parametric: the slope is a shifted median of all pairwise slopes, with a
-rank-based confidence interval. It assumes no distribution, tolerates outliers, and is the usual
-choice in clinical method comparison. Its confidence intervals are wider, honestly reflecting what
-the data support.
-
-Report both. Agreement between them is reassuring; disagreement points to outliers or to a
-distributional problem worth understanding before concluding anything.
+**Passing–Bablok** uses a shifted median of pairwise slopes and a rank-based slope interval.
+It avoids specifying λ but needs independent pairs, a linear relation and compatible error
+distributions. This implementation excludes slopes of −1 and does not extrapolate unsupported
+confidence ranks. A difference between regressions merits checking outliers and model assumptions.
 
 ### Bland–Altman answers a different question
 
@@ -175,27 +176,22 @@ Regression asks whether the relationship is proportional. Bland–Altman asks ho
 procedures are on the same sample: mean difference (bias) and limits of agreement at
 `bias ± 1.96·SD`. Both matter, and neither substitutes for the other.
 
-Two cautions. The limits of agreement are themselves estimates with confidence intervals, which are
-wide for small n — the script reports the half-width. And if the difference trends with
-concentration, a single mean bias and its limits are misleading no matter how tight they look; the
-script tests for that trend and flags it.
+The limits assume approximately normal differences with stable spread. Their uncertainty can be
+large for small n; the script reports an approximate 95% CI half-width for each limit. Compare
+these estimates with pre-stated acceptable individual differences. Check the differences against
+pair means for changing bias or spread even when a trend test is non-significant.
 
 ### Equivalence: TOST, not a t test
 
-The default reflex at a transfer is a two-sample or paired t test, and `p > 0.05` written up as "no
-significant difference, methods equivalent". This inverts the logic. A non-significant result means
-the data were insufficient to detect a difference — and on a transfer dataset of ten or twenty
-samples, that outcome is close to guaranteed regardless of whether the procedures agree. The test
-rewards small studies.
+The paired t test asks whether mean bias differs from zero. Failing to detect a difference
+can reflect low power, not close agreement. Conversely, a small, precisely estimated bias can
+be statistically significant and still fall within a meaningful equivalence margin.
 
-**Two one-sided tests** invert the hypotheses to match the question. Given a pre-stated margin `δ`,
-test both `H01: difference ≤ -δ` and `H02: difference ≥ +δ`. Rejecting both concludes equivalence.
-Operationally: the `(1-2α)` confidence interval on the difference must lie entirely inside `±δ`.
-
-A worked contrast from `compare_methods.py`: a transfer with a consistent +1.46% bias gives a paired
-t-test p-value below 0.0001 — a highly significant difference — while TOST establishes equivalence at
-a ±2% margin. Both are correct. The difference is real and it is small enough not to matter. Only
-TOST answers the question the transfer actually asks.
+**Two one-sided tests** on independent, approximately normal paired differences test the nulls
+`mean bias ≤ −δ` and `mean bias ≥ +δ`. Reject both at one-sided α only when the `(1 − 2α)`
+confidence interval for mean bias is strictly inside `(−δ, +δ)`. Touching either boundary is
+not sufficient. This does not establish interchangeability or rule out bias at particular
+points in the range. Assess those separately.
 
 The margin must be pre-stated, from the specification or the analytical target profile. A margin
 chosen after seeing the data is not an acceptance criterion, and this is the single most common way

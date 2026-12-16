@@ -1,11 +1,11 @@
 ---
 name: wb-manufacturing
-description: "제조업 SW 분석. 발생 원인·검출 실패·측정 신뢰성·현장 개선. 불량·고객 클레임·품질 유출(escape), 특정 로트·라인·교대에서만 생기는 문제, 발생 원인과 검출 실패 구분, 5-Why·Is/Is-Not·Fishbone(6M) 원인 분석, 8D·G8D 조사와 고객 8D 보고서, DMAIC·Six Sigma, 게이지 R&R·공정능력·SPC, 검사 장비·센서·SW 문제 (defects, quality escapes, customer complaints, 8D reports, gauge R&R, SPC). Use for the manufacturing workflow; select only relevant bundled skills and their references."
+description: "제조업 SW 분석. 발생 원인·검출 실패·측정 신뢰성·현장 개선. 불량·고객 클레임·품질 유출(escape), 특정 로트·라인·교대에서만 생기는 문제, 발생 원인과 검출 실패 구분, 5-Why·Is/Is-Not·Fishbone(6M) 원인 분석, 8D·G8D 조사와 고객 8D 보고서, DMAIC·Six Sigma, 게이지 R&R·공정능력·SPC, 측정 불확실성·측정법 비교, 검사 장비·센서·SW 문제 (defects, quality escapes, customer complaints, 8D reports, gauge R&R, SPC). Use for the manufacturing workflow; select only relevant bundled skills and their references."
 ---
 
 # 제조업 SW 분석
 
-Read the manufacturing and comparison sections of docs/WORKFLOWS.ko.md. Separate occurrence from escape and process/sensor/software failures. Verify timestamps, units, calibration and measurement reliability before causal claims. Scale 8D/DMAIC to the task. Use Is/Is-Not, 5-Why and Fishbone as evidence tools rather than mandatory forms, and 8D Report Writing only for a customer-facing report draft.
+Read the manufacturing and comparison sections of docs/WORKFLOWS.ko.md. Separate occurrence from escape and process/sensor/software failures. Check logs and missingness, calibration and uncertainty before causal claims. Use paired method comparison only for matched quantitative measurements, not as a replacement for gauge R&R. Scale 8D/DMAIC to the task. Use Is/Is-Not, 5-Why and Fishbone as evidence tools rather than mandatory forms, and 8D Report Writing only for a customer-facing report draft.
 
 ## Start here
 
@@ -27,6 +27,9 @@ Read the manufacturing and comparison sections of docs/WORKFLOWS.ko.md. Separate
 | [Fishbone Analysis](../../vendor/quality-engineering/skills/problem-solving/fishbone-analysis/SKILL.md) | Ishikawa 특성요인도(6M)로 원인 후보를 빠짐없이 분류하고 검증할 후보를 고름 |
 | [8D Report Writing](../../vendor/quality-engineering/skills/documentation/8d-report-writing/SKILL.md) | 고객 제출용 8D 보고서(Ford 8D·BMW G8D·VW 등 OEM 양식)의 형식·근거·D0–D8 서술 점검 |
 | [DMAIC](../../vendor/quality-engineering/skills/problem-solving/dmaic/SKILL.md) | 측정 체계와 기준선을 확인하고 개선 실험·관리 계획을 수립 |
+| [Exploratory Data Analysis](../../vendor/research-agent-skills/skills/exploratory-data-analysis/SKILL.md) | 표 데이터 결측·이상치·중복 및 개체·그룹별 학습/평가 누수 점검 |
+| [Uncertainty and Units](../../vendor/research-agent-skills/skills/uncertainty-and-units/SKILL.md) | 단위·측정 불확실성 예산과 상관 입력의 전파·근사 한계 검토 |
+| [Analytical Method Validation](../../vendor/research-agent-skills/skills/analytical-method-validation/SKILL.md) | 동일 시료·제품의 정량 측정법 비교, 편향·일치 한계·동등성 평가 |
 
 ## Integration notes
 
@@ -38,5 +41,11 @@ Read the manufacturing and comparison sections of docs/WORKFLOWS.ko.md. Separate
 - **fishbone-analysis**: Fishbone의 항목은 원인 후보다. 확정 원인으로 보고하지 않고 판별 검증으로 좁힌다. 특정 교대·작업자 패턴은 가설로 다루고, 방법·설비·측정·SW 조건을 같은 기준으로 검토한다.
 - **8d-report-writing**: 확인되지 않은 격리·검증·승인·고객 통지를 완료형으로 쓰지 않고, 근거가 없는 항목은 확인 필요로 표시한다. 보고서 초안과 점검까지만 한다. 고객 포털 제출·서명·통지는 사용자가 직접 수행한다. 원문의 OEM 양식 요건은 예시다. 실제 고객의 현행 양식과 필수 항목을 우선한다.
 - **dmaic**: Cpk·GRR·표본 수·기간의 예시 기준을 일반 SW에 그대로 적용하지 않는다. 측정 불확실성과 공정 조건을 먼저 검증한다.
+- **exploratory-data-analysis**: 계보·분할 단위를 확인한다. 추적 한도 도달 시 0건도 누수 없음이 아니다.
+  Required when executing: 표 검사: Python 3.11+ 표준 라이브러리.
+- **uncertainty-and-units**: 단위·상관·자유도 근거를 확인한다. 고정 횟수 모의 결과는 검증 인증이 아니다.
+  Required when executing: 수치 CLI: Python 3.12+, pint, uncertainties, numpy, scipy.
+- **analytical-method-validation**: 허용폭을 먼저 정한다. 평균 동등성만으로 개별 호환·규격 적합을 선언하지 않는다.
+  Required when executing: Python 3.11+ 표준 라이브러리.
 
 Use `/workbench skill <id>` for an explicit one-request selection, or `/workbench use manufacturing` for a session-branch profile. The default `auto` mode relies on normal Pi skill discovery.

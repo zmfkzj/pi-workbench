@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Modified by pi-workbench: keep request credentials and raw errors out of CLI output.
+# Modified by pi-workbench: validate page envelopes without exposing credentials or raw errors.
 """Bounded, rate-limited, count-reconciling pagination for this skill's APIs.
 
 Six of the ten databases here paginate differently -- absolute record offsets,
@@ -74,6 +74,10 @@ class Api:
     note: str = ""
 
 
+class _FetchError(RuntimeError):
+    """A sanitized transport diagnostic suitable for stderr."""
+
+
 def fetch(url: str, *, headers: dict[str, str] | None = None) -> Any:
     # Never include request parameters, variable path segments, server text or
     # chained exceptions: any of them may contain the original credentials.
@@ -85,13 +89,50 @@ def fetch(url: str, *, headers: dict[str, str] | None = None) -> Any:
             body = response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as error:
         error.close()
-        raise RuntimeError(f"HTTP {error.code} from {endpoint}") from None
+        raise _FetchError(f"HTTP {error.code} from {endpoint}") from None
     except (OSError, ValueError, RuntimeError, http.client.HTTPException):
-        raise RuntimeError(f"could not reach {endpoint}") from None
+        raise _FetchError(f"could not reach {endpoint}") from None
     try:
         return json.loads(body)
     except (ValueError, RecursionError):
-        raise RuntimeError(f"response from {endpoint} was not valid JSON") from None
+        raise _FetchError(f"response from {endpoint} was not valid JSON") from None
+
+
+def _page_object(value: Any, *, statuses: tuple[str, ...] = ("ok",)) -> dict[str, Any]:
+    # Even HTTP 200 can carry an error alongside otherwise plausible page fields.
+    if not isinstance(value, dict):
+        raise RuntimeError("expected a JSON object in the page response")
+    if value.get("status", "ok") not in statuses or any(
+        key in value for key in ("error", "errors", "errCode", "errMsg")
+    ):
+        raise RuntimeError("API reported an error")
+    return value
+
+
+def _records(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise RuntimeError("expected an array of records")
+    return value
+
+
+def _count(obj: dict[str, Any], key: str, *, allow_string: bool = False) -> int | None:
+    if key not in obj:
+        return None
+    value = obj[key]
+    if allow_string and isinstance(value, str) and value.isascii() and value.isdecimal():
+        try:
+            return int(value)
+        except ValueError:  # Exceeds the interpreter's digit limit.
+            raise RuntimeError("invalid record count") from None
+    if type(value) is not int or value < 0:
+        raise RuntimeError("invalid record count")
+    return value
+
+
+def _cursor(value: Any) -> str | None:
+    if value is not None and (not isinstance(value, str) or not value.strip()):
+        raise RuntimeError("invalid pagination cursor")
+    return value
 
 
 # --- bioRxiv / medRxiv ------------------------------------------------------
@@ -111,34 +152,31 @@ def _rxiv_url(server: str) -> Callable[[str, Any, int], str]:
 
 
 def _rxiv_parse(payload: Any, state: Any) -> Page:
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"expected a JSON object, got {type(payload).__name__}")
+    payload = _page_object(payload)
+    records = _records(payload.get("collection"))
+    messages = _records(payload.get("messages"))
+    if not messages or any("status" not in item for item in messages):
+        raise RuntimeError("missing bioRxiv/medRxiv status")
+    statuses = ("ok", "no articles found") if not records and len(messages) == 1 else ("ok",)
+    for item in messages:
+        _page_object(item, statuses=statuses)
 
-    messages = payload.get("messages") or [{}]
-    message = messages[0] if isinstance(messages[0], dict) else {}
-    status = message.get("status")
-    records = payload.get("collection") or []
+    message = messages[0]
+    total = _count(message, "total", allow_string=True)
+    new_papers = _count(message, "count_new_papers", allow_string=True)
+    step = _count(message, "count", allow_string=True) or len(records)
+    if message["status"] == "no articles found":
+        # This can also mean an inconclusive lookup, not a confirmed zero total.
+        return Page(records=[], notes=["server reported no articles found; no total confirmed"])
+
     notes: list[str] = []
-
-    if status and status != "ok":
-        # "no articles found" arrives with HTTP 200 and an empty collection, which
-        # is indistinguishable from a genuine no-match unless status is read.
-        notes.append("server reported a non-ok status (HTTP 200 with an empty collection)")
-        return Page(records=[], total=0, next_state=None, notes=notes)
-
-    total = message.get("total")
-    total = int(total) if total is not None and str(total).isdigit() else None
-
-    new_papers = message.get("count_new_papers")
-    if isinstance(new_papers, int) or (isinstance(new_papers, str) and new_papers.isdecimal()):
+    if new_papers is not None:
         notes.append(
             f"count_new_papers={new_papers} counts distinct first-posting preprints while "
             f"total={total} counts every version record; deduplicate by DOI to compare against "
             "count_new_papers"
         )
 
-    reported = message.get("count")
-    step = int(reported) if isinstance(reported, int) and reported > 0 else len(records)
     if not records:
         return Page(records=[], total=total, next_state=None, notes=notes)
 
@@ -171,20 +209,18 @@ def _europepmc_url(query: str, state: Any, limit: int) -> str:
 
 
 def _europepmc_parse(payload: Any, state: Any) -> Page:
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"expected a JSON object, got {type(payload).__name__}")
-    # Europe PMC reports errors with HTTP 200 and an errCode in the body.
-    if "errCode" in payload:
-        raise RuntimeError("Europe PMC returned an error (HTTP 200 with errCode)")
-
-    total = payload.get("hitCount")
-    records = (payload.get("resultList") or {}).get("result") or []
-    next_cursor = payload.get("nextCursorMark")
+    payload = _page_object(payload)
+    total = _count(payload, "hitCount")
+    if total is None:
+        raise RuntimeError("Europe PMC response lacks hitCount")
+    result_list = _page_object(payload.get("resultList"))
+    records = _records(result_list.get("result"))
+    next_cursor = _cursor(payload.get("nextCursorMark"))
     if not records or next_cursor in (None, state):
         next_cursor = None
     return Page(
         records=records,
-        total=int(total) if isinstance(total, int) else None,
+        total=total,
         next_state=next_cursor,
     )
 
@@ -207,19 +243,18 @@ def _openalex_url(query: str, state: Any, limit: int) -> str:
 
 
 def _openalex_parse(payload: Any, _state: Any) -> Page:
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"expected a JSON object, got {type(payload).__name__}")
-    meta = payload.get("meta") or {}
-    records = payload.get("results") or []
+    payload = _page_object(payload)
+    meta = _page_object(payload.get("meta"))
+    records = _records(payload.get("results"))
     notes = []
     if isinstance(meta.get("cost_usd"), (int, float)):
         notes.append(f"OpenAlex reported cost_usd={meta['cost_usd']} for this call")
-    next_cursor = meta.get("next_cursor")
+    next_cursor = _cursor(meta.get("next_cursor"))
     if not records:
         next_cursor = None
     return Page(
         records=records,
-        total=meta.get("count") if isinstance(meta.get("count"), int) else None,
+        total=_count(meta, "count"),
         next_state=next_cursor,
         notes=notes,
     )
@@ -237,18 +272,16 @@ def _crossref_url(query: str, state: Any, limit: int) -> str:
 
 
 def _crossref_parse(payload: Any, _state: Any) -> Page:
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"expected a JSON object, got {type(payload).__name__}")
-    message = payload.get("message") or {}
-    records = message.get("items") or []
-    next_cursor = message.get("next-cursor")
+    payload = _page_object(payload)
+    message = _page_object(payload.get("message"))
+    records = _records(message.get("items"))
+    next_cursor = _cursor(message.get("next-cursor"))
     if not records:
         next_cursor = None
-    total = message.get("total-results")
     notes = ["Crossref cursors expire after 5 minutes; a long walk must keep moving"]
     return Page(
         records=records,
-        total=int(total) if isinstance(total, int) else None,
+        total=_count(message, "total-results"),
         next_state=next_cursor,
         notes=notes,
     )
@@ -346,19 +379,19 @@ def walk(
 
         try:
             payload = fetch(url)
-        except RuntimeError as error:
-            fail(str(error))
-        try:
             page = api.parse(payload, state)
             if not isinstance(page.records, list):
                 fail(f"{api.name} returned an invalid record list")
             # Do not silently alter bibliographic records if the API reflects a
             # credential in a record, note, or the cursor for the next request.
             if secrets:
-                output = json.dumps([page.records, page.notes, page.next_state], ensure_ascii=False)
+                output = json.dumps([page.records, page.total, page.notes, page.next_state], ensure_ascii=False)
                 if any(json.dumps(s, ensure_ascii=False)[1:-1] in output for s in secrets):
                     fail(f"{api.name} response may contain request credentials; output withheld")
-        except (AttributeError, IndexError, KeyError, TypeError, ValueError, RuntimeError):
+        except _FetchError as error:
+            fail(str(error))
+        except Exception:
+            # Transport and parser exceptions can include URLs or raw response text.
             fail(f"{api.name} returned an error or malformed response")
 
         reconciliation.pages += 1

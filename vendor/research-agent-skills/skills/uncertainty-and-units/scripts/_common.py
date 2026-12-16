@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Shared, standard-library-first helpers for the uncertainty and unit CLIs."""
 
 from __future__ import annotations
@@ -18,9 +19,7 @@ MAX_REPORT_BYTES = 4 * 1024 * 1024
 MAX_COMPONENTS = 256
 MAX_VARIABLES = 64
 MAX_TRIALS = 5_000_000
-# JCGM 101:2008 recommends at least 10**6 trials for a 95% coverage
-# interval; below that the interval endpoints are dominated by sampling noise
-# and the clause 8 comparison stops discriminating.
+# Initial sample size only; a fixed run cannot verify numerical stabilization.
 RECOMMENDED_TRIALS = 1_000_000
 DEFAULT_TRIALS = RECOMMENDED_TRIALS
 DEFAULT_SEED = 20_260_726
@@ -153,11 +152,14 @@ def probability(value: str) -> float:
 
 
 def as_finite(value: Any, *, label: str) -> float:
-    """Coerce a JSON scalar to a finite float."""
+    """Coerce a numeric input or computed result to a finite float."""
 
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise CliError(f"{label} must be a number")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise CliError(f"{label} must be finite") from exc
     if not math.isfinite(number):
         raise CliError(f"{label} must be finite")
     return number
@@ -338,9 +340,17 @@ def load_json(value: str | os.PathLike[str]) -> Any:
     def reject_constant(constant: str) -> None:
         raise CliError(f"non-standard JSON constant is not allowed: {constant}")
 
+    def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result = {}
+        for key, item in pairs:
+            if key in result:
+                raise CliError(f"duplicate JSON key: {key!r}")
+            result[key] = item
+        return result
+
     try:
         with path.open("r", encoding="utf-8") as handle:
-            return json.load(handle, parse_constant=reject_constant)
+            return json.load(handle, parse_constant=reject_constant, object_pairs_hook=unique_object)
     except (OSError, json.JSONDecodeError) as exc:
         raise CliError(f"cannot read valid JSON from {path.name}: {exc}") from exc
 
@@ -390,8 +400,8 @@ def parse_expression(text: str) -> ast.Expression:
                 f"expression may not contain {type(node).__name__}; allowed syntax is "
                 "names, numbers, + - * / **, and whitelisted functions"
             )
-        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
-            raise CliError("expression constants must be numbers")
+        if isinstance(node, ast.Constant):
+            as_finite(node.value, label="expression constant")
         if isinstance(node, ast.Name):
             if node.id.startswith("_"):
                 raise CliError("expression names must not start with an underscore")
@@ -412,7 +422,7 @@ def parse_expression(text: str) -> ast.Expression:
             if isinstance(exponent, ast.Constant) and isinstance(
                 exponent.value, (int, float)
             ):
-                if abs(float(exponent.value)) > MAX_LITERAL_EXPONENT:
+                if abs(exponent.value) > MAX_LITERAL_EXPONENT:
                     raise CliError(
                         f"literal exponents are limited to +/-{MAX_LITERAL_EXPONENT}"
                     )
@@ -600,10 +610,12 @@ def welch_satterthwaite(
     for contribution, dof in terms:
         if not math.isfinite(dof) or dof <= 0:
             continue
-        denominator += (contribution**4) / dof
-    if denominator <= 0:
+        # Normalize before taking fourth powers to avoid overflow and underflow.
+        denominator += (contribution / combined_uncertainty) ** 4 / dof
+    if denominator == 0:
         return math.inf
-    return (combined_uncertainty**4) / denominator
+    as_finite(denominator, label="Welch-Satterthwaite denominator")
+    return as_finite(1.0 / denominator, label="effective degrees of freedom")
 
 
 def coverage_factor(dof: float, coverage_probability: float) -> float:
@@ -611,11 +623,13 @@ def coverage_factor(dof: float, coverage_probability: float) -> float:
 
     if not 0 < coverage_probability < 1:
         raise CliError("coverage probability must be strictly between 0 and 1")
-    tail = 0.5 * (1.0 + coverage_probability)
-    if not math.isfinite(dof):
+    tail = 0.5 * (1.0 - coverage_probability)
+    if tail == 0.5:
+        raise CliError("coverage probability is too small to resolve")
+    if dof == math.inf:
         from statistics import NormalDist
 
-        return float(NormalDist().inv_cdf(tail))
+        return -NormalDist().inv_cdf(tail)
     try:
         from scipy.stats import t as student_t
     except ImportError as exc:
@@ -623,7 +637,7 @@ def coverage_factor(dof: float, coverage_probability: float) -> float:
             "a Student-t coverage factor needs SciPy; install with "
             f"`{PINNED_INSTALL}`, or supply infinite degrees of freedom"
         ) from exc
-    return float(student_t.ppf(tail, dof))
+    return as_finite(float(student_t.isf(tail, dof)), label="coverage factor")
 
 
 def numerical_tolerance(combined_uncertainty: float, significant_digits: int) -> float:
@@ -637,9 +651,9 @@ def numerical_tolerance(combined_uncertainty: float, significant_digits: int) ->
         raise CliError("numerical tolerance is defined for 1 or 2 significant digits")
     if combined_uncertainty <= 0 or not math.isfinite(combined_uncertainty):
         raise CliError("combined standard uncertainty must be finite and positive")
-    # audit-units: ignore UNC003 -- u_c is a plain float here, never a ufloat
-    decade = math.log10(combined_uncertainty)
-    exponent = math.floor(decade) - (significant_digits - 1)
+    # Rounding to the requested precision can change the decade (e.g. 9.99 -> 10).
+    rounded = f"{combined_uncertainty:.{significant_digits - 1}e}"
+    exponent = int(rounded.split("e")[1]) - (significant_digits - 1)
     return 0.5 * (10.0**exponent)
 
 
@@ -657,7 +671,7 @@ def shortest_coverage_interval(
     total = int(sorted_sample.size)
     if total < 2:
         raise CliError("a coverage interval needs at least two Monte Carlo trials")
-    inside = int(math.floor(coverage_probability * total))
+    inside = int(math.floor(coverage_probability * total + 0.5))
     inside = min(max(inside, 1), total - 1)
     lower = sorted_sample[: total - inside]
     upper = sorted_sample[inside:]

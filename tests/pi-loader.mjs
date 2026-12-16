@@ -46,6 +46,9 @@ try {
   assert.deepEqual(await values("use res"), ["use research"]);
   assert.deepEqual(await values("list res"), ["list research"]);
   assert.deepEqual(await values("skill hypothesis-g"), ["skill hypothesis-generation"]);
+  for (const id of ['exploratory-data-analysis', 'uncertainty-and-units', 'analytical-method-validation']) {
+    assert.deepEqual(await values(`skill ${id.slice(0, -2)}`), [`skill ${id}`]);
+  }
   assert.equal(await complete("skill scanpy"), null, "Specialists outside the catalog are reached through the research index, not as ids.");
   assert.equal(await complete("use coding "), null);
   assert.deepEqual(await values("c"), ["cancel"]);

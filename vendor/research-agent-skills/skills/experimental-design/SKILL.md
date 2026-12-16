@@ -10,7 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: experimental design, randomization, blocking, study design, statistics
 ---
-<!-- Modified by pi-workbench: distinguish unit labels from stratum counts and clarify block requirements. -->
+<!-- Modified by pi-workbench: clarify arm and cluster labels, stratum order and block requirements. -->
 
 # Experimental Design
 
@@ -103,8 +103,7 @@ from randomization import (
     assign_factorial_runs, arm_balance,
 )
 
-# Permuted blocks keep the arms balanced throughout enrollment (use for n < ~100
-# or sequential intake — simple randomization can drift out of balance with small n)
+# Permuted blocks guarantee balance at complete-block boundaries.
 sched = block_randomization(n=60, arms=["treatment", "control"], seed=42)
 
 # Balance a prognostic variable across arms by randomizing within each stratum
@@ -117,6 +116,8 @@ sched = cluster_randomization(["clinic1", "clinic2", "clinic3", "clinic4"], seed
 arm_balance(sched)            # sanity-check the counts per arm
 sched.to_csv("allocation_schedule.csv", index=False)
 ```
+
+Supply at least two distinct arm labels to any randomizer. Cluster IDs must also be unique: list each cluster once, not once per member. Use hashable labels with no missing or blank entries. For unequal allocation, use `ratio` rather than repeating an arm name.
 
 For an existing roster, pass one stratum label per unit in order, e.g. `stratified_block_randomization(["B", "A", "B", "A"], block_size=2)`. `unit_id` is the original one-based position, not a DataFrame index. The count dictionary above instead generates new IDs in dictionary order. Missing or blank strata are invalid; `block_size` must be a positive integer multiple of the ratio sum.
 

@@ -1,0 +1,1238 @@
+diff --git a/skills/analytical-method-validation/SKILL.md b/skills/analytical-method-validation/SKILL.md
+index f2c7493..8c4ac0f 100644
+--- a/skills/analytical-method-validation/SKILL.md
++++ b/skills/analytical-method-validation/SKILL.md
+@@ -13,0 +14 @@ metadata:
++<!-- Modified by pi-workbench: paired comparison limits, regression assumptions and uncertainty. -->
+@@ -93 +94 @@ cd skills/analytical-method-validation/scripts
+-| `compare_methods.py` | Are two procedures equivalent, at a pre-stated margin? |
++| `compare_methods.py` | Is the mean paired bias within a pre-stated margin, and how variable are individual differences? |
+@@ -247,3 +248,4 @@ finding: QC level high: 0/2 within tolerance (0%); M10 requires at least 50% at
+-```bash
+-python3 compare_methods.py -i paired.csv --margin 2 --relative --slope-tolerance 0.05
+-```
++Use one independent pair per row, with finite `reference` (x) and `test` (y) in the same units.
++Supply CSV, TSV or JSON via `-i paired.csv` or stdin. At least three pairs are needed, with
++variation in the differences and a defined Deming fit. Repeated readings on one item are not
++independent pairs; use an analysis that retains the grouping.
+@@ -251,12 +253,6 @@ python3 compare_methods.py -i paired.csv --margin 2 --relative --slope-tolerance
+-```
+-mean difference (%)                       1.4646
+-TOST margin                               2.0000
+-TOST p-value                              1.0528e-13
+-90% CI (TOST)                             1.44127 to 1.48797
+-equivalent at stated margin               yes
+---- for contrast only ---
+-paired t-test p (NOT equivalence)         0.0000
+-OLS slope (biased here)                   1.0396
+-Deming slope                              1.0398
+-Passing-Bablok slope                      1.0351
+-```
++Pre-state a positive finite `--margin` in units of `test - reference`. With `--relative`, it is
++in percentage points of `100 * (test - reference) / pair_mean`; avoid zero or near-zero means.
++`--alpha` is one-sided (0 < α < 0.5, default 0.05). TOST requires the entire `(1 − 2α)` CI for
++**mean paired difference** strictly inside the margin. A non-significant paired t test does not
++show equivalence. Set separate acceptable limits for individual agreement and bias at relevant
++points in the range. Neither is established by TOST.
+@@ -264 +260 @@ Passing-Bablok slope                      1.0351
+-Two errors this replaces:
++Choose the regression before inspecting the estimates:
+@@ -266,9 +262,22 @@ Two errors this replaces:
+-- **"p > 0.05, no significant difference, therefore the methods are equivalent."** Failing to
+-  detect a difference is not evidence of equivalence, and on a small transfer dataset that outcome
+-  is close to guaranteed. TOST tests the hypothesis that matters — that the true difference lies
+-  inside a pre-stated margin. Here the t test says the difference is highly significant *and* TOST
+-  says the methods are equivalent at ±2%; both are true, and only one answers the question.
+-- **Ordinary least squares for method comparison.** OLS assumes the reference values carry no
+-  error, which is false when comparing two procedures, and biases the slope toward zero. Deming
+-  (with a stated error-variance ratio) and Passing–Bablok (non-parametric, outlier-resistant) are
+-  the appropriate regressions and are reported side by side with OLS for contrast.
++- OLS treats x as fixed; appreciable independent reference error can attenuate its slope.
++- Deming allows error on both axes. Justify `--lambda` as **variance of test error / variance
++  of reference error**, estimated as `(SD_test / SD_reference)²` from replicate precision.
++  The default 1 assumes equal error variances. A finite `--slope-tolerance t` ≥ 0 requires the
++  full approximate 95% Deming jackknife CI within `[1 − t, 1 + t]`. An unavailable CI cannot
++  satisfy this check. `--alpha` does not change the slope CI.
++- Passing–Bablok is rank-based, not assumption-free. This implementation requires 5–1000
++  pairs, distinct x, positive association and supported confidence ranks. Unsupported fits
++  are omitted with a note (`passing_bablok: null` in JSON), not substituted for Deming.
++
++Synthetic example, from this skill's `scripts/` directory:
++
++```bash
++python3 -B compare_methods.py -i - --margin 0.7 --slope-tolerance 0.05 <<'CSV'
++reference,test
++10,10
++20,21
++30,30
++40,39
++50,50
++CSV
++```
+@@ -276,2 +285,4 @@ Two errors this replaces:
+-The script also flags proportional bias — when the difference trends with concentration, a single
+-mean bias and its limits of agreement are misleading regardless of how tight they look.
++Here the 90% mean-bias CI (about −0.674 to 0.674) meets the margin, yet the approximate
++Bland–Altman limits of agreement are much wider (−1.386 to 1.386). The Deming slope is near
++1, but its 95% CI (0.893 to 1.069) extends outside `[0.95, 1.05]`, so this example exits **1**.
++Inspect any trend in difference versus pair mean before relying on a single bias or limits.
+diff --git a/skills/analytical-method-validation/references/statistics.md b/skills/analytical-method-validation/references/statistics.md
+index dfa649b..ca209dd 100644
+--- a/skills/analytical-method-validation/references/statistics.md
++++ b/skills/analytical-method-validation/references/statistics.md
+@@ -0,0 +1 @@
++<!-- Modified by pi-workbench: qualify regression, agreement and mean equivalence. -->
+@@ -4,2 +5,2 @@ Every method in this file is implemented in `scripts/_common.py` using only the
+-Distribution functions are computed from the regularised incomplete beta and gamma functions, and the
+-implementations are checked against published quantiles in `tests/analytical-method-validation/`.
++Distribution functions use regularised incomplete beta and gamma functions. For offline paired
++comparison checks in this bundle, see `tests/research_methods.py` at the project root.
+@@ -154 +155 @@ Consequences for practice:
+-### Ordinary least squares is the wrong regression here
++### Choose a regression from the error model
+@@ -156,3 +157,2 @@ Consequences for practice:
+-OLS assumes the x values are known without error. In a method comparison both procedures have
+-measurement error, and ignoring the error in x biases the slope toward zero — a regression-dilution
+-effect that manufactures apparent proportional bias where none exists.
++Ordinary least squares (OLS) treats the reference x as fixed. Appreciable independent error in
++x can attenuate the slope. Do not select the regression that looks closest to the identity line.
+@@ -160,3 +160,7 @@ effect that manufactures apparent proportional bias where none exists.
+-**Deming regression** accounts for error in both variables given `λ`, the ratio of error variances.
+-With `λ = 1` (equal precision) it reduces to orthogonal regression. Standard errors here come from a
+-jackknife, which avoids distributional assumptions about the slope.
++**Deming regression** allows error in x and y. Here `λ = var(test error) / var(reference error)`,
++not the ratio of the observed spreads across items. Check the convention in other software.
++`λ = 1` gives orthogonal regression. The simple model assumes a linear relation and constant
++error variances; changing precision may call for a weighted errors-in-variables model. Report
++the source of λ. The approximate t intervals use leave-one-pair-out jackknife standard errors
++conditional on λ; they do not propagate uncertainty in its estimate. If any refit is undefined,
++the script reports no interval rather than silently dropping that refit.
+@@ -164,7 +168,4 @@ jackknife, which avoids distributional assumptions about the slope.
+-**Passing–Bablok** is non-parametric: the slope is a shifted median of all pairwise slopes, with a
+-rank-based confidence interval. It assumes no distribution, tolerates outliers, and is the usual
+-choice in clinical method comparison. Its confidence intervals are wider, honestly reflecting what
+-the data support.
+-
+-Report both. Agreement between them is reassuring; disagreement points to outliers or to a
+-distributional problem worth understanding before concluding anything.
++**Passing–Bablok** uses a shifted median of pairwise slopes and a rank-based slope interval.
++It avoids specifying λ but needs independent pairs, a linear relation and compatible error
++distributions. This implementation excludes slopes of −1 and does not extrapolate unsupported
++confidence ranks. A difference between regressions merits checking outliers and model assumptions.
+@@ -178,4 +179,4 @@ procedures are on the same sample: mean difference (bias) and limits of agreemen
+-Two cautions. The limits of agreement are themselves estimates with confidence intervals, which are
+-wide for small n — the script reports the half-width. And if the difference trends with
+-concentration, a single mean bias and its limits are misleading no matter how tight they look; the
+-script tests for that trend and flags it.
++The limits assume approximately normal differences with stable spread. Their uncertainty can be
++large for small n; the script reports an approximate 95% CI half-width for each limit. Compare
++these estimates with pre-stated acceptable individual differences. Check the differences against
++pair means for changing bias or spread even when a trend test is non-significant.
+@@ -185,9 +186,3 @@ script tests for that trend and flags it.
+-The default reflex at a transfer is a two-sample or paired t test, and `p > 0.05` written up as "no
+-significant difference, methods equivalent". This inverts the logic. A non-significant result means
+-the data were insufficient to detect a difference — and on a transfer dataset of ten or twenty
+-samples, that outcome is close to guaranteed regardless of whether the procedures agree. The test
+-rewards small studies.
+-
+-**Two one-sided tests** invert the hypotheses to match the question. Given a pre-stated margin `δ`,
+-test both `H01: difference ≤ -δ` and `H02: difference ≥ +δ`. Rejecting both concludes equivalence.
+-Operationally: the `(1-2α)` confidence interval on the difference must lie entirely inside `±δ`.
++The paired t test asks whether mean bias differs from zero. Failing to detect a difference
++can reflect low power, not close agreement. Conversely, a small, precisely estimated bias can
++be statistically significant and still fall within a meaningful equivalence margin.
+@@ -195,4 +190,5 @@ Operationally: the `(1-2α)` confidence interval on the difference must lie enti
+-A worked contrast from `compare_methods.py`: a transfer with a consistent +1.46% bias gives a paired
+-t-test p-value below 0.0001 — a highly significant difference — while TOST establishes equivalence at
+-a ±2% margin. Both are correct. The difference is real and it is small enough not to matter. Only
+-TOST answers the question the transfer actually asks.
++**Two one-sided tests** on independent, approximately normal paired differences test the nulls
++`mean bias ≤ −δ` and `mean bias ≥ +δ`. Reject both at one-sided α only when the `(1 − 2α)`
++confidence interval for mean bias is strictly inside `(−δ, +δ)`. Touching either boundary is
++not sufficient. This does not establish interchangeability or rule out bias at particular
++points in the range. Assess those separately.
+diff --git a/skills/analytical-method-validation/scripts/_common.py b/skills/analytical-method-validation/scripts/_common.py
+index 6a2f39c..3caf0c9 100644
+--- a/skills/analytical-method-validation/scripts/_common.py
++++ b/skills/analytical-method-validation/scripts/_common.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench: check finite rows and paired comparison assumptions and uncertainty.
+@@ -569,5 +570,2 @@ def deming(
+-    In practice lambda is estimated as (SD of x replicates / SD of y replicates)
+-    squared, so equal-precision procedures give 1.
+-
+-    Ordinary least squares assumes x is error-free, which is false when
+-    comparing two measurement procedures, and biases the slope toward zero.
++    Estimate lambda as (SD of test replicates / SD of reference replicates)
++    squared. Appreciable independent error in x can attenuate an OLS slope.
+@@ -580,2 +578,2 @@ def deming(
+-    if lambda_ratio <= 0:
+-        raise InputError("lambda_ratio must be > 0")
++    if not math.isfinite(lambda_ratio) or lambda_ratio <= 0:
++        raise InputError("--lambda must be finite and > 0")
+@@ -590,5 +588,13 @@ def deming(
+-        term = syy - lambda_ratio * sxx
+-        slope = (term + math.sqrt(term * term + 4.0 * lambda_ratio * sxy * sxy)) / (
+-            2.0 * sxy
+-        )
+-        return slope, yb - slope * xb
++        # Scale by max(1, lambda) and rationalise the subtractive root near the OLS limit.
++        scale = max(1.0, lambda_ratio)
++        ratio = lambda_ratio / scale
++        term = syy / scale - ratio * sxx
++        root = math.hypot(term, 2.0 * (math.sqrt(lambda_ratio) / scale) * sxy)
++        if term < 0:
++            slope = ratio * sxy / (0.5 * root - 0.5 * term)
++        else:
++            slope = (0.5 * root + 0.5 * term) / sxy * scale
++        intercept = yb - slope * xb
++        if not (math.isfinite(slope) and math.isfinite(intercept)):
++            raise InputError("non-finite Deming fit; check measurement scale")
++        return slope, intercept
+@@ -606 +612 @@ def deming(
+-            continue
++            break  # A subset of leave-one-out fits is not a jackknife.
+@@ -609,7 +615,11 @@ def deming(
+-    if len(slopes) > 2:
+-        m = len(slopes)
+-        se_slope = math.sqrt((m - 1) / m * math.fsum((s - mean(slopes)) ** 2 for s in slopes))
+-        se_int = math.sqrt(
+-            (m - 1) / m * math.fsum((a - mean(intercepts)) ** 2 for a in intercepts)
+-        )
+-        df = m - 2
++    if len(slopes) == n:
++        def jackknife_se(values: list[float]) -> float:
++            center = mean(values)
++            return math.sqrt((n - 1) / n * math.fsum((v - center) ** 2 for v in values))
++
++        se_slope = jackknife_se(slopes)
++        se_int = jackknife_se(intercepts)
++        df = n - 2
++        t = t_ppf(0.975, df)
++        slope_ci = (slope - t * se_slope, slope + t * se_slope)
++        intercept_ci = (intercept - t * se_int, intercept + t * se_int)
+@@ -617,4 +627,2 @@ def deming(
+-        se_slope = se_int = float("nan")
+-        df = 1
+-
+-    t = t_ppf(0.975, df) if df > 0 else float("nan")
++        df = se_slope = se_int = None
++        slope_ci = intercept_ci = (None, None)
+@@ -628,2 +636,2 @@ def deming(
+-        "slope_ci95": (slope - t * se_slope, slope + t * se_slope),
+-        "intercept_ci95": (intercept - t * se_int, intercept + t * se_int),
++        "slope_ci95": slope_ci,
++        "intercept_ci95": intercept_ci,
+@@ -635,5 +643 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
+-    """Passing-Bablok regression: non-parametric, no distributional assumption.
+-
+-    Robust to outliers and does not assume a known error-variance ratio, which
+-    is why CLSI EP09-style method comparison work often prefers it.
+-    """
++    """Rank-based regression for positively associated linear data with distinct x."""
+@@ -644,0 +649,7 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
++    if n > 1000:
++        raise InputError("Passing-Bablok limited to 1000 pairs (quadratic storage)")
++    if len(set(xs)) != n:
++        raise InputError("tied reference values are unsupported")
++    xb, yb = mean(xs), mean(ys)
++    if math.fsum((x - xb) * (y - yb) for x, y in zip(xs, ys)) <= 0:
++        raise InputError("Passing-Bablok needs positive association")
+@@ -651,5 +662,5 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
+-            if dx == 0 and dy == 0:
+-                continue
+-            if dx == 0:
+-                continue  # vertical pair carries no finite slope
+-            slopes.append(dy / dx)
++            slope = dy / dx
++            if not math.isfinite(slope):
++                raise InputError("non-finite pairwise slope")
++            if slope != -1.0:
++                slopes.append(slope)
+@@ -663,11 +673,0 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
+-    def _shifted_median(offset: int) -> float:
+-        idx = n_slopes // 2 + offset
+-        if n_slopes % 2:
+-            return slopes[min(max(idx, 0), n_slopes - 1)]
+-        lo = slopes[min(max(idx - 1, 0), n_slopes - 1)]
+-        hi = slopes[min(max(idx, 0), n_slopes - 1)]
+-        return 0.5 * (lo + hi)
+-
+-    slope = _shifted_median(shift)
+-    intercept = median([y - slope * x for x, y in zip(xs, ys)])
+-
+@@ -679,3 +679,7 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
+-    lo_idx = min(max(m1 + shift - 1, 0), n_slopes - 1)
+-    hi_idx = min(max(m2 + shift - 1, 0), n_slopes - 1)
+-    slope_lo, slope_hi = slopes[lo_idx], slopes[hi_idx]
++    if m1 + shift < 1 or m2 + shift > n_slopes:
++        raise InputError("Passing-Bablok confidence ranks outside available slopes")
++    slope_lo = slopes[m1 + shift - 1]
++    slope_hi = slopes[m2 + shift - 1]
++    mid = n_slopes // 2 + shift
++    slope = slopes[mid] if n_slopes % 2 else 0.5 * slopes[mid - 1] + 0.5 * slopes[mid]
++    intercept = median([y - slope * x for x, y in zip(xs, ys)])
+@@ -683,0 +688,2 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
++    if not all(map(math.isfinite, (intercept, int_lo, int_hi))):
++        raise InputError("non-finite Passing-Bablok intercept or interval")
+@@ -691 +697 @@ def passing_bablok(xs: Sequence[float], ys: Sequence[float]) -> dict[str, Any]:
+-        "intercept_ci95": (int_lo, int_hi),
++        "intercept_ci95": (min(int_lo, int_hi), max(int_lo, int_hi)),
+@@ -725 +731,2 @@ def bland_altman(
+-        t_stat = tf.slope / tf.se_slope if tf.se_slope > 0 else float("nan")
++        if not math.isfinite(tf.slope) or not math.isfinite(tf.se_slope):
++            raise InputError("non-finite trend")
+@@ -728 +735 @@ def bland_altman(
+-            "p_value": 2.0 * (1.0 - t_cdf(abs(t_stat), tf.df)) if math.isfinite(t_stat) else float("nan"),
++            "p_value": 2.0 * t_cdf(-abs(tf.slope / tf.se_slope), tf.df) if tf.se_slope > 0 else None,
+@@ -753 +760 @@ def tost_paired(
+-    true difference lies inside +/- margin.
++    mean paired difference lies strictly inside +/- margin.
+@@ -758,2 +765,6 @@ def tost_paired(
+-    if margin <= 0:
+-        raise InputError("margin must be > 0")
++    if not math.isfinite(margin) or margin <= 0:
++        raise InputError("--margin must be finite and > 0")
++    if not 0 < alpha < 0.5:
++        raise InputError("--alpha must be between 0 and 0.5 (exclusive)")
++    if not all(map(math.isfinite, diffs)):
++        raise InputError("paired differences must be finite")
+@@ -764 +775 @@ def tost_paired(
+-    if se <= 0:
++    if se <= 0 or min(diffs) == max(diffs):
+@@ -768 +779 @@ def tost_paired(
+-    p_lower = 1.0 - t_cdf(t_lower, df)
++    p_lower = t_cdf(-t_lower, df)
+@@ -771 +782,3 @@ def tost_paired(
+-    t_crit = t_ppf(1.0 - alpha, df)
++    if alpha < t_cdf(-1e4, df):
++        raise InputError("--alpha outside the supported t quantile range")
++    t_crit = -t_ppf(alpha, df)
+@@ -857,6 +870,5 @@ def require_columns(rows: list[dict[str, str]], columns: Iterable[str]) -> None:
+-    present = set(rows[0].keys())
+-    missing = [c for c in columns if c not in present]
+-    if missing:
+-        raise InputError(
+-            f"missing required column(s): {', '.join(missing)}; found: {', '.join(sorted(present))}"
+-        )
++    required = tuple(columns)
++    for i, row in enumerate(rows, 1):
++        missing = [c for c in required if c not in row]
++        if missing:
++            raise InputError(f"row {i}: missing required column(s): {', '.join(missing)}")
+@@ -867 +879 @@ def to_float(value: str, column: str, row_index: int) -> float:
+-        return float(str(value).strip())
++        number = float(str(value).strip())
+@@ -871,0 +884,3 @@ def to_float(value: str, column: str, row_index: int) -> float:
++    if not math.isfinite(number):
++        raise InputError(f"row {row_index + 1}: column '{column}' must be finite")
++    return number
+diff --git a/skills/analytical-method-validation/scripts/compare_methods.py b/skills/analytical-method-validation/scripts/compare_methods.py
+index 88bc593..a0b8a88 100644
+--- a/skills/analytical-method-validation/scripts/compare_methods.py
++++ b/skills/analytical-method-validation/scripts/compare_methods.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench: validate comparison limits and report unavailable uncertainty.
+@@ -4,12 +5,5 @@
+-Uses the regressions that belong to method comparison -- Deming and
+-Passing-Bablok, which allow error in both measurements -- rather than ordinary
+-least squares, which assumes the comparative procedure is error-free and biases
+-the slope toward zero. Adds Bland-Altman agreement and, most importantly, a TOST
+-equivalence test.
+-
+-The default reflex at a method transfer is a t test, and "p > 0.05, no
+-significant difference" is then written up as evidence of equivalence. It is not:
+-failing to detect a difference is not the same as showing there is none, and with
+-a small transfer dataset that outcome is close to guaranteed. TOST tests the
+-hypothesis that matters -- that the true difference lies inside a pre-stated
+-acceptance margin.
++Choose the regression according to the error model. Deming and Passing-Bablok
++allow measurement error on both axes; OLS treats the reference as fixed.
++Bland-Altman estimates individual agreement. Paired TOST tests whether mean
++bias lies strictly inside a pre-stated margin; a non-significant paired t
++result alone does not establish this.
+@@ -45 +38,0 @@ from _common import (  # noqa: E402
+-    mean,
+@@ -60 +53 @@ def main() -> int:
+-        description="Compare two procedures with the statistics method comparison requires."
++        description="Compare paired measurements: mean equivalence, agreement and regression."
+@@ -64,2 +57,2 @@ def main() -> int:
+-                        help="pre-stated equivalence margin for TOST, in the units of the "
+-                             "difference (absolute, or %% when --relative is used)")
++                        help="positive finite TOST margin for the mean paired difference "
++                             "(absolute units, or %% when --relative is used)")
+@@ -69 +62 @@ def main() -> int:
+-                        help="Deming error-variance ratio var(y error)/var(x error) -- test "
++                        help="positive finite Deming error-variance ratio var(y error)/var(x error) -- test "
+@@ -71 +64 @@ def main() -> int:
+-                             "precision. Estimate it as (SD of x replicates / SD of y "
++                             "precision. Estimate it as (SD of test replicates / SD of reference "
+@@ -74 +67 @@ def main() -> int:
+-                        help="one-sided alpha for TOST (default 0.05)")
++                        help="one-sided alpha for TOST, 0 < alpha < 0.5 (default 0.05)")
+@@ -76 +69 @@ def main() -> int:
+-                        help="flag when the slope CI excludes 1 +/- this amount")
++                        help="require Deming slope 95%% CI inside 1 +/- this nonnegative tolerance")
+@@ -78,0 +72,2 @@ def main() -> int:
++    if args.slope_tolerance is not None and not 0 <= args.slope_tolerance < math.inf:
++        raise InputError("--slope-tolerance must be finite and non-negative")
+@@ -90,2 +84,0 @@ def main() -> int:
+-    # Agreement.
+-    ba = bland_altman(ref, test, relative=args.relative)
+@@ -93,7 +86,2 @@ def main() -> int:
+-
+-    # TOST on the differences that Bland-Altman used.
+-    if args.relative:
+-        diffs = [
+-            100.0 * (t - r) / (0.5 * (r + t)) for r, t in zip(ref, test)
+-        ]
+-    else:
++    try:
++        ba = bland_altman(ref, test, relative=args.relative)
+@@ -101,14 +89,13 @@ def main() -> int:
+-    tost = tost_paired(diffs, args.margin, args.alpha)
+-
+-    # The naive test, computed only to show what it does not establish.
+-    d_mean = mean(diffs)
+-    sd = ba["sd_differences"]
+-    se = sd / math.sqrt(n) if sd > 0 else float("nan")
+-    t_stat = d_mean / se if se and math.isfinite(se) and se > 0 else float("nan")
+-    p_naive = (
+-        2.0 * (1.0 - t_cdf(abs(t_stat), n - 1)) if math.isfinite(t_stat) else float("nan")
+-    )
+-
+-    # Regressions.
+-    ols = fit_linear(ref, test)
+-    dem = deming(ref, test, args.lambda_ratio)
++        if args.relative:
++            diffs = [100.0 * d / (0.5 * (r + t)) for d, r, t in zip(diffs, ref, test)]
++        tost = tost_paired(diffs, args.margin, args.alpha)
++        # The paired t test is shown only for contrast; TOST checked for positive SD.
++        sd = ba["sd_differences"]
++        t_stat = ba["bias"] / (sd / math.sqrt(n))
++        p_naive = 2.0 * t_cdf(-abs(t_stat), n - 1)
++        ols = fit_linear(ref, test)
++        if not math.isfinite(ols.slope):
++            raise InputError("non-finite regression; check measurement scale")
++        dem = deming(ref, test, args.lambda_ratio)
++    except (ArithmeticError, ValueError) as exc:
++        raise InputError("measurements outside numerical range; check units and scale") from exc
+@@ -120,0 +108,21 @@ def main() -> int:
++    lo, hi = dem["slope_ci95"]
++    if lo is None or hi is None or not (math.isfinite(lo) and math.isfinite(hi)):
++        slope_interval = "unavailable"
++        message = "Deming slope 95% CI unavailable: incomplete or non-finite jackknife"
++        if args.slope_tolerance is None:
++            note(message)
++        else:
++            findings.append(message + "; slope tolerance not demonstrated")
++    else:
++        slope_interval = f"{lo:.6g} to {hi:.6g}"
++        if args.slope_tolerance is not None:
++            lower, upper = 1.0 - args.slope_tolerance, 1.0 + args.slope_tolerance
++            if not lower <= lo <= hi <= upper:
++                findings.append(
++                    f"Deming slope 95% CI ({lo:.4g}, {hi:.4g}) is not contained in "
++                    f"[{lower:g}, {upper:g}]"
++                )
++
++    # Preserve the original machine-readable summary key for TSV/JSON consumers.
++    ols_label = "OLS slope (for contrast)" if args.format == "table" else "OLS slope (biased here)"
++    ci_label = f"{100 * (1 - 2 * args.alpha):g}% CI"
+@@ -133 +141 @@ def main() -> int:
+-        {"statistic": f"{100 * (1 - 2 * args.alpha):.0f}% CI (TOST)", "value":
++        {"statistic": f"{ci_label} (TOST)", "value":
+@@ -139 +147 @@ def main() -> int:
+-        {"statistic": "OLS slope (biased here)", "value": ols.slope},
++        {"statistic": ols_label, "value": ols.slope},
+@@ -141,2 +149 @@ def main() -> int:
+-        {"statistic": "Deming slope 95% CI", "value":
+-            f"{dem['slope_ci95'][0]:.6g} to {dem['slope_ci95'][1]:.6g}"},
++        {"statistic": "Deming slope 95% CI", "value": slope_interval},
+@@ -154 +161,3 @@ def main() -> int:
+-    if prop and math.isfinite(prop.get("p_value", float("nan"))):
++    if prop and prop["p_value"] is None and prop["slope"] != 0:
++        findings.append("difference trends exactly with pair mean; trend p-value unavailable")
++    elif prop and prop["p_value"] is not None:
+@@ -168 +177 @@ def main() -> int:
+-            f"{100 * (1 - 2 * args.alpha):.0f}% CI "
++            f"{ci_label} "
+@@ -173,9 +181,0 @@ def main() -> int:
+-    if args.slope_tolerance is not None:
+-        lo, hi = dem["slope_ci95"]
+-        target_lo, target_hi = 1.0 - args.slope_tolerance, 1.0 + args.slope_tolerance
+-        if lo < target_lo or hi > target_hi:
+-            findings.append(
+-                f"Deming slope 95% CI ({lo:.4g}, {hi:.4g}) is not contained in "
+-                f"({target_lo:g}, {target_hi:g})"
+-            )
+-
+@@ -199,2 +199,2 @@ def main() -> int:
+-        "ordinary least squares assumes the reference values carry no error, which is false in a "
+-        "method comparison; the OLS slope is shown only for contrast"
++        "OLS treats reference values as fixed; independent reference error can attenuate the "
++        "slope. Choose the regression and Deming error ratio from the measurement model"
+@@ -203,2 +203,2 @@ def main() -> int:
+-        "the equivalence margin must be pre-stated from the specification or the analytical "
+-        "target profile, never chosen after seeing the data"
++        "TOST concerns mean paired bias only. Pre-state its margin and separate individual "
++        "agreement limits; mean equivalence does not establish interchangeability"
+diff --git a/skills/exploratory-data-analysis/SKILL.md b/skills/exploratory-data-analysis/SKILL.md
+index d2f57d4..9ab9578 100644
+--- a/skills/exploratory-data-analysis/SKILL.md
++++ b/skills/exploratory-data-analysis/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench: clarify tabular tracking limits and inconclusive results. -->
+@@ -251,0 +253,11 @@ raw values, paths, and sensitive metadata out of the report.
++- For CSV/TSV, report `row_limit_reached` separately from key tracking. The
++  profile keeps the first 200,000 distinct full-row hashes. The split audit
++  tracks up to 200,000 keys each for row hashes (excluding the split column),
++  entity tokens and group tokens. The audit still rejects more than 1,000
++  distinct nonmissing values in either the group or split column.
++- When a new key cannot be stored, `duplicate_tracking_truncated` (profile) or
++  `leakage_audit.tracking_truncated` (audit) is true. Previously tracked keys
++  still count. With either row or key truncation, report duplicate and overlap
++  counts as lower bounds, never as evidence of clean splits. A split audit
++  with no flags then returns `inconclusive_truncated_scan`; a positive flag
++  still returns `potential_leakage_detected`.
+diff --git a/skills/exploratory-data-analysis/scripts/_tabular.py b/skills/exploratory-data-analysis/scripts/_tabular.py
+index 3cb1d7a..8064bb3 100644
+--- a/skills/exploratory-data-analysis/scripts/_tabular.py
++++ b/skills/exploratory-data-analysis/scripts/_tabular.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench: retain matches at the tracking cap and flag limited scans.
+@@ -16 +17 @@ from pathlib import Path
+-from typing import Any
++from typing import Any, TypeVar
+@@ -36,0 +38 @@ MAX_TRACKED_LEAKAGE_KEYS = 200_000
++_SplitKey = TypeVar("_SplitKey", str, bytes)
+@@ -358,3 +360,3 @@ def profile_table(
+-        if len(row_hashes) < MAX_TRACKED_LEAKAGE_KEYS:
+-            if fingerprint in row_hashes:
+-                duplicate_rows += 1
++        if fingerprint in row_hashes:
++            duplicate_rows += 1
++        elif len(row_hashes) < MAX_TRACKED_LEAKAGE_KEYS:
+@@ -399 +401,3 @@ def profile_table(
+-            "Duplicate counts use exact hashes only until the documented tracking cap.",
++            "The duplicate count is a lower bound: unscanned rows or untracked hashes may hide repeats."
++            if summary.truncated or duplicate_tracking_truncated
++            else "Duplicate counts compare hashes of entire rows, including any split column.",
+@@ -733,0 +738,9 @@ def audit_missingness_and_leakage(
++    def track_split(mapping: dict[_SplitKey, set[str]], key: _SplitKey, split: str) -> None:
++        nonlocal tracking_truncated
++        if key not in mapping:
++            if len(mapping) >= MAX_TRACKED_LEAKAGE_KEYS:
++                tracking_truncated = True
++                return
++            mapping[key] = set()
++        mapping[key].add(split)
++
+@@ -735 +748 @@ def audit_missingness_and_leakage(
+-        nonlocal time_parse_failures, missing_split_rows, tracking_truncated
++        nonlocal time_parse_failures, missing_split_rows
+@@ -754,4 +767 @@ def audit_missingness_and_leakage(
+-            if len(entity_splits) < MAX_TRACKED_LEAKAGE_KEYS:
+-                entity_splits.setdefault(entity_token, set()).add(split_token)
+-            elif entity_token not in entity_splits:
+-                tracking_truncated = True
++            track_split(entity_splits, entity_token, split_token)
+@@ -759,4 +769 @@ def audit_missingness_and_leakage(
+-            if len(group_splits) < MAX_TRACKED_LEAKAGE_KEYS:
+-                group_splits.setdefault(group_token, set()).add(split_token)
+-            elif group_token not in group_splits:
+-                tracking_truncated = True
++            track_split(group_splits, group_token, split_token)
+@@ -773,4 +780 @@ def audit_missingness_and_leakage(
+-        if len(row_splits) < MAX_TRACKED_LEAKAGE_KEYS:
+-            row_splits.setdefault(fingerprint, set()).add(split_token)
+-        elif fingerprint not in row_splits:
+-            tracking_truncated = True
++        track_split(row_splits, fingerprint, split_token)
+@@ -871,2 +875,9 @@ def audit_missingness_and_leakage(
+-    any_flag = any(leakage_flags.values())
+-    leakage_assessed = split_index is not None
++    limited = summary.truncated or tracking_truncated
++    if split_index is None:
++        status = "not_assessed_without_split_column"
++    elif any(leakage_flags.values()):
++        status = "potential_leakage_detected"
++    elif limited:
++        status = "inconclusive_truncated_scan"
++    else:
++        status = "not_detected_in_scanned_rows"
+@@ -882,7 +893 @@ def audit_missingness_and_leakage(
+-            "status": (
+-                "not_assessed_without_split_column"
+-                if not leakage_assessed
+-                else "potential_leakage_detected"
+-                if any_flag
+-                else "not_detected_in_scanned_rows"
+-            ),
++            "status": status,
+@@ -894,2 +899,4 @@ def audit_missingness_and_leakage(
+-                "No finding is not proof of no leakage, especially for truncated scans "
+-                "or unprovided entity/group/time roles."
++                "Limited scan: unscanned rows or untracked keys may hide further overlaps. "
++                "Zero counts do not rule out leakage."
++                if limited
++                else "No finding is not proof of no leakage, especially for unprovided entity/group/time roles."
+diff --git a/skills/scientific-critical-thinking/SKILL.md b/skills/scientific-critical-thinking/SKILL.md
+index 422860c..ad75c1e 100644
+--- a/skills/scientific-critical-thinking/SKILL.md
++++ b/skills/scientific-critical-thinking/SKILL.md
+@@ -13,0 +14 @@ metadata:
++<!-- Modified by pi-workbench: make the unit of appraisal and evidence handoff explicit. -->
+@@ -30,0 +32,8 @@ This skill should be used when:
++## Appraise a specific result
++
++- Identify the claim as descriptive, predictive or causal. Bind it to a comparator, outcome, time point and target population. Inspect the actual denominator, estimate and uncertainty at the cited location. Distinguish independent units from repeated measurements.
++- Trace study and dataset provenance across reports. Flag overlapping participants, evaluation sets or sites before treating findings as independent replication. If overlap is unknown, do not assume independence.
++- Separate unreported procedures from procedures known not to have occurred. Test how confounding, missingness, measurement, multiple analyses or a change of protocol could alter this result. Good prediction or convergence alone does not identify a cause.
++- Do not use reporting checklist totals as quality scores. Distinguish reporting completeness, risk of bias in this result and certainty across studies. If applicable, justify GRADE judgments by domain for each outcome and comparison, not for an entire paper.
++- For each claim give the source location, observations, objections, remaining scope and the smallest check that could change the judgment. Keep conflicting and inconclusive evidence visible.
++
+diff --git a/skills/scientific-writing/scripts/_common.py b/skills/scientific-writing/scripts/_common.py
+index f57d5f1..01f195e 100644
+--- a/skills/scientific-writing/scripts/_common.py
++++ b/skills/scientific-writing/scripts/_common.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: check verification dates against the calendar.
+@@ -10,0 +12 @@ from dataclasses import asdict, dataclass
++from datetime import date
+@@ -193,0 +196,10 @@ def is_nonempty_string(value: Any) -> bool:
++def is_iso_date(value: Any) -> bool:
++    """Accept only real YYYY-MM-DD dates, not compact or ISO week dates."""
++    if not isinstance(value, str):
++        return False
++    try:
++        return date.fromisoformat(value).isoformat() == value
++    except ValueError:
++        return False
++
++
+diff --git a/skills/scientific-writing/scripts/validate_authorship.py b/skills/scientific-writing/scripts/validate_authorship.py
+index ffa9f49..22e56f2 100644
+--- a/skills/scientific-writing/scripts/validate_authorship.py
++++ b/skills/scientific-writing/scripts/validate_authorship.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: require real calendar dates for declarations.
+@@ -12,0 +14 @@ from _common import (
++    is_iso_date,
+@@ -25 +26,0 @@ CONTRIBUTOR_ID_RE = re.compile(r"^K[0-9]{3,8}$")
+-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+@@ -280 +281 @@ def validate_declarations(data: dict[str, Any]) -> list[Issue]:
+-        if not DATE_RE.fullmatch(str(declaration.get("verified_on", ""))):
++        if not is_iso_date(declaration.get("verified_on")):
+diff --git a/skills/scientific-writing/scripts/validate_manifest.py b/skills/scientific-writing/scripts/validate_manifest.py
+index 088ea5f..36121a1 100644
+--- a/skills/scientific-writing/scripts/validate_manifest.py
++++ b/skills/scientific-writing/scripts/validate_manifest.py
+@@ -0,0 +1 @@
++# Modified by pi-workbench: require real calendar dates on completed verifications.
+@@ -12,0 +14 @@ from _common import (
++    is_iso_date,
+@@ -25 +26,0 @@ EVIDENCE_ID_RE = re.compile(r"^E[0-9]{3,8}$")
+-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+@@ -112,2 +113 @@ def _validate_human_gate(
+-        verified_on = gate.get("verified_on")
+-        if not isinstance(verified_on, str) or not DATE_RE.fullmatch(verified_on):
++        if not is_iso_date(gate.get("verified_on")):
+@@ -385,2 +385 @@ def validate_source_manifest(
+-            verified_on = verification.get("verified_on")
+-            if not isinstance(verified_on, str) or not DATE_RE.fullmatch(verified_on):
++            if not is_iso_date(verification.get("verified_on")):
+diff --git a/skills/uncertainty-and-units/SKILL.md b/skills/uncertainty-and-units/SKILL.md
+index 34f4539..da21c99 100644
+--- a/skills/uncertainty-and-units/SKILL.md
++++ b/skills/uncertainty-and-units/SKILL.md
+@@ -12,0 +13 @@ metadata:
++<!-- Modified by pi-workbench -->
+@@ -68 +69 @@ installs.
+-   standard, measured on the same instrument, or drawn from the same fit are correlated.
++   standard, measured on the same instrument, or drawn from the same fit may be correlated.
+@@ -71,3 +72,4 @@ installs.
+-7. **Check the linearization.** Run Monte Carlo alongside the GUM framework and apply
+-   the JCGM 101 clause 8 comparison. Report the Monte Carlo result when it fails.
+-8. **Choose `k` from the effective degrees of freedom**, not by habit.
++7. **Check the linearization.** Compare GUM and Monte Carlo intervals, investigate
++   disagreement, and verify sampling stability and model assumptions before reporting.
++8. **Justify `k` and the output distribution.** Use Welch-Satterthwaite only for
++   independent contributions, not for a correlated finite-dof model.
+@@ -164,2 +166,3 @@ python skills/uncertainty-and-units/scripts/check_plausibility.py --help
+-Runs both propagation methods on the same model and applies the JCGM 101 clause 8
+-validation test.
++Compares linearized and Monte Carlo interval endpoints on the same numerical model.
++A fixed number of trials, even the default million, does **not** verify numerical
++stabilization (JCGM 101 7.9/8.2) or validate the model.
+@@ -171,2 +174,2 @@ python skills/uncertainty-and-units/scripts/propagate_uncertainty.py \
+-  --variable "d=20.0,0.02,rectangular" \
+-  --variable "h=40.0,0.05,rectangular" \
++  --variable "d=2.0,0.002,rectangular" \
++  --variable "h=4.0,0.005,rectangular" \
+@@ -178,2 +181,12 @@ distribution is `normal`, `rectangular`, `triangular`, `arcsine`, or `exact` and
+-Monte Carlo sampling only. Correlations go in as `--correlation "a,b=0.9"`. A JSON
+-`--spec` file holds the same model for anything long-lived.
++Monte Carlo sampling only. Here mass is in g and lengths in cm. Convert inputs first:
++`--unit` and JSON variable units are labels, not dimensional checks or conversions.
++
++Supply `--correlation "a,b=0.9"` or `"correlations": [["a", "b", 0.9]]` in a JSON
++`--spec`. Pairs must name distinct inputs; coefficients must be finite in `[-1, 1]`.
++Unspecified pairs are zero. The full correlation matrix must be positive semidefinite,
++even with `--no-monte-carlo`. Perfect correlations are allowed. A nonzero correlation
++requires positive uncertainties on both inputs and infinite degrees of freedom on
++**all** inputs. Use a justified joint model instead of dropping finite `dof` to fit
++this restriction. Correlated Monte Carlo sampling assumes joint normality, which
++correlation alone cannot establish. For independent inputs `dof` affects the GUM
++coverage factor, not the fixed distributions sampled by Monte Carlo.
+@@ -184,3 +197,7 @@ over `+ - * / **` and a fixed list of functions. It is never compiled or execute
+-The report gives the estimate, `u_c`, sensitivity coefficients, the budget in percent,
+-effective degrees of freedom, `k`, `U`, both Monte Carlo coverage intervals, and the
+-verdict on whether the linearized result may be reported.
++The report gives the estimate, `u_c`, sensitivities, percentages of the sum of squared
++contributions (excluding covariance), effective degrees of freedom, `k` and `U`.
++Sampling adds equal-tail and shortest intervals. `validation.endpoint_agreement`
++compares the equal-tail endpoints with the GUM interval using half a unit in the
++last retained digit of the Monte Carlo standard uncertainty. It is `null` for zero
++sample spread. `gum_framework_validated` stays `null` and `numerical_stability_verified`
++is `false`: repeat runs and check stabilization before choosing an interval.
+@@ -190 +207,3 @@ verdict on whether the linearized result may be reported.
+-Combines components stated the way certificates and data sheets state them.
++Combines **independent** components only. Do not put correlations or covariance
++matrices in this budget. Normal or Student-t coverage is an approximation, not a
++verified probability.
+@@ -318,2 +337,2 @@ edges and assume the geometry their correlation was fitted for — see
+-| Any nonlinearity across ±2u of an input | run both, apply the clause 8 test |
+-| Relative uncertainty above ~20% on any input | Monte Carlo |
++| Any nonlinearity across ±2u of an input | compare both methods and check numerical stabilization |
++| Large relative uncertainty | check curvature and whether the input distribution stays in the physical domain |
+@@ -322,2 +341,2 @@ edges and assume the geometry their correlation was fitted for — see
+-| Asymmetric output distribution | Monte Carlo, shortest coverage interval |
+-| Correlated inputs | either, but supply the covariance matrix, not the standard uncertainties alone |
++| Asymmetric output distribution | Monte Carlo; justify an equal-tail or shortest interval |
++| Correlated inputs | supply pairwise correlations; respect the joint-model and dof limits above |
+@@ -325 +344 @@ edges and assume the geometry their correlation was fitted for — see
+-A model dominated by rectangular contributions fails the clause 8 test even when it is
++A model dominated by rectangular contributions can show disagreement even when it is
+@@ -351 +370 @@ absolute one.
+-  procedure, and the clause 8 validation test.
++  procedure, and the limits of fixed-trial endpoint comparisons.
+diff --git a/skills/uncertainty-and-units/references/gum-methodology.md b/skills/uncertainty-and-units/references/gum-methodology.md
+index 043293b..2a5059e 100644
+--- a/skills/uncertainty-and-units/references/gum-methodology.md
++++ b/skills/uncertainty-and-units/references/gum-methodology.md
+@@ -1,0 +2 @@
++<!-- Modified by pi-workbench -->
+@@ -86,6 +87,4 @@ Comparing contributions, not raw uncertainties, is what tells you where to spend
+-Correlation is not exotic. It appears whenever two inputs were calibrated against the
+-same standard, corrected with the same reference value, measured with the same
+-instrument, or derived from a common fit. Ignoring a positive correlation understates
+-u_c; ignoring a negative one overstates it. In a difference of two similar quantities
+-measured the same way, the correlation is the whole point — it is what makes the
+-difference more precise than either term.
++Check for common calibration standards, reference corrections, instruments and fit
++parameters. The sign of the covariance contribution depends on **both** the
++correlation and the sensitivity coefficients: a positive correlation increases
++uncertainty in a sum but reduces it in a difference.
+@@ -117,2 +116,3 @@ If the dominant component came from five readings, reporting k = 2 understates t
+-interval by about a quarter. The formula assumes uncorrelated inputs; with correlation
+-it is an approximation with no established validity.
++interval by about a quarter. Do not apply this independent-input formula to
++correlated inputs. The propagation CLI rejects nonzero correlations combined with
++any finite input degrees of freedom; use a justified joint model instead.
+@@ -132,2 +132,2 @@ breaks down when:
+-- an input's relative uncertainty is large (above roughly 20-30%), where the second-order
+-  terms the expansion drops are no longer negligible;
++- curvature makes second-order terms significant across the input range (large
++  relative uncertainty alone is not sufficient);
+@@ -150,2 +150,2 @@ Two intervals are defined and they differ for an asymmetric output. The
+-interval is the narrowest one containing the fraction p; it is the honest choice when
+-the output is skewed, and identical to the other when it is not.
++interval is the narrowest one containing the fraction p. Choose and document the
++interval type; these need not coincide, especially for skewed output.
+@@ -153,4 +153,3 @@ the output is skewed, and identical to the other when it is not.
+-M = 10^6 is the usual starting point for a 95% interval; JCGM 101 also defines an
+-adaptive procedure that keeps drawing until the results are stable to within the
+-numerical tolerance below. Fewer than 10^4 trials cannot resolve a 95% interval's
+-endpoints reliably.
++M = 10^6 is a starting point, not a guarantee of stable estimates. The CLI draws
++from fixed distributions; input degrees of freedom affect GUM coverage only.
++Correlated sampling assumes a jointly normal model, not arbitrary marginals.
+@@ -158 +157 @@ endpoints reliably.
+-## The validation test that decides which answer to report
++## Fixed-trial endpoint comparison versus validation
+@@ -160,3 +159,3 @@ endpoints reliably.
+-JCGM 101 clause 8 is the reason to run both methods rather than choosing one. Write u_c
+-from the GUM framework to n_dig significant digits (1 or 2) as c × 10^L. The numerical
+-tolerance is half of that last digit:
++For the JCGM 101 clause 8 comparison, round the Monte Carlo standard uncertainty
++to n_dig significant digits (1 or 2) as c × 10^L, with c an integer containing
++n_dig digits. The numerical tolerance is half of the last retained digit:
+@@ -175,6 +174,5 @@ d_high = | (y + U)      - y_high_MC |
+-If both are at or below delta, the linearization is validated and the GUM framework
+-result may be reported. If either exceeds delta, the framework is not validated for
+-this model, and the Monte Carlo result is what should be reported.
+-
+-`scripts/propagate_uncertainty.py` runs both methods and applies this test. Two
+-outcomes worth understanding:
++`scripts/propagate_uncertainty.py` compares the equal-tail endpoints from one
++fixed run. Both gaps at or below delta mean agreement **at this trial count**,
++not validation. Check numerical stabilization (JCGM 101 7.9 and 8.2, tolerance
++delta/5 for validation), model assumptions and input distributions before
++choosing what to report. Disagreement can also reflect sampling noise.
+@@ -183 +181 @@ outcomes worth understanding:
+-fails validation even though it is perfectly linear: the true output distribution is
++can show disagreement even though it is perfectly linear: the true output distribution is
+diff --git a/skills/uncertainty-and-units/scripts/_common.py b/skills/uncertainty-and-units/scripts/_common.py
+index af8f72d..c7f0b3b 100644
+--- a/skills/uncertainty-and-units/scripts/_common.py
++++ b/skills/uncertainty-and-units/scripts/_common.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench
+@@ -21,3 +22 @@ MAX_TRIALS = 5_000_000
+-# JCGM 101:2008 recommends at least 10**6 trials for a 95% coverage
+-# interval; below that the interval endpoints are dominated by sampling noise
+-# and the clause 8 comparison stops discriminating.
++# Initial sample size only; a fixed run cannot verify numerical stabilization.
+@@ -156 +155 @@ def as_finite(value: Any, *, label: str) -> float:
+-    """Coerce a JSON scalar to a finite float."""
++    """Coerce a numeric input or computed result to a finite float."""
+@@ -160 +159,4 @@ def as_finite(value: Any, *, label: str) -> float:
+-    number = float(value)
++    try:
++        number = float(value)
++    except OverflowError as exc:
++        raise CliError(f"{label} must be finite") from exc
+@@ -340,0 +343,8 @@ def load_json(value: str | os.PathLike[str]) -> Any:
++    def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
++        result = {}
++        for key, item in pairs:
++            if key in result:
++                raise CliError(f"duplicate JSON key: {key!r}")
++            result[key] = item
++        return result
++
+@@ -343 +353 @@ def load_json(value: str | os.PathLike[str]) -> Any:
+-            return json.load(handle, parse_constant=reject_constant)
++            return json.load(handle, parse_constant=reject_constant, object_pairs_hook=unique_object)
+@@ -393,2 +403,2 @@ def parse_expression(text: str) -> ast.Expression:
+-        if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
+-            raise CliError("expression constants must be numbers")
++        if isinstance(node, ast.Constant):
++            as_finite(node.value, label="expression constant")
+@@ -415 +425 @@ def parse_expression(text: str) -> ast.Expression:
+-                if abs(float(exponent.value)) > MAX_LITERAL_EXPONENT:
++                if abs(exponent.value) > MAX_LITERAL_EXPONENT:
+@@ -603,2 +613,3 @@ def welch_satterthwaite(
+-        denominator += (contribution**4) / dof
+-    if denominator <= 0:
++        # Normalize before taking fourth powers to avoid overflow and underflow.
++        denominator += (contribution / combined_uncertainty) ** 4 / dof
++    if denominator == 0:
+@@ -606 +617,2 @@ def welch_satterthwaite(
+-    return (combined_uncertainty**4) / denominator
++    as_finite(denominator, label="Welch-Satterthwaite denominator")
++    return as_finite(1.0 / denominator, label="effective degrees of freedom")
+@@ -614,2 +626,4 @@ def coverage_factor(dof: float, coverage_probability: float) -> float:
+-    tail = 0.5 * (1.0 + coverage_probability)
+-    if not math.isfinite(dof):
++    tail = 0.5 * (1.0 - coverage_probability)
++    if tail == 0.5:
++        raise CliError("coverage probability is too small to resolve")
++    if dof == math.inf:
+@@ -618 +632 @@ def coverage_factor(dof: float, coverage_probability: float) -> float:
+-        return float(NormalDist().inv_cdf(tail))
++        return -NormalDist().inv_cdf(tail)
+@@ -626 +640 @@ def coverage_factor(dof: float, coverage_probability: float) -> float:
+-    return float(student_t.ppf(tail, dof))
++    return as_finite(float(student_t.isf(tail, dof)), label="coverage factor")
+@@ -640,3 +654,3 @@ def numerical_tolerance(combined_uncertainty: float, significant_digits: int) ->
+-    # audit-units: ignore UNC003 -- u_c is a plain float here, never a ufloat
+-    decade = math.log10(combined_uncertainty)
+-    exponent = math.floor(decade) - (significant_digits - 1)
++    # Rounding to the requested precision can change the decade (e.g. 9.99 -> 10).
++    rounded = f"{combined_uncertainty:.{significant_digits - 1}e}"
++    exponent = int(rounded.split("e")[1]) - (significant_digits - 1)
+@@ -660 +674 @@ def shortest_coverage_interval(
+-    inside = int(math.floor(coverage_probability * total))
++    inside = int(math.floor(coverage_probability * total + 0.5))
+diff --git a/skills/uncertainty-and-units/scripts/check_plausibility.py b/skills/uncertainty-and-units/scripts/check_plausibility.py
+index 1f73592..789e4bd 100644
+--- a/skills/uncertainty-and-units/scripts/check_plausibility.py
++++ b/skills/uncertainty-and-units/scripts/check_plausibility.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench
+@@ -539 +540,4 @@ def orders_of_magnitude(value: float, reference: float) -> float | None:
+-    return math.log10(value / reference)
++    ratio = value / reference
++    if 0 < ratio < math.inf:
++        return math.log10(ratio)
++    return math.log10(value) - math.log10(reference)
+@@ -561 +565 @@ def evaluate_group(
+-    value = float(result.m_as("dimensionless"))
++    value = _common.as_finite(float(result.m_as("dimensionless")), label="dimensionless result")
+@@ -585,0 +590 @@ def evaluate_scale(
++    _common.as_finite(magnitude, label="characteristic scale")
+@@ -607,0 +613 @@ def evaluate_band(
++    _common.as_finite(magnitude, label="band magnitude")
+diff --git a/skills/uncertainty-and-units/scripts/convert_units.py b/skills/uncertainty-and-units/scripts/convert_units.py
+index 7fb2b94..47e0228 100644
+--- a/skills/uncertainty-and-units/scripts/convert_units.py
++++ b/skills/uncertainty-and-units/scripts/convert_units.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench
+@@ -107 +108 @@ def convert(
+-        return quantity.to(target, *contexts, **parameters)
++        result = quantity.to(target, *contexts, **parameters)
+@@ -119,0 +121,5 @@ def convert(
++    except ArithmeticError as exc:
++        raise CliError(f"conversion outside the numeric domain: {exc}") from exc
++    # audit-units: ignore UNIT003 -- result is already in the target unit
++    _common.as_finite(float(result.magnitude), label="converted value")
++    return result
+@@ -145 +151 @@ def propagate(
+-    return abs(derivative) * uncertainty
++    return _common.as_finite(abs(derivative) * uncertainty, label="propagated uncertainty")
+diff --git a/skills/uncertainty-and-units/scripts/propagate_uncertainty.py b/skills/uncertainty-and-units/scripts/propagate_uncertainty.py
+index 53e0920..a4e3973 100644
+--- a/skills/uncertainty-and-units/scripts/propagate_uncertainty.py
++++ b/skills/uncertainty-and-units/scripts/propagate_uncertainty.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench
+@@ -6,3 +7,2 @@ best estimates. A Monte Carlo run (JCGM 101:2008) propagates the distributions
+-themselves. Clause 8 of JCGM 101 turns the difference between the two into a
+-pass/fail check on whether the linearization was allowed to begin with. This
+-CLI runs both and reports that check.
++themselves. This fixed-trial comparison of interval endpoints does not verify
++numerical stabilization (JCGM 101, 7.9 and 8.2) or validate the model.
+@@ -126,0 +127,8 @@ def gum_framework(
++    if correlations:
++        correlation_factor(variables, correlations)
++        if any(math.isfinite(entry["dof"]) for entry in variables):
++            raise CliError(
++                "correlated inputs with finite degrees of freedom need a joint model; "
++                "independent-input Welch-Satterthwaite does not apply"
++            )
++
+@@ -132 +140 @@ def gum_framework(
+-    value = float(getattr(result, "nominal_value", result))
++    value = _common.as_finite(getattr(result, "nominal_value", result), label="model value")
+@@ -138 +146,3 @@ def gum_framework(
+-        contribution = sensitivity * entry["standard_uncertainty"]
++        contribution = _common.as_finite(
++            sensitivity * entry["standard_uncertainty"], label=f"{entry['name']} contribution"
++        )
+@@ -141,16 +151,12 @@ def gum_framework(
+-    independent = sum(item["contribution"] ** 2 for item in inputs)
+-    by_name = {item["name"]: item for item in inputs}
+-    covariance_term = 0.0
+-    for (first, second), coefficient in correlations.items():
+-        left = by_name[first]
+-        right = by_name[second]
+-        covariance_term += (
+-            2.0
+-            * left["sensitivity"]
+-            * right["sensitivity"]
+-            * coefficient
+-            * left["standard_uncertainty"]
+-            * right["standard_uncertainty"]
+-        )
+-    variance = independent + covariance_term
+-    if variance < 0:
++    by_name = {item["name"]: item["contribution"] for item in inputs}
++    independent = _common.as_finite(
++        sum(c * c for c in by_name.values()), label="independent variance"
++    )
++    if independent == 0 and any(by_name.values()):
++        raise CliError("variance underflow; rescale the measurement model")
++    covariance_term = sum(
++        2.0 * coefficient * by_name[first] * by_name[second]
++        for (first, second), coefficient in correlations.items()
++    )
++    variance = _common.as_finite(independent + covariance_term, label="combined variance")
++    if variance < -1e-12 * independent:
+@@ -161 +167 @@ def gum_framework(
+-    combined = math.sqrt(variance)  # audit-units: ignore UNC003 -- plain float
++    combined = math.sqrt(max(variance, 0.0))  # audit-units: ignore UNC003 -- plain float
+@@ -171 +177 @@ def gum_framework(
+-    effective_dof = _common.welch_satterthwaite(
++    effective_dof = math.inf if correlations else _common.welch_satterthwaite(
+@@ -175 +181 @@ def gum_framework(
+-    expanded = factor * combined
++    expanded = _common.as_finite(factor * combined, label="expanded uncertainty")
+@@ -189 +195,4 @@ def gum_framework(
+-        "coverage_interval": [value - expanded, value + expanded],
++        "coverage_interval": [
++            _common.as_finite(value - expanded, label="lower endpoint"),
++            _common.as_finite(value + expanded, label="upper endpoint"),
++        ],
+@@ -217,7 +226,4 @@ def _draw(rng: Any, entry: dict[str, Any], trials: int) -> Any:
+-def _draw_correlated(
+-    rng: Any,
+-    variables: list[dict[str, Any]],
+-    correlations: dict[tuple[str, str], float],
+-    trials: int,
+-) -> dict[str, Any]:
+-    """Sample jointly normal inputs from a correlation matrix."""
++def correlation_factor(
++    variables: list[dict[str, Any]], correlations: dict[tuple[str, str], float]
++) -> tuple[list[str], Any]:
++    """Check the complete matrix even when only linear propagation is requested."""
+@@ -225 +231,4 @@ def _draw_correlated(
+-    import numpy as np
++    try:
++        import numpy as np
++    except ImportError as exc:
++        raise CliError(f"NumPy is unavailable; install with `{_common.PINNED_INSTALL}`") from exc
+@@ -230,7 +239,3 @@ def _draw_correlated(
+-        entry = by_name[name]
+-        if entry["distribution"] != "normal":
+-            raise CliError(
+-                f"{name}: correlated Monte Carlo sampling requires a normal "
+-                "distribution; declare an uncorrelated model or supply normals"
+-            )
+-        if entry["standard_uncertainty"] <= 0:
++        if name not in by_name:
++            raise CliError(f"correlation references unknown variable {name!r}")
++        if by_name[name]["standard_uncertainty"] <= 0:
+@@ -242,0 +248,2 @@ def _draw_correlated(
++        if first == second or not math.isfinite(coefficient) or not -1 <= coefficient <= 1:
++            raise CliError("correlations require distinct inputs and finite r in [-1, 1]")
+@@ -244,0 +252,2 @@ def _draw_correlated(
++    # Preserve seeded draws for positive definite matrices. Perfect correlation
++    # is also valid, but a singular matrix has no ordinary Cholesky factor.
+@@ -246,6 +255,16 @@ def _draw_correlated(
+-        factor = np.linalg.cholesky(matrix)
+-    except np.linalg.LinAlgError as exc:
+-        raise CliError(
+-            "the correlation matrix is not positive definite; the supplied "
+-            "coefficients cannot come from a single joint distribution"
+-        ) from exc
++        return involved, np.linalg.cholesky(matrix)
++    except np.linalg.LinAlgError:
++        eigenvalues, vectors = np.linalg.eigh(matrix)
++        if eigenvalues.min() < -1e-12 * size:
++            raise CliError("the correlation matrix is not positive semidefinite") from None
++        # audit-units: ignore UNC003 -- numeric eigenvalues, not uncertain inputs
++        return involved, vectors * np.sqrt(np.maximum(eigenvalues, 0.0))
++
++
++def _draw_correlated(
++    rng: Any,
++    variables: list[dict[str, Any]],
++    correlations: dict[tuple[str, str], float],
++    trials: int,
++) -> dict[str, Any]:
++    """Sample a jointly normal distribution, including perfect correlations."""
+@@ -253 +272,10 @@ def _draw_correlated(
+-    standard = rng.standard_normal((size, trials))
++    involved, factor = correlation_factor(variables, correlations)
++    by_name = {entry["name"]: entry for entry in variables}
++    index = {name: position for position, name in enumerate(involved)}
++    for name in involved:
++        if by_name[name]["distribution"] != "normal":
++            raise CliError(
++                f"{name}: correlated Monte Carlo sampling requires a jointly normal "
++                "model; other joint distributions need a separate sampler"
++            )
++    standard = rng.standard_normal((len(involved), trials))
+@@ -291,6 +319,11 @@ def monte_carlo(
+-    if correlations:
+-        samples = _draw_correlated(rng, variables, correlations, trials)
+-    else:
+-        samples = {
+-            entry["name"]: _draw(rng, entry, trials) for entry in variables
+-        }
++    try:
++        if correlations:
++            samples = _draw_correlated(rng, variables, correlations, trials)
++        else:
++            samples = {entry["name"]: _draw(rng, entry, trials) for entry in variables}
++    except CliError:
++        raise
++    except (ArithmeticError, ValueError) as exc:
++        raise CliError(f"cannot sample Monte Carlo inputs: {exc}") from exc
++    if any(not np.isfinite(sample).all() for sample in samples.values()):
++        raise CliError("Monte Carlo input draws must be finite")
+@@ -312,4 +345,9 @@ def monte_carlo(
+-    symmetric = (
+-        float(np.quantile(ordered, tail)),
+-        float(np.quantile(ordered, 1.0 - tail)),
+-    )
++    # Even finite draws can overflow when reduced to a mean or variance.
++    with np.errstate(over="ignore", invalid="ignore"):
++        mean = _common.as_finite(float(np.mean(drawn)), label="Monte Carlo mean")
++        standard = _common.as_finite(float(np.std(drawn, ddof=1)), label="Monte Carlo uncertainty")
++        median = _common.as_finite(float(np.median(drawn)), label="Monte Carlo median")
++        symmetric = [
++            _common.as_finite(float(np.quantile(ordered, p)), label="Monte Carlo endpoint")
++            for p in (tail, 1.0 - tail)
++        ]
+@@ -320,3 +358,4 @@ def monte_carlo(
+-        "mean": float(np.mean(drawn)),
+-        "standard_uncertainty": float(np.std(drawn, ddof=1)),
+-        "median": float(np.median(drawn)),
++        "mean": mean,
++        "standard_uncertainty": standard,
++        "median": median,
++        "numerical_stability_verified": False,
+@@ -324 +363 @@ def monte_carlo(
+-        "probabilistically_symmetric_interval": list(symmetric),
++        "probabilistically_symmetric_interval": symmetric,
+@@ -332 +371 @@ def validate_linearization(
+-    """Apply the JCGM 101:2008 clause 8 comparison of the two coverage intervals."""
++    """Compare endpoints, without claiming validation from a fixed trial count."""
+@@ -334 +373 @@ def validate_linearization(
+-    combined = framework["combined_standard_uncertainty"]
++    combined = sampling["standard_uncertainty"]
+@@ -340 +379,3 @@ def validate_linearization(
+-            "note": "combined standard uncertainty is zero; no comparison is defined",
++            "endpoint_agreement": None,
++            "numerical_stability_verified": False,
++            "note": "Monte Carlo standard uncertainty is zero; no comparison is defined",
+@@ -345,3 +386,3 @@ def validate_linearization(
+-    low_gap = abs(guf_low - mc_low)
+-    high_gap = abs(guf_high - mc_high)
+-    validated = low_gap <= tolerance and high_gap <= tolerance
++    low_gap = _common.as_finite(abs(guf_low - mc_low), label="lower endpoint difference")
++    high_gap = _common.as_finite(abs(guf_high - mc_high), label="upper endpoint difference")
++    agree = low_gap <= tolerance and high_gap <= tolerance
+@@ -353 +394,3 @@ def validate_linearization(
+-        "gum_framework_validated": validated,
++        "endpoint_agreement": agree,
++        "gum_framework_validated": None,
++        "numerical_stability_verified": False,
+@@ -355,5 +398,3 @@ def validate_linearization(
+-            "linearization reproduces the Monte Carlo coverage interval to within "
+-            "the numerical tolerance"
+-            if validated
+-            else "linearization does not reproduce the Monte Carlo coverage "
+-            "interval; report the Monte Carlo result"
++            ("endpoints agree" if agree else "endpoints disagree")
++            + " in this fixed-trial run. Check numerical stabilization (JCGM 101 "
++            "7.9 and 8.2), input distributions and the model before reporting."
+@@ -380,2 +421,2 @@ def collect_warnings(
+-            "inputs are correlated, so the Welch-Satterthwaite effective degrees "
+-            "of freedom (JCGM 100:2008 annex G) does not strictly apply"
++            "correlation alone does not specify the joint distribution; the "
++            "correlated Monte Carlo sampler assumes a jointly normal model"
+@@ -388 +429 @@ def collect_warnings(
+-            "contributions; the other inputs barely affect the result"
++            "contributions before covariance is included"
+@@ -399,2 +440 @@ def collect_warnings(
+-            relative = item["standard_uncertainty"] / abs(item["value"])
+-            if relative > 0.3:
++            if item["standard_uncertainty"] > 0.3 * abs(item["value"]):
+@@ -402,3 +442,2 @@ def collect_warnings(
+-                    f"{item['name']} has a relative standard uncertainty of "
+-                    f"{relative * 100:.0f}%; first-order expansion is unreliable "
+-                    "at that width"
++                    f"{item['name']} has relative standard uncertainty above 30%; "
++                    "check model curvature and input support"
+@@ -406,0 +446,5 @@ def collect_warnings(
++        if any(item["dof"] is not None for item in framework["inputs"]):
++            warnings.append(
++                "finite input degrees of freedom affect the GUM coverage factor "
++                "but are not sampled: Monte Carlo uses the declared fixed distributions"
++            )
+@@ -410,3 +454,2 @@ def collect_warnings(
+-                f"{_common.RECOMMENDED_TRIALS} JCGM 101:2008 recommends for a 95% "
+-                "coverage interval; the clause 8 comparison is partly measuring "
+-                "sampling noise"
++                f"{_common.RECOMMENDED_TRIALS} initial trial-count guideline; "
++                "sampling noise can affect endpoint agreement"
+@@ -416 +459,3 @@ def collect_warnings(
+-            shift = abs(sampling["mean"] - framework["value"]) / combined
++            shift = _common.as_finite(
++                abs(sampling["mean"] - framework["value"]) / combined, label="Monte Carlo mean shift"
++            )
+@@ -420 +465 @@ def collect_warnings(
+-                    f"{shift:.2f} u_c, which indicates a nonlinear model"
++                    f"{shift:.2f} u_c; check nonlinearity and sampling noise"
+@@ -464 +509 @@ def render_markdown(document: dict[str, Any]) -> str:
+-            "## Monte Carlo propagation (JCGM 101:2008)",
++            "## Fixed-trial Monte Carlo propagation (numerical stability not verified)",
+@@ -477,2 +522,4 @@ def render_markdown(document: dict[str, Any]) -> str:
+-    if validation and validation.get("gum_framework_validated") is not None:
+-        verdict = "PASS" if validation["gum_framework_validated"] else "FAIL"
++    if validation and validation["endpoint_agreement"] is None:
++        lines += ["", validation["note"]]
++    elif validation:
++        verdict = "AGREE" if validation["endpoint_agreement"] else "DISAGREE"
+@@ -481 +528 @@ def render_markdown(document: dict[str, Any]) -> str:
+-            "## Linearization check (JCGM 101:2008 clause 8)",
++            "## Fixed-trial interval comparison (not full JCGM validation)",
+@@ -487 +534 @@ def render_markdown(document: dict[str, Any]) -> str:
+-            f"- Verdict: **{verdict}** - {validation['note']}",
++            f"- Endpoints: **{verdict}** - {validation['note']}",
+@@ -499 +546 @@ def build_parser() -> argparse.ArgumentParser:
+-            "framework and Monte Carlo sampling, then check the linearization."
++            "framework and fixed-trial Monte Carlo sampling, then compare endpoints."
+@@ -518 +565 @@ def build_parser() -> argparse.ArgumentParser:
+-        help="correlation coefficient between two inputs; repeatable",
++        help="pairwise correlation; nonzero correlations require infinite input dof",
+@@ -545 +592 @@ def build_parser() -> argparse.ArgumentParser:
+-        help="significant digits retained in u_c for the clause 8 tolerance",
++        help="significant digits in the Monte Carlo uncertainty for the endpoint tolerance",
+@@ -573,0 +621,4 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
++    if any(key in spec for key in ("correlation_matrix", "covariance_matrix", "covariance")):
++        raise CliError("supply correlations as [name_a, name_b, r] pairs, not a matrix")
++    if not isinstance(spec.get("variables", []), list):
++        raise CliError("variables must be a list")
+@@ -590,0 +642,2 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
++    if not isinstance(spec.get("correlations", []), list):
++        raise CliError("correlations must be a list of [name_a, name_b, r] pairs")
+@@ -600,0 +654,2 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
++        if first == second:
++            raise CliError("a variable cannot be correlated with itself")
+@@ -609,2 +664,2 @@ def run(arguments: argparse.Namespace) -> dict[str, Any]:
+-        if coefficient != 0.0:
+-            correlations[key] = coefficient
++        correlations[key] = coefficient
++    correlations = {pair: r for pair, r in correlations.items() if r != 0.0}
+diff --git a/skills/uncertainty-and-units/scripts/uncertainty_budget.py b/skills/uncertainty-and-units/scripts/uncertainty_budget.py
+index 3882fa4..990bd1d 100644
+--- a/skills/uncertainty-and-units/scripts/uncertainty_budget.py
++++ b/skills/uncertainty-and-units/scripts/uncertainty_budget.py
+@@ -1,0 +2 @@
++# Modified by pi-workbench
+@@ -121 +122 @@ def normalize_component(raw: Any, index: int, measurand: float | None) -> dict[s
+-    standard = value / divisor
++    standard = _common.as_finite(value / divisor, label=f"{label} standard uncertainty")
+@@ -134 +135 @@ def normalize_component(raw: Any, index: int, measurand: float | None) -> dict[s
+-        "contribution": sensitivity * standard,
++        "contribution": _common.as_finite(sensitivity * standard, label=f"{label} contribution"),
+@@ -142,0 +144,2 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
++    if any(spec.get(key) for key in ("correlations", "correlation_matrix", "covariance", "covariance_matrix")):
++        raise CliError("this budget combines independent components only; use a joint model")
+@@ -158,2 +161,3 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
+-    variance = sum(item["contribution"] ** 2 for item in components)
+-    combined = math.sqrt(variance)
++    combined = _common.as_finite(
++        math.hypot(*(item["contribution"] for item in components)), label="combined uncertainty"
++    )
+@@ -162 +166 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
+-            (item["contribution"] ** 2) / variance if variance > 0 else 0.0
++            (item["contribution"] / combined) ** 2 if combined > 0 else 0.0
+@@ -177 +181 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
+-    expanded = factor * combined
++    expanded = _common.as_finite(factor * combined, label="expanded uncertainty")
+@@ -194,2 +198,2 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
+-            measurand_value - expanded,
+-            measurand_value + expanded,
++            _common.as_finite(measurand_value - expanded, label="lower endpoint"),
++            _common.as_finite(measurand_value + expanded, label="upper endpoint"),
+@@ -198 +202,3 @@ def build_budget(spec: dict[str, Any], coverage_override: float | None) -> dict[
+-            result["relative_standard_uncertainty"] = combined / abs(measurand_value)
++            result["relative_standard_uncertainty"] = _common.as_finite(
++                combined / abs(measurand_value), label="relative standard uncertainty"
++            )
+@@ -208 +214,4 @@ def collect_warnings(budget: dict[str, Any]) -> list[str]:
+-    warnings: list[str] = []
++    warnings = [
++        "this budget assumes independent components and a suitable output "
++        "distribution; normal or Student-t coverage is not verified"
++    ]
+@@ -304 +313 @@ def render_markdown(budget: dict[str, Any]) -> str:
+-        "`propagate_uncertainty.py --correlation` when they are not.",
++        "a joint uncertainty model for correlated inputs.",

@@ -150,6 +150,14 @@ The [research routing table](WORKFLOWS.ko.md#research--연구학술) and [eviden
 - Pi 1.10.0 loader, scripted session and editor checks pass. `npm run test:measurement` passes seven harness tests. The four new requests in `tests/routing-requests.json` are development cases (Korean bibliography, claim audit, screening and translation only), not new observations of a live model. No claim of improved routing or scientific performance is made.
 - Not checked: external API behavior, paid tools, actual submissions, clinical decisions, all specialist runtimes or model judgment of whether a source supports a claim. Strict mode checks the recorded declarations, markers and hashes, not the truth of a paper.
 
+## Selective K-Dense updates (unreleased)
+
+See the [comparison and adopted changes](KDENSE_REVIEW.ko.md). The 280 specialists and the Kalaris base are unchanged in scope. Three formerly index-only specialists are shared across research, vision and manufacturing (59 catalog entries, 25 in research, eight native routers). Patch verification reverses the consolidated changes to the original locked bytes. K-Dense `157fc7be`'s MIT notice matches the preserved upstream-a notice byte for byte.
+
+- `npm run test:research:isolated -- --offline` with uv 0.13.5 and Python 3.12.15: 88 tests across 15 skill environments. `npm run test:research` with all test dependencies present: the same 88 pass. `npm test` includes the 53 standard-library cases, not the 35 numerical cases. A pandas deprecation warning from statsmodels remains. Test pins are independent of upstream installation examples.
+- With 200,001 distinct train IDs followed by one matching test row and one repeated train row, `--max-rows 201000` and no group column, the EDA scripts found one duplicate and one cross-split entity and retained the truncation flag. The small-cap fixture also covers group overlap and inconclusive scans. Tests preserve the prior B/A interleaved allocation for seed 1, exercise API errors vs real empty results and reject February 30.
+- Real Pi 1.10.0 loader, scripted session and editor checks, seven measurement-harness tests and three targeted umbrella integration tests passed. The sample prompts check routing metadata, not model behavior. No remote scientific service, production measurement or study outcome was validated. The scenario procedure is guidance, not a predictor or an experimental loop.
+
 ## Limits of this validation
 
 - OMP is tested against the common extension contract and its array-shaped `systemPrompt`; the OMP binary itself was not installed or run.

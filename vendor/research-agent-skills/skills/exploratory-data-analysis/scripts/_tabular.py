@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: retain matches at the tracking cap and flag limited scans.
 """Bounded, redacted tabular profiling and EDA sensitivity calculations."""
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from _common import (
     DEFAULT_MAX_ROWS,
@@ -34,6 +35,7 @@ DISTRIBUTION_SAMPLE_SIZE = 4096
 MAX_DISTRIBUTION_COLUMNS = 64
 MAX_DISTINCT_GROUPS = 1000
 MAX_TRACKED_LEAKAGE_KEYS = 200_000
+_SplitKey = TypeVar("_SplitKey", str, bytes)
 
 
 @dataclass
@@ -355,9 +357,9 @@ def profile_table(
             "\0".join(row).encode("utf-8", errors="surrogatepass"),
             digest_size=16,
         ).digest()
-        if len(row_hashes) < MAX_TRACKED_LEAKAGE_KEYS:
-            if fingerprint in row_hashes:
-                duplicate_rows += 1
+        if fingerprint in row_hashes:
+            duplicate_rows += 1
+        elif len(row_hashes) < MAX_TRACKED_LEAKAGE_KEYS:
             row_hashes.add(fingerprint)
         else:
             duplicate_tracking_truncated = True
@@ -396,7 +398,9 @@ def profile_table(
         "limitations": [
             "Dtypes are inferred from scanned text and are not a data dictionary.",
             "Quantiles use a deterministic bounded sample when numeric counts exceed the sample limit.",
-            "Duplicate counts use exact hashes only until the documented tracking cap.",
+            "The duplicate count is a lower bound: unscanned rows or untracked hashes may hide repeats."
+            if summary.truncated or duplicate_tracking_truncated
+            else "Duplicate counts compare hashes of entire rows, including any split column.",
         ],
     }
 
@@ -731,8 +735,17 @@ def audit_missingness_and_leakage(
                 counts[index] += 1
         mapping[key] = (count + 1, counts)
 
+    def track_split(mapping: dict[_SplitKey, set[str]], key: _SplitKey, split: str) -> None:
+        nonlocal tracking_truncated
+        if key not in mapping:
+            if len(mapping) >= MAX_TRACKED_LEAKAGE_KEYS:
+                tracking_truncated = True
+                return
+            mapping[key] = set()
+        mapping[key].add(split)
+
     def on_row(_row_index: int, row: list[str]) -> None:
-        nonlocal time_parse_failures, missing_split_rows, tracking_truncated
+        nonlocal time_parse_failures, missing_split_rows
         for index, value in enumerate(row):
             if is_missing(value, missing):
                 overall_missing[index] += 1
@@ -751,15 +764,9 @@ def audit_missingness_and_leakage(
             return
         if entity_index is not None and not is_missing(row[entity_index], missing):
             entity_token = stable_token(row[entity_index], kind="entity")
-            if len(entity_splits) < MAX_TRACKED_LEAKAGE_KEYS:
-                entity_splits.setdefault(entity_token, set()).add(split_token)
-            elif entity_token not in entity_splits:
-                tracking_truncated = True
+            track_split(entity_splits, entity_token, split_token)
         if group_token is not None:
-            if len(group_splits) < MAX_TRACKED_LEAKAGE_KEYS:
-                group_splits.setdefault(group_token, set()).add(split_token)
-            elif group_token not in group_splits:
-                tracking_truncated = True
+            track_split(group_splits, group_token, split_token)
         row_without_split = [
             value for index, value in enumerate(row) if index != split_index
         ]
@@ -770,10 +777,7 @@ def audit_missingness_and_leakage(
             ),
             digest_size=16,
         ).digest()
-        if len(row_splits) < MAX_TRACKED_LEAKAGE_KEYS:
-            row_splits.setdefault(fingerprint, set()).add(split_token)
-        elif fingerprint not in row_splits:
-            tracking_truncated = True
+        track_split(row_splits, fingerprint, split_token)
         if time_index is not None:
             parsed = _parse_time(row[time_index])
             if parsed is None:
@@ -868,8 +872,15 @@ def audit_missingness_and_leakage(
         "identical_row_hashes_in_multiple_splits": duplicate_row_overlap_count,
         "overlapping_split_time_interval_pairs": temporal_overlap_pairs,
     }
-    any_flag = any(leakage_flags.values())
-    leakage_assessed = split_index is not None
+    limited = summary.truncated or tracking_truncated
+    if split_index is None:
+        status = "not_assessed_without_split_column"
+    elif any(leakage_flags.values()):
+        status = "potential_leakage_detected"
+    elif limited:
+        status = "inconclusive_truncated_scan"
+    else:
+        status = "not_detected_in_scanned_rows"
     return {
         "audit_type": "missingness_group_and_split_leakage",
         "rows_scanned": summary.rows_scanned,
@@ -879,20 +890,16 @@ def audit_missingness_and_leakage(
         "missingness_by_split": partition_report(by_split, key_name="split_token"),
         "maximum_group_missingness_gaps": maximum_group_gaps,
         "leakage_audit": {
-            "status": (
-                "not_assessed_without_split_column"
-                if not leakage_assessed
-                else "potential_leakage_detected"
-                if any_flag
-                else "not_detected_in_scanned_rows"
-            ),
+            "status": status,
             **leakage_flags,
             "rows_with_missing_split": missing_split_rows,
             "unparseable_nonmissing_time_values": time_parse_failures,
             "tracking_truncated": tracking_truncated,
             "scope_warning": (
-                "No finding is not proof of no leakage, especially for truncated scans "
-                "or unprovided entity/group/time roles."
+                "Limited scan: unscanned rows or untracked keys may hide further overlaps. "
+                "Zero counts do not rule out leakage."
+                if limited
+                else "No finding is not proof of no leakage, especially for unprovided entity/group/time roles."
             ),
         },
         "missing_code_policy": {

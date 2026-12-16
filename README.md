@@ -2,7 +2,7 @@
 
 **요구사항 도출, 게임 제작, 원인·솔루션·대안 비교, 비전 AI, 제조업 SW, 코딩, 홍보 제작, 연구·학술을 하나로 묶은 Pi extension 패키지.**
 
-8개 작업 프로필에서 56개 원본 스킬을 필요한 때 선택한다. Ponytail full을 기본 코딩 방식으로 두고, ECC Search First·Anthropic Frontend Design·UI UX Pro Max·Vercel React·Context7·ast-grep·Superpowers 검증·Trail of Bits 테스트와 함께 Google Chrome의 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)(최신 웹 플랫폼 가이드·Chrome Extensions)와 [Archify](https://github.com/tt-a1i/archify)(검증된 단독 HTML 다이어그램·설명 페이지)를 제공한다. 제조·원인 분석에는 Quality-Engineering의 8D·DMAIC와 Is/Is-Not·5-Why·Fishbone·8D 보고서 작성 스킬을 쓴다. `research` 프로필은 [Research Agent Skills](https://github.com/KalarisLabs/research-agent-skills)의 281개 스킬(전문 스킬 280개와 색인 1개)을 모두 포함하고, 그중 색인과 연구 단계별 핵심 스킬 22개를 직접 선택할 수 있다.
+8개 작업 프로필에서 59개 원본 스킬을 필요한 때 선택한다. Ponytail full을 기본 코딩 방식으로 두고, ECC Search First·Anthropic Frontend Design·UI UX Pro Max·Vercel React·Context7·ast-grep·Superpowers 검증·Trail of Bits 테스트와 함께 Google Chrome의 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)(최신 웹 플랫폼 가이드·Chrome Extensions)와 [Archify](https://github.com/tt-a1i/archify)(검증된 단독 HTML 다이어그램·설명 페이지)를 제공한다. 제조·원인 분석에는 Quality-Engineering의 8D·DMAIC와 Is/Is-Not·5-Why·Fishbone·8D 보고서 작성 스킬을 쓴다. `research` 프로필은 [Research Agent Skills](https://github.com/KalarisLabs/research-agent-skills)의 281개 스킬(전문 스킬 280개와 색인 1개)을 모두 포함하고, 그중 색인 1개와 전문 스킬 24개를 직접 선택할 수 있다.
 
 원본 스킬의 참고 문서·스크립트·데이터·라이선스도 포함한다. 설치 과정에서 외부 서비스를 연결하거나 생성 API를 호출하지 않는다. 이미지·음원·영상 제작에 필요한 도구는 해당 작업을 수행할 때 사용자의 환경에 연결해야 한다.
 
@@ -92,7 +92,7 @@ Pi 1.1.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했�
 지금 접근에서 개선이 멈췄어. 목표와 평가 조건은 유지하고 문제를 다른 관점으로 재정의한 뒤 검증 가능한 가설을 만들어줘.
 ```
 
-다음 요청 한 번만 적용하려면 `/workbench skill scientific-brainstorming` 뒤에 같은 요청을 보낸다. 기존 8개 프로필·56개 스킬을 그대로 쓰며 새 명령이나 추가 서비스는 필요 없다. [절차와 적용 범위](docs/RESEARCH_FORMULATION.ko.md)를 확인할 수 있다. 현재 단계는 지침 적용이며, 연구 품질·다양성·실험 성과의 개선율은 아직 측정하지 않았다.
+다음 요청 한 번만 적용하려면 `/workbench skill scientific-brainstorming` 뒤에 같은 요청을 보낸다. 별도 명령이나 추가 서비스는 필요 없다. [절차와 적용 범위](docs/RESEARCH_FORMULATION.ko.md)를 확인할 수 있다. 현재 단계는 지침 적용이며, 연구 품질·다양성·실험 성과의 개선율은 아직 측정하지 않았다.
 
 특정 스킬을 다음 요청 한 번에만 적용하려면:
 
@@ -132,6 +132,16 @@ Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 �
 
 [근거 추적과 인계](docs/RESEARCH_EVIDENCE.ko.md)는 DOI 조회, 서지 일치, 실제 인용문 지지를 구분한다. 원고 감사에서는 `scientific-writing`의 `audit_claims.py --strict`로 검토한 문장과 근거 목록이 바뀌었는지 확인할 수 있다. 이는 원문을 읽고 주장의 타당성을 판단하는 일을 대신하지 않는다. [최초 검토와 수정 범위](docs/RESEARCH_REVIEW.ko.md)도 참고한다.
 
+[연구 계획의 전환 조건](docs/RESEARCH_SCENARIOS.ko.md)은 어떤 관찰이 나오면 기존 계획을 유지·전환·보류할지 묻는 경우에만 적용한다. 예: “검수량 한도와 최종 평가 자료는 고정하고, 새 모델을 채택하지 말아야 할 조건을 정해 줘. 실험은 하지 마.” 조건을 정하는 것만으로 실행이 시작되지 않는다.
+
+`research`·`vision`·`manufacturing`에서 다음 세 도구를 공유한다. 원본 280개 중에서 직접 선택 범위만 늘렸다. [데이터·측정 도구 선택 기준](docs/WORKFLOWS.ko.md#연구비전제조-공통-검사-기준)과 [K-Dense 비교·선별 반영 내역](docs/KDENSE_REVIEW.ko.md)을 참고한다.
+
+| 다음 요청에 쓸 명령 | 적합한 작업 | 주의 |
+|---|---|---|
+| `/workbench skill exploratory-data-analysis` | CSV/TSV 결측·중복 및 제품·로트별 분할 누수 | 검사 범위가 잘린 0건은 무누수 판정이 아니다. |
+| `/workbench skill uncertainty-and-units` | 단위 변환·표준 불확실성·상관 입력 전파 | 공동 교정 오차를 임의로 독립 처리하지 않는다. |
+| `/workbench skill analytical-method-validation` | 같은 제품의 두 정량 측정법 비교 | 평균 편향 동등성과 개별 일치 한계를 구분한다. |
+
 ## 프로필 구성
 
 | 프로필 | 목적 | 주요 스킬 |
@@ -139,24 +149,24 @@ Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 �
 | `requirements` | 기능·비기능 요구사항, 업무 규칙, 충돌, 수용 기준 | Requirements Elicitation, Problem Solving, ECC Search First |
 | `game` | 레퍼런스 판단, 게임 설계·밸런스·에셋·VFX·UI·소리 | Game Design, Create Game Assets, Game Feel, Game UI/UX, Fire & Smoke VFX, Imagegen, ElevenLabs, Ponytail |
 | `analysis` | 원인·해결책·대안 비교 | Problem Solving, Structured Root Cause Research, 분야별 진단, Is/Is-Not·5-Why·Fishbone, Verification Before Completion, Archify(요청 시 다이어그램·설명 페이지) |
-| `vision` | 촬영·라벨·분할·전처리·모델·평가·배포 분석 | NVIDIA TAO Recipe Transfer, FiftyOne Model Evaluation, Context7, Property-Based Testing |
-| `manufacturing` | 발생 원인과 검출 실패, 측정 신뢰성, 개선·관리 | 8D Problem Solving, Is/Is-Not Scoping, 5-Why Root Cause, Fishbone Analysis, 8D Report Writing(고객 제출용 초안), DMAIC, 공통 원인 분석 |
+| `vision` | 촬영·라벨·분할·전처리·모델·평가·배포 분석 | NVIDIA TAO Recipe Transfer, FiftyOne Model Evaluation, Context7, Property-Based Testing, 공통 데이터·측정 도구 |
+| `manufacturing` | 발생 원인과 검출 실패, 측정 신뢰성, 개선·관리 | 8D Problem Solving, Is/Is-Not Scoping, 5-Why Root Cause, Fishbone Analysis, 8D Report Writing(고객 제출용 초안), DMAIC, 공통 원인 분석, 공통 데이터·측정 도구 |
 | `coding` | 구현·리뷰·재사용·문서 조회·웹 플랫폼·UI·구조 검색·다이어그램·검증 | Ponytail/Review, ECC, Frontend Design, UI UX Pro Max, Modern Web Guidance, Chrome Extensions, Vercel React, Context7, ast-grep/Outline, Archify, Superpowers, Trail of Bits |
 | `promo` | 홍보 스틸컷·배너·음향·영상 | Imagegen, Create Game Assets, Frontend Design, UI UX Pro Max, ElevenLabs, Video Director |
-| `research` | 가설·문헌고찰·실험 설계·통계·논문 작성·인용 검증·투고·심사 대응, 분야별 연구 도구 | Research Agent Skills 색인, Hypothesis Generation, Literature Review, Paper Lookup, PRISMA, Experimental Design, Statistical Power/Analysis, Scientific Writing, Citation Verification, Venue Templates, Peer Review, Autoresearch 등 22개 |
+| `research` | 가설·문헌고찰·실험 설계·통계·논문 작성·인용 검증·투고·심사 대응, 분야별 연구 도구 | Research Agent Skills 색인, Hypothesis Generation, Literature Review, Paper Lookup, PRISMA, Experimental Design, Statistical Power/Analysis, Scientific Writing, Citation Verification, Venue Templates, Peer Review, Autoresearch 등 25개 |
 
 Game UI/UX는 플레이 화면의 HUD·메뉴·입력 설계용이라 `game`에만 속한다. 홍보 시안의 화면 구성은 `promo`의 Frontend Design·UI UX Pro Max가 담당한다. `scripts/check.mjs`는 스킬의 `profiles`와 프로필의 `skills` 목록이 양방향으로 일치하는지 검사한다.
 
 `comparison`은 별도 모드가 아니라 `analysis`와 분야별 프로필이 함께 사용하는 대안 비교 절차다. 게임 엔진이 정해지지 않았으므로 기본 구성은 범용이고, Three.js 전용 VFX는 적합한 프로젝트에서만 선택한다.
 
-`research`의 나머지 전문 스킬 259개(생물정보·화학·의료·물리·ML 학습/서빙·실험실 자동화·출판사 형식 등)는 카탈로그 항목이 아니라 `/workbench skill`·`list`·자동완성에는 나오지 않는다. 대신 프로필 안내와 `wb-research`가 가리키는 색인(`vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md`)에서 이름을 고르면 `vendor/research-agent-skills/skills/<name>/SKILL.md`를 읽는다. 280개를 모두 카탈로그에 넣으면 프로필 안내가 요청마다 280개 경로와 주의사항을 싣게 되므로 핵심 22개만 등록했다. 특정 전문 스킬을 확실히 쓰려면 `/workbench skill research-agent-skills` 뒤에 "scanpy 스킬로 …"처럼 이름을 적어 요청한다.
+`research`의 나머지 전문 스킬 256개(생물정보·화학·의료·물리·ML 학습/서빙·실험실 자동화·출판사 형식 등)는 카탈로그 항목이 아니라 `/workbench skill`·`list`·자동완성에는 나오지 않는다. 대신 프로필 안내와 `wb-research`가 가리키는 색인(`vendor/research-agent-skills/skills/research-agent-skills/references/catalog.md`)에서 이름을 고르면 `vendor/research-agent-skills/skills/<name>/SKILL.md`를 읽는다. 280개를 모두 카탈로그에 넣으면 프로필 안내가 요청마다 280개 경로와 주의사항을 싣게 되므로 색인을 포함한 25개만 등록했다. 특정 전문 스킬을 확실히 쓰려면 `/workbench skill research-agent-skills` 뒤에 "scanpy 스킬로 …"처럼 이름을 적어 요청한다.
 
 ## 명령
 
 | 명령 | 동작 |
 |---|---|
 | `/workbench` | 도움말 |
-| `/workbench list` | 56개 선택 가능한 원본 스킬 목록 |
+| `/workbench list` | 59개 선택 가능한 원본 스킬 목록 |
 | `/workbench list game` | 프로필별 스킬 목록 |
 | `/workbench use coding` | 현재 대화 분기의 프로필 선택 |
 | `/workbench use auto` | 기본 Pi 스킬 탐색 사용 |
@@ -240,7 +250,16 @@ Workbench 자체는 Pi와 Node.js 내장 모듈만 쓰므로 npm 설치가 필�
 
 ## 검증과 유지보수
 
-연구 도구의 표준 라이브러리 회귀 검사는 `npm test`에 포함한다(Python 3.11+). 통계 계산까지 모두 검사하려면 별도 환경에서 `npm run test:research`를 실행한다. 예: `uv run --no-project --python 3.12 --with 'statsmodels==0.14.6' --with 'pingouin>=0.6' --with matplotlib --with seaborn --with pandas --with scipy --with numpy python -B -m unittest discover -s tests -p 'research_*.py'`. 테스트는 가상 자료와 모의 응답을 사용하며 실제 학술 API를 호출하지 않는다.
+`npm test`는 연구 도구 중 표준 라이브러리로 검사 가능한 항목을 실행한다(Python 3.11+, uv 설치·호출 없음). 전체 연구 검사는 [환경 목록](tests/research-environments.toml)에 등록된 **15개 스킬**을 대상으로 한다. 나머지 전문 스킬의 실행까지 보증하지 않는다.
+
+```bash
+npm run test:research:isolated -- --list                  # 의존성만 확인
+npm run test:research:isolated -- uncertainty-and-units    # 스킬 하나
+npm run test:research:isolated                             # 등록한 전체 스킬
+npm run test:research:isolated -- --offline                # 캐시만 사용, 없으면 실패
+```
+
+격리 실행은 `uv run --isolated --no-project`로 스킬마다 별도 Python 환경과 프로세스를 사용한다. 첫 실행에는 Python 3.12와 패키지를 내려받을 수 있다. 의존성 격리이지 OS 보안 샌드박스는 아니다. 버전은 회귀 테스트용 직접 의존성이며 사용자 환경에 설치하지 않는다. 이미 모든 패키지가 준비된 환경에서는 기존 `npm run test:research`로도 같은 검사들을 실행할 수 있다. 테스트는 가상 자료와 모의 응답을 사용하며 실제 학술 API를 호출하지 않는다.
 
 ```bash
 node scripts/check.mjs

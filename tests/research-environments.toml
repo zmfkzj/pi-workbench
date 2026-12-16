@@ -1,0 +1,52 @@
+# Test dependencies for Workbench's offline cases, not a runtime installer or transitive lock.
+python = "3.12"
+
+[skills.paper-lookup]
+tests = ["research_safety.PaperLookup"]
+
+[skills.paper-corpus-rag]
+tests = ["research_safety.PaperCorpus"]
+
+[skills.arxiv-submission]
+tests = ["research_safety.ArxivSubmission"]
+
+[skills.citation-verification]
+tests = ["research_citations.Bibliography"]
+
+[skills.literature-review]
+# requests and all service responses are mocked.
+tests = ["research_citations.Manuscript"]
+
+[skills.scientific-writing]
+tests = ["research_evidence.EvidenceHandoff"]
+
+[skills.research-knowledge-graph]
+tests = ["research_korean.KnowledgeGraphTests"]
+
+[skills.unslop-academic-writing]
+tests = ["research_korean.EnglishLinterTests"]
+
+[skills.systematic-review-prisma]
+tests = ["research_prisma.PrismaTests"]
+
+[skills.exploratory-data-analysis]
+tests = ["research_eda.BoundedTracking"]
+
+[skills.analytical-method-validation]
+tests = ["research_methods.PairedMethods"]
+
+[skills.experimental-design]
+tests = ["research_statistics.Randomization"]
+packages = ["numpy==2.5.5", "pandas==3.1.2", "pyDOE3==1.6.2"]
+
+[skills.statistical-power]
+tests = ["research_statistics.CorrelationPower", "research_statistics.SimulationSearch"]
+packages = ["numpy==2.5.5", "pandas==3.1.2", "scipy==1.18.1", "statsmodels==0.14.6"]
+
+[skills.statistical-analysis]
+tests = ["research_statistics.StatisticalAnalysis"]
+packages = ["numpy==2.5.5", "pandas==3.1.2", "scipy==1.18.1", "statsmodels==0.14.6", "pingouin==0.7.0", "matplotlib==3.11.2", "seaborn==0.13.2"]
+
+[skills.uncertainty-and-units]
+tests = ["research_uncertainty.UncertaintyCLI"]
+packages = ["numpy==2.5.5", "scipy==1.18.1", "pint==0.26.1", "uncertainties==3.2.3"]

@@ -1,6 +1,13 @@
 # K-Dense Scientific Agent Skills 도입 검토
 
-**권장: 새 묶음을 설치하기보다 현재 스킬의 오류 검출과 회귀 테스트부터 선별 이식한다.** `pi-workbench@157ecdd`와 [K-Dense 2.72.0의 main 스냅샷](https://github.com/K-Dense-AI/scientific-agent-skills/tree/157fc7be3a4b6784821be0b58fa19d69b26990e0)을 비교했다. 이 문서는 검토 결과이며 기능을 변경하지 않는다.
+**권장: 새 묶음을 설치하기보다 현재 스킬의 오류 검출과 회귀 테스트부터 선별 이식한다.** `pi-workbench@157ecdd`와 [K-Dense 2.72.0의 main 스냅샷](https://github.com/K-Dense-AI/scientific-agent-skills/tree/157fc7be3a4b6784821be0b58fa19d69b26990e0)을 비교했다. 아래 비교표는 변경 전 기준이다. 후속 반영은 다음과 같다.
+
+## C안 선별 반영
+
+- 기존 Kalaris 커밋을 유지하고 [교정 패치](../THIRD_PARTY_NOTICES.md#corrected-upstream-files) 0002·0004·0006에 반영했다. 5가지 반례는 모두 로컬 회귀 검사에 포함했다. 조회 오류는 빈 목록으로 보지 않고, 시뮬레이션의 기각 여부는 불리언만 받는다. 실패와 경고를 따로 세며 실패한 반복도 분모에 남긴다. 중복 실험군·유효하지 않은 날짜는 거부하고 기존 층별 시드 순서는 보존한다.
+- EDA는 추적 한도 이후에도 이미 등록한 키의 중복을 세고, 잘린 검사에서 발견 사항이 없으면 `inconclusive_truncated_scan`을 표시한다. [공통 데이터·측정 도구](WORKFLOWS.ko.md#연구비전제조-공통-검사-기준)를 연구·비전·제조 프로필과 자동완성에 연결했다. 불확실성 행렬·유한 자유도 및 짝지은 측정법 비교는 수치 검사도 추가했다.
+- [결과별 근거 평가](RESEARCH_EVIDENCE.ko.md#결과별-근거-평가)와 [계획 전환 절차](RESEARCH_SCENARIOS.ko.md)를 연결했다. `what-if-oracle`의 문서나 코드는 포함하지 않았다. 새 분야 스킬도 일괄 추가하지 않았다.
+- [격리 테스트](../tests/research-environments.toml)는 Workbench에서 회귀 사례를 작성한 스킬만 다룬다. 최신판 테스트 묶음이나 설치 조건을 일괄 복사하지 않았다.
 
 ## 중복과 신규 범위
 

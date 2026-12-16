@@ -10,6 +10,7 @@ metadata:
   maintainer: Kalaris Labs
   tags: measurement uncertainty, units, GUM, metrology, physics
 ---
+<!-- Modified by pi-workbench -->
 
 # Uncertainty and units
 
@@ -65,12 +66,13 @@ installs.
 4. **Convert Type B statements with the right divisor.** A certificate's expanded
    uncertainty divides by its stated `k`; rectangular limits divide by `sqrt(3)`.
 5. **Identify correlations before combining.** Inputs calibrated against the same
-   standard, measured on the same instrument, or drawn from the same fit are correlated.
+   standard, measured on the same instrument, or drawn from the same fit may be correlated.
 6. **Compute sensitivity coefficients**, and read the budget from `c_i * u(x_i)` rather
    than from the raw uncertainties.
-7. **Check the linearization.** Run Monte Carlo alongside the GUM framework and apply
-   the JCGM 101 clause 8 comparison. Report the Monte Carlo result when it fails.
-8. **Choose `k` from the effective degrees of freedom**, not by habit.
+7. **Check the linearization.** Compare GUM and Monte Carlo intervals, investigate
+   disagreement, and verify sampling stability and model assumptions before reporting.
+8. **Justify `k` and the output distribution.** Use Welch-Satterthwaite only for
+   independent contributions, not for a correlated finite-dof model.
 9. **Round the uncertainty first, then the value to the same decimal place.**
 10. **State what the `±` is** — standard or expanded, with `k`, the coverage probability,
     and the method.
@@ -161,33 +163,50 @@ python skills/uncertainty-and-units/scripts/check_plausibility.py --help
 
 ### propagate_uncertainty.py
 
-Runs both propagation methods on the same model and applies the JCGM 101 clause 8
-validation test.
+Compares linearized and Monte Carlo interval endpoints on the same numerical model.
+A fixed number of trials, even the default million, does **not** verify numerical
+stabilization (JCGM 101 7.9/8.2) or validate the model.
 
 ```bash
 python skills/uncertainty-and-units/scripts/propagate_uncertainty.py \
   --expression "m / (pi * (d / 2) ** 2 * h)" \
   --variable "m=250.0,0.05" \
-  --variable "d=20.0,0.02,rectangular" \
-  --variable "h=40.0,0.05,rectangular" \
+  --variable "d=2.0,0.002,rectangular" \
+  --variable "h=4.0,0.005,rectangular" \
   --measurand density --unit "g/cm3" --format markdown
 ```
 
 Each `--variable` is `name=value,standard_uncertainty[,distribution[,dof]]`, where the
 distribution is `normal`, `rectangular`, `triangular`, `arcsine`, or `exact` and controls
-Monte Carlo sampling only. Correlations go in as `--correlation "a,b=0.9"`. A JSON
-`--spec` file holds the same model for anything long-lived.
+Monte Carlo sampling only. Here mass is in g and lengths in cm. Convert inputs first:
+`--unit` and JSON variable units are labels, not dimensional checks or conversions.
+
+Supply `--correlation "a,b=0.9"` or `"correlations": [["a", "b", 0.9]]` in a JSON
+`--spec`. Pairs must name distinct inputs; coefficients must be finite in `[-1, 1]`.
+Unspecified pairs are zero. The full correlation matrix must be positive semidefinite,
+even with `--no-monte-carlo`. Perfect correlations are allowed. A nonzero correlation
+requires positive uncertainties on both inputs and infinite degrees of freedom on
+**all** inputs. Use a justified joint model instead of dropping finite `dof` to fit
+this restriction. Correlated Monte Carlo sampling assumes joint normality, which
+correlation alone cannot establish. For independent inputs `dof` affects the GUM
+coverage factor, not the fixed distributions sampled by Monte Carlo.
 
 The expression is parsed into an abstract syntax tree and reduced by an explicit walk
 over `+ - * / **` and a fixed list of functions. It is never compiled or executed.
 
-The report gives the estimate, `u_c`, sensitivity coefficients, the budget in percent,
-effective degrees of freedom, `k`, `U`, both Monte Carlo coverage intervals, and the
-verdict on whether the linearized result may be reported.
+The report gives the estimate, `u_c`, sensitivities, percentages of the sum of squared
+contributions (excluding covariance), effective degrees of freedom, `k` and `U`.
+Sampling adds equal-tail and shortest intervals. `validation.endpoint_agreement`
+compares the equal-tail endpoints with the GUM interval using half a unit in the
+last retained digit of the Monte Carlo standard uncertainty. It is `null` for zero
+sample spread. `gum_framework_validated` stays `null` and `numerical_stability_verified`
+is `false`: repeat runs and check stabilization before choosing an interval.
 
 ### uncertainty_budget.py
 
-Combines components stated the way certificates and data sheets state them.
+Combines **independent** components only. Do not put correlations or covariance
+matrices in this budget. Normal or Student-t coverage is an approximation, not a
+verified probability.
 
 ```bash
 python skills/uncertainty-and-units/scripts/uncertainty_budget.py --template > budget.json
@@ -315,14 +334,14 @@ edges and assume the geometry their correlation was fitted for — see
 | Situation | Method |
 | --- | --- |
 | Linear or near-linear model, normal-ish inputs, large dof | GUM framework alone |
-| Any nonlinearity across ±2u of an input | run both, apply the clause 8 test |
-| Relative uncertainty above ~20% on any input | Monte Carlo |
+| Any nonlinearity across ±2u of an input | compare both methods and check numerical stabilization |
+| Large relative uncertainty | check curvature and whether the input distribution stays in the physical domain |
 | Dominant rectangular or otherwise non-normal component | Monte Carlo |
 | Output bounded below (variance, concentration, squared quantity) | Monte Carlo |
-| Asymmetric output distribution | Monte Carlo, shortest coverage interval |
-| Correlated inputs | either, but supply the covariance matrix, not the standard uncertainties alone |
+| Asymmetric output distribution | Monte Carlo; justify an equal-tail or shortest interval |
+| Correlated inputs | supply pairwise correlations; respect the joint-model and dof limits above |
 
-A model dominated by rectangular contributions fails the clause 8 test even when it is
+A model dominated by rectangular contributions can show disagreement even when it is
 perfectly linear: the framework's `k = 1.96` over-covers a nearly trapezoidal output.
 The estimate and `u_c` are still right; only the interval is too wide.
 
@@ -348,7 +367,7 @@ absolute one.
 
 - `references/gum-methodology.md` — Type A and Type B evaluation, distribution divisors,
   the law of propagation, Welch-Satterthwaite, when the framework fails, the Monte Carlo
-  procedure, and the clause 8 validation test.
+  procedure, and the limits of fixed-trial endpoint comparisons.
 - `references/pint-recipes.md` — registries, offset and logarithmic units, contexts,
   boundary enforcement with `wraps` and `check`, NumPy interoperability, custom units,
   formatting.

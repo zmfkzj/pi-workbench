@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Test a set of quantities against dimensionless groups and known physical scales.
 
 Unit bookkeeping proves a calculation is dimensionally consistent. It cannot
@@ -536,7 +537,10 @@ def orders_of_magnitude(value: float, reference: float) -> float | None:
 
     if value <= 0 or reference <= 0:
         return None
-    return math.log10(value / reference)
+    ratio = value / reference
+    if 0 < ratio < math.inf:
+        return math.log10(ratio)
+    return math.log10(value) - math.log10(reference)
 
 
 def _describe(quantity: Any) -> dict[str, Any]:
@@ -558,7 +562,7 @@ def evaluate_group(
             f"{entry['name']} evaluated to {result.units:~P}, which is not "
             "dimensionless; an input carries the wrong quantity"
         )
-    value = float(result.m_as("dimensionless"))
+    value = _common.as_finite(float(result.m_as("dimensionless")), label="dimensionless result")
     return {
         "name": entry["name"],
         "symbol": entry["symbol"],
@@ -583,6 +587,7 @@ def evaluate_scale(
             f"{entry['name']} evaluated to {result.units:~P}, which cannot be "
             f"expressed in {entry['unit']}: {exc}"
         ) from exc
+    _common.as_finite(magnitude, label="characteristic scale")
     return {
         "name": entry["name"],
         "expression": entry["expression"],
@@ -605,6 +610,7 @@ def evaluate_band(
             f"{name} is {quantity.units:~P}, which cannot be compared with the "
             f"{entry['name']} band in {entry['unit']}: {exc}"
         ) from exc
+    _common.as_finite(magnitude, label="band magnitude")
     if entry["low"] <= magnitude <= entry["high"]:
         verdict, decades = "plausible", 0.0
     else:

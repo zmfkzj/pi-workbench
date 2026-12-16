@@ -67,6 +67,46 @@ class EvidenceHandoff(unittest.TestCase):
         self.sources[0]['verification']['source_opened'] = False
         self.assertTrue({'MISSING_SOURCE_LOCATOR', 'UNVERIFIED_CLAIM_EVIDENCE'} <= self.audit())
 
+    def test_source_verification_calendar_date(self):
+        verification = self.sources[0]['verification']
+        for value in ('2026-02-30', '2025-02-29', '0000-01-01', '20260228', '2026-W09-6', None):
+            with self.subTest(value=value):
+                verification['verified_on'] = value
+                self.assertEqual(self.audit(), {'INVALID_VERIFICATION_DATE'})
+        for value in ('2026-02-28', '2024-02-29'):
+            verification['verified_on'] = value
+            self.assertFalse(self.audit())
+
+    def test_completed_review_dates(self):
+        manifest = json.loads((WRITING / 'assets/manuscript_manifest_template.json').read_text())
+        manifest['study_design'] = 'synthetic'
+        for gate in ('human_verification', 'confidentiality_review'):
+            manifest[gate].update(completed=True, verified_by='synthetic')
+            for value in ('2026-02-30', '2024-02-29'):
+                with self.subTest(gate=gate, value=value):
+                    manifest[gate]['verified_on'] = value
+                    (self.root / 'draft.json').write_text(json.dumps(manifest))
+                    issues = self.call('validate_manifest.py', 'draft.json')
+                    self.assertEqual(issues, {'INVALID_VERIFICATION_DATE'} if value == '2026-02-30' else set())
+
+    def test_authorship_declaration_date(self):
+        data = json.loads((WRITING / 'assets/authorship_template.json').read_text())
+        author = data['authors'][0]
+        author.update(name='synthetic', credit_roles=['software'])
+        author['authorship_criteria'] = dict.fromkeys(author['authorship_criteria'], True)
+        data['corresponding_author_id'] = author['author_id']
+        data['accountability'].update(all_authors_approved=True, guarantor_author_ids=[author['author_id']])
+        data['ai_use'].update(human_verification_complete=True, journal_policy_checked=True)
+        for declaration in data['declarations'].values():
+            declaration.update(status='verified', verified_by='synthetic', verified_on='2024-02-29',
+                               content_sha256='a' * 64)
+        for value in ('2024-02-29', '2026-02-30', '20260228'):
+            with self.subTest(value=value):
+                data['declarations']['funding']['verified_on'] = value
+                (self.root / 'authors.json').write_text(json.dumps(data))
+                issues = self.call('validate_authorship.py', 'authors.json')
+                self.assertEqual(issues, set() if value == '2024-02-29' else {'INVALID_DECLARATION_DATE'})
+
     def test_korean_titles_with_same_number(self):
         self.assertNotIn('POSSIBLE_DUPLICATE_TITLE', self.call('check_references.py', 'sources.json'))
         self.sources[1]['title'] = unicodedata.normalize('NFD', self.sources[0]['title'])

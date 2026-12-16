@@ -1,3 +1,4 @@
+# Modified by pi-workbench: require real calendar dates for declarations.
 """Validate human authorship, CRediT roles, accountability, and AI disclosure."""
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from _common import (
     InputError,
     Issue,
     emit_report,
+    is_iso_date,
     is_nonempty_string,
     is_placeholder,
     issue,
@@ -22,7 +24,6 @@ from _common import (
 TOOL = "validate_authorship"
 AUTHOR_ID_RE = re.compile(r"^A[0-9]{3,8}$")
 CONTRIBUTOR_ID_RE = re.compile(r"^K[0-9]{3,8}$")
-DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 CREDIT_ROLES = {
     "conceptualization",
@@ -277,7 +278,7 @@ def validate_declarations(data: dict[str, Any]) -> list[Issue]:
             issues.append(
                 issue("error", "DECLARATION_VERIFIER_MISSING", item_id=declaration_id)
             )
-        if not DATE_RE.fullmatch(str(declaration.get("verified_on", ""))):
+        if not is_iso_date(declaration.get("verified_on")):
             issues.append(
                 issue("error", "INVALID_DECLARATION_DATE", item_id=declaration_id)
             )

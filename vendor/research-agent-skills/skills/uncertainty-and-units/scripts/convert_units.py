@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench
 """Convert a quantity between units, including the conversions that need a context.
 
 Wavelength to photon energy, mass to amount of substance, and energy to
@@ -104,7 +105,7 @@ def convert(
     except pint.errors.UndefinedUnitError as exc:
         raise CliError(f"unknown source unit {unit!r}") from exc
     try:
-        return quantity.to(target, *contexts, **parameters)
+        result = quantity.to(target, *contexts, **parameters)
     except pint.errors.UndefinedUnitError as exc:
         raise CliError(f"unknown target unit {target!r}") from exc
     except pint.errors.DimensionalityError as exc:
@@ -117,6 +118,11 @@ def convert(
         ) from exc
     except pint.errors.PintError as exc:
         raise CliError(f"pint could not perform the conversion: {exc}") from exc
+    except ArithmeticError as exc:
+        raise CliError(f"conversion outside the numeric domain: {exc}") from exc
+    # audit-units: ignore UNIT003 -- result is already in the target unit
+    _common.as_finite(float(result.magnitude), label="converted value")
+    return result
 
 
 def propagate(
@@ -142,7 +148,7 @@ def propagate(
     derivative = (high.magnitude - low.magnitude) / (2.0 * step)
     if not math.isfinite(derivative):
         raise CliError("the conversion is not differentiable at this value")
-    return abs(derivative) * uncertainty
+    return _common.as_finite(abs(derivative) * uncertainty, label="propagated uncertainty")
 
 
 def run(arguments: argparse.Namespace) -> dict[str, Any]:

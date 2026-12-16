@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
+# Modified by pi-workbench: validate comparison limits and report unavailable uncertainty.
 """Compare two analytical procedures for a transfer, bridging, or bias study.
 
-Uses the regressions that belong to method comparison -- Deming and
-Passing-Bablok, which allow error in both measurements -- rather than ordinary
-least squares, which assumes the comparative procedure is error-free and biases
-the slope toward zero. Adds Bland-Altman agreement and, most importantly, a TOST
-equivalence test.
-
-The default reflex at a method transfer is a t test, and "p > 0.05, no
-significant difference" is then written up as evidence of equivalence. It is not:
-failing to detect a difference is not the same as showing there is none, and with
-a small transfer dataset that outcome is close to guaranteed. TOST tests the
-hypothesis that matters -- that the true difference lies inside a pre-stated
-acceptance margin.
+Choose the regression according to the error model. Deming and Passing-Bablok
+allow measurement error on both axes; OLS treats the reference as fixed.
+Bland-Altman estimates individual agreement. Paired TOST tests whether mean
+bias lies strictly inside a pre-stated margin; a non-significant paired t
+result alone does not establish this.
 
     python3 compare_methods.py --input paired.csv --margin 2
     python3 compare_methods.py -i paired.csv --margin 2 --relative --lambda 1.0
@@ -42,7 +36,6 @@ from _common import (  # noqa: E402
     emit,
     finding,
     fit_linear,
-    mean,
     note,
     parse_rows,
     passing_bablok,
@@ -57,25 +50,27 @@ from _common import (  # noqa: E402
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Compare two procedures with the statistics method comparison requires."
+        description="Compare paired measurements: mean equivalence, agreement and regression."
     )
     parser.add_argument("--input", "-i", help="CSV/TSV/JSON with `reference` and `test`")
     parser.add_argument("--margin", type=float, required=True,
-                        help="pre-stated equivalence margin for TOST, in the units of the "
-                             "difference (absolute, or %% when --relative is used)")
+                        help="positive finite TOST margin for the mean paired difference "
+                             "(absolute units, or %% when --relative is used)")
     parser.add_argument("--relative", action="store_true",
                         help="work in percent differences relative to the pair mean")
     parser.add_argument("--lambda", dest="lambda_ratio", type=float, default=1.0,
-                        help="Deming error-variance ratio var(y error)/var(x error) -- test "
+                        help="positive finite Deming error-variance ratio var(y error)/var(x error) -- test "
                              "procedure over comparative procedure. Default 1.0 means equal "
-                             "precision. Estimate it as (SD of x replicates / SD of y "
+                             "precision. Estimate it as (SD of test replicates / SD of reference "
                              "replicates) squared")
     parser.add_argument("--alpha", type=float, default=0.05,
-                        help="one-sided alpha for TOST (default 0.05)")
+                        help="one-sided alpha for TOST, 0 < alpha < 0.5 (default 0.05)")
     parser.add_argument("--slope-tolerance", type=float, default=None,
-                        help="flag when the slope CI excludes 1 +/- this amount")
+                        help="require Deming slope 95%% CI inside 1 +/- this nonnegative tolerance")
     add_common_args(parser)
     args = parser.parse_args()
+    if args.slope_tolerance is not None and not 0 <= args.slope_tolerance < math.inf:
+        raise InputError("--slope-tolerance must be finite and non-negative")
 
     rows = parse_rows(read_input(args.input), args.input)
     require_columns(rows, ["reference", "test"])
@@ -87,37 +82,50 @@ def main() -> int:
 
     findings: list[str] = []
 
-    # Agreement.
-    ba = bland_altman(ref, test, relative=args.relative)
     unit = "%" if args.relative else "units"
-
-    # TOST on the differences that Bland-Altman used.
-    if args.relative:
-        diffs = [
-            100.0 * (t - r) / (0.5 * (r + t)) for r, t in zip(ref, test)
-        ]
-    else:
+    try:
+        ba = bland_altman(ref, test, relative=args.relative)
         diffs = [t - r for r, t in zip(ref, test)]
-    tost = tost_paired(diffs, args.margin, args.alpha)
-
-    # The naive test, computed only to show what it does not establish.
-    d_mean = mean(diffs)
-    sd = ba["sd_differences"]
-    se = sd / math.sqrt(n) if sd > 0 else float("nan")
-    t_stat = d_mean / se if se and math.isfinite(se) and se > 0 else float("nan")
-    p_naive = (
-        2.0 * (1.0 - t_cdf(abs(t_stat), n - 1)) if math.isfinite(t_stat) else float("nan")
-    )
-
-    # Regressions.
-    ols = fit_linear(ref, test)
-    dem = deming(ref, test, args.lambda_ratio)
+        if args.relative:
+            diffs = [100.0 * d / (0.5 * (r + t)) for d, r, t in zip(diffs, ref, test)]
+        tost = tost_paired(diffs, args.margin, args.alpha)
+        # The paired t test is shown only for contrast; TOST checked for positive SD.
+        sd = ba["sd_differences"]
+        t_stat = ba["bias"] / (sd / math.sqrt(n))
+        p_naive = 2.0 * t_cdf(-abs(t_stat), n - 1)
+        ols = fit_linear(ref, test)
+        if not math.isfinite(ols.slope):
+            raise InputError("non-finite regression; check measurement scale")
+        dem = deming(ref, test, args.lambda_ratio)
+    except (ArithmeticError, ValueError) as exc:
+        raise InputError("measurements outside numerical range; check units and scale") from exc
     try:
         pb = passing_bablok(ref, test)
     except InputError as exc:
         pb = None
         note(f"Passing-Bablok not computed: {exc}")
 
+    lo, hi = dem["slope_ci95"]
+    if lo is None or hi is None or not (math.isfinite(lo) and math.isfinite(hi)):
+        slope_interval = "unavailable"
+        message = "Deming slope 95% CI unavailable: incomplete or non-finite jackknife"
+        if args.slope_tolerance is None:
+            note(message)
+        else:
+            findings.append(message + "; slope tolerance not demonstrated")
+    else:
+        slope_interval = f"{lo:.6g} to {hi:.6g}"
+        if args.slope_tolerance is not None:
+            lower, upper = 1.0 - args.slope_tolerance, 1.0 + args.slope_tolerance
+            if not lower <= lo <= hi <= upper:
+                findings.append(
+                    f"Deming slope 95% CI ({lo:.4g}, {hi:.4g}) is not contained in "
+                    f"[{lower:g}, {upper:g}]"
+                )
+
+    # Preserve the original machine-readable summary key for TSV/JSON consumers.
+    ols_label = "OLS slope (for contrast)" if args.format == "table" else "OLS slope (biased here)"
+    ci_label = f"{100 * (1 - 2 * args.alpha):g}% CI"
     summary = [
         {"statistic": "n pairs", "value": n},
         {"statistic": f"mean difference ({unit})", "value": ba["bias"]},
@@ -130,16 +138,15 @@ def main() -> int:
         {"statistic": "--- equivalence ---", "value": ""},
         {"statistic": "TOST margin", "value": args.margin},
         {"statistic": "TOST p-value", "value": tost["p_value"]},
-        {"statistic": f"{100 * (1 - 2 * args.alpha):.0f}% CI (TOST)", "value":
+        {"statistic": f"{ci_label} (TOST)", "value":
             f"{tost['ci_1_minus_2alpha'][0]:.6g} to {tost['ci_1_minus_2alpha'][1]:.6g}"},
         {"statistic": "equivalent at stated margin", "value": tost["equivalent"]},
         {"statistic": "--- for contrast only ---", "value": ""},
         {"statistic": "paired t-test p (NOT equivalence)", "value": p_naive},
         {"statistic": "--- regressions ---", "value": ""},
-        {"statistic": "OLS slope (biased here)", "value": ols.slope},
+        {"statistic": ols_label, "value": ols.slope},
         {"statistic": "Deming slope", "value": dem["slope"]},
-        {"statistic": "Deming slope 95% CI", "value":
-            f"{dem['slope_ci95'][0]:.6g} to {dem['slope_ci95'][1]:.6g}"},
+        {"statistic": "Deming slope 95% CI", "value": slope_interval},
         {"statistic": "Deming intercept", "value": dem["intercept"]},
     ]
     if pb:
@@ -151,7 +158,9 @@ def main() -> int:
         ]
 
     prop = ba.get("proportional_bias")
-    if prop and math.isfinite(prop.get("p_value", float("nan"))):
+    if prop and prop["p_value"] is None and prop["slope"] != 0:
+        findings.append("difference trends exactly with pair mean; trend p-value unavailable")
+    elif prop and prop["p_value"] is not None:
         summary.append(
             {"statistic": "proportional bias p (difference vs mean)", "value": prop["p_value"]}
         )
@@ -165,19 +174,10 @@ def main() -> int:
     if not tost["equivalent"]:
         findings.append(
             f"equivalence NOT demonstrated at +/-{args.margin:g} {unit}: the "
-            f"{100 * (1 - 2 * args.alpha):.0f}% CI "
+            f"{ci_label} "
             f"({tost['ci_1_minus_2alpha'][0]:.4g}, {tost['ci_1_minus_2alpha'][1]:.4g}) is not "
             f"contained in the margin"
         )
-
-    if args.slope_tolerance is not None:
-        lo, hi = dem["slope_ci95"]
-        target_lo, target_hi = 1.0 - args.slope_tolerance, 1.0 + args.slope_tolerance
-        if lo < target_lo or hi > target_hi:
-            findings.append(
-                f"Deming slope 95% CI ({lo:.4g}, {hi:.4g}) is not contained in "
-                f"({target_lo:g}, {target_hi:g})"
-            )
 
     if args.format == "json":
         emit([{"summary": {r["statistic"]: r["value"] for r in summary
@@ -196,12 +196,12 @@ def main() -> int:
             "stated margin. Absence of a detected difference is not evidence of equivalence"
         )
     note(
-        "ordinary least squares assumes the reference values carry no error, which is false in a "
-        "method comparison; the OLS slope is shown only for contrast"
+        "OLS treats reference values as fixed; independent reference error can attenuate the "
+        "slope. Choose the regression and Deming error ratio from the measurement model"
     )
     note(
-        "the equivalence margin must be pre-stated from the specification or the analytical "
-        "target profile, never chosen after seeing the data"
+        "TOST concerns mean paired bias only. Pre-state its margin and separate individual "
+        "agreement limits; mean equivalence does not establish interchangeability"
     )
     for f in findings:
         finding(f)

@@ -3705,9 +3705,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/SKILL.md",
-      "sha256": "515d810692c37081875a71610f426de48c3e9de7b264ef841f4c7390c02cb47d",
-      "bytes": 16248,
-      "gitBlob": "f2c74939397cf16169c1a35ed8311fba9c799c74"
+      "sha256": "93bea807f2d9df9b354185205559cdf4fcfd57e3be7aad0c9ef93a21cbc6b482",
+      "bytes": 17043,
+      "gitBlob": "8c4ac0fcbc283dc27c4188bfcc7f1909e6553b6a",
+      "upstream": {
+        "sha256": "515d810692c37081875a71610f426de48c3e9de7b264ef841f4c7390c02cb47d",
+        "bytes": 16248,
+        "gitBlob": "f2c74939397cf16169c1a35ed8311fba9c799c74"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/assets/validation-protocol-template.md",
@@ -3753,9 +3759,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/references/statistics.md",
-      "sha256": "973a3eb2eef2ceda3024f0afcccfd160b8d8ee923288521421a533bc262b2c7b",
-      "bytes": 11370,
-      "gitBlob": "dfa649b8e03afa07f9de48e914c5ddba77ecab42"
+      "sha256": "93468477b3ff274794f5608911d441faacfb02362b32f5c204318c305616426a",
+      "bytes": 11284,
+      "gitBlob": "ca209dd9e5d426eb701b331a03aba84bd76d199e",
+      "upstream": {
+        "sha256": "973a3eb2eef2ceda3024f0afcccfd160b8d8ee923288521421a533bc262b2c7b",
+        "bytes": 11370,
+        "gitBlob": "dfa649b8e03afa07f9de48e914c5ddba77ecab42"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/scripts/_catalog.py",
@@ -3765,9 +3777,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/scripts/_common.py",
-      "sha256": "7b55d98405905123b90563d3a0dc6ce0367c0b88616ef32c012dcc56b04328cc",
-      "bytes": 32705,
-      "gitBlob": "6a2f39c5c1f99b229f6bc51eec33fa30d290c07c"
+      "sha256": "388fd9c40c4e74d73bd32fa311c0a5314f7bf738f270c03188e68699541ec631",
+      "bytes": 34091,
+      "gitBlob": "3caf0c98e5c44ba6e628e98fb325b8a4a1402425",
+      "upstream": {
+        "sha256": "7b55d98405905123b90563d3a0dc6ce0367c0b88616ef32c012dcc56b04328cc",
+        "bytes": 32705,
+        "gitBlob": "6a2f39c5c1f99b229f6bc51eec33fa30d290c07c"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/scripts/check_accuracy_precision.py",
@@ -3795,9 +3813,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/scripts/compare_methods.py",
-      "sha256": "54f5a7cdbccac073128a7df8a5519b04d0e215498f7542cba8a93832d6a09f1b",
-      "bytes": 9105,
-      "gitBlob": "88bc5933f294cc07f60ab45434a7b4be39ff2496"
+      "sha256": "f53c5548a76bd03f3000473adcc74ded5dc4d7c3fe200e26a42741398dd8c39d",
+      "bytes": 9751,
+      "gitBlob": "a0b8a889d97c538c6bd6e57bfb04b2d8d2e0d25c",
+      "upstream": {
+        "sha256": "54f5a7cdbccac073128a7df8a5519b04d0e215498f7542cba8a93832d6a09f1b",
+        "bytes": 9105,
+        "gitBlob": "88bc5933f294cc07f60ab45434a7b4be39ff2496"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/analytical-method-validation/scripts/plan_validation.py",
@@ -6555,9 +6579,9 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/experimental-design/SKILL.md",
-      "sha256": "dd677113f0b23d552f373f991676d30418926b4b6b0949b861f0add5744a2a12",
-      "bytes": 15504,
-      "gitBlob": "08713056b1905ee9ac8520d47644c1412c92206a",
+      "sha256": "acb920043197e011511dbe679497a1c1330674b77940f251a4e535aa3f22fed6",
+      "bytes": 15659,
+      "gitBlob": "0bee0fca5e46bf9075b37758dae281111954d1c7",
       "upstream": {
         "sha256": "f2a6f3bef5ddac313ca4b739119cd8e03a464b133b637e5fbb4561230200028d",
         "bytes": 14979,
@@ -6597,9 +6621,9 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/experimental-design/scripts/randomization.py",
-      "sha256": "f3cb7658910f68a2114b9d84f25d9b3ee44f823be7d9458b5657d53f688d3e36",
-      "bytes": 8647,
-      "gitBlob": "a27b565fe7e9914875aa7fd68f14836bc68b6542",
+      "sha256": "b761ff9abdd2e4eb25880698bb290d883459a9223115bb5d73a86ef105986ad3",
+      "bytes": 9507,
+      "gitBlob": "e309729ea039e85be17ce2b1d7eaa7209e757252",
       "upstream": {
         "sha256": "b97ddb8add2ddfffcacadb2da9bb5ca3885379f0032da95367539a991205aec2",
         "bytes": 7401,
@@ -6609,9 +6633,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/exploratory-data-analysis/SKILL.md",
-      "sha256": "fe77cbe68c8ae35b08c4650d7838020366ce02f7792a5bde01e0613bd5ac7dde",
-      "bytes": 12822,
-      "gitBlob": "d2f57d4aec0ff6a33fc247ff2abd4b7c4e7a8a9d"
+      "sha256": "79bd3d14cdca82d90b9524f9fc59ce2310989503e01835c398e94dfd15f9880c",
+      "bytes": 13718,
+      "gitBlob": "9ab957860f3870607cc57522a299a522dbfef600",
+      "upstream": {
+        "sha256": "fe77cbe68c8ae35b08c4650d7838020366ce02f7792a5bde01e0613bd5ac7dde",
+        "bytes": 12822,
+        "gitBlob": "d2f57d4aec0ff6a33fc247ff2abd4b7c4e7a8a9d"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/exploratory-data-analysis/assets/report_template.md",
@@ -6681,9 +6711,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/exploratory-data-analysis/scripts/_tabular.py",
-      "sha256": "9c25736f9e0ddcc2c74a51e9ac8e11caa9fea47b8026d3ddd047673f2f49de17",
-      "bytes": 32695,
-      "gitBlob": "3cb1d7abaeee2eebf0d0a816f8f7d0c9f11faeb0"
+      "sha256": "7f79df80f898bbfba12dd2bb40a659f3dfea110ebd95cfb22116373f3225b4b1",
+      "bytes": 33013,
+      "gitBlob": "8064bb368406364b42d4203600d35492a194c931",
+      "upstream": {
+        "sha256": "9c25736f9e0ddcc2c74a51e9ac8e11caa9fea47b8026d3ddd047673f2f49de17",
+        "bytes": 32695,
+        "gitBlob": "3cb1d7abaeee2eebf0d0a816f8f7d0c9f11faeb0"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/exploratory-data-analysis/scripts/capability_manifest.py",
@@ -12021,9 +12057,9 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/paper-lookup/scripts/paginate.py",
-      "sha256": "5e4458a9ec252fb1e1b01a8ea0393e5ca521023f99b9f1546eb93719c5f4771e",
-      "bytes": 18845,
-      "gitBlob": "046d1c033c1829a8266a0e10025385b928a15ec7",
+      "sha256": "71bc5f6672470a91b12fc99d1eb8ef99c43a341aaa4b042b279b4684d869e32d",
+      "bytes": 19853,
+      "gitBlob": "10547e7f5e794ef0fe9216edba8c9a4df744c854",
       "upstream": {
         "sha256": "98bd6ead5a1ae5ce52dec5159f7e48701d05adeadabefae4bb275c1e9b526989",
         "bytes": 17626,
@@ -15321,9 +15357,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-critical-thinking/SKILL.md",
-      "sha256": "41d802aad7c73c2977ae66af6ef2c134056c557873a9f60cc7d15854e22d460c",
-      "bytes": 11471,
-      "gitBlob": "422860c70d4ad408e49dbf638c7d5b670bff15a9"
+      "sha256": "ba44dece3f95e21b462e972eaa6a3598daa2c7bb9a2b66ad872a9111b75304ec",
+      "bytes": 12782,
+      "gitBlob": "ad75c1ed7b05b2787865952a72b6956d7b44ba09",
+      "upstream": {
+        "sha256": "41d802aad7c73c2977ae66af6ef2c134056c557873a9f60cc7d15854e22d460c",
+        "bytes": 11471,
+        "gitBlob": "422860c70d4ad408e49dbf638c7d5b670bff15a9"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-critical-thinking/references/common_biases.md",
@@ -15795,9 +15837,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/_common.py",
-      "sha256": "ef5f301a8bd71e8ca170299d44bf37f083ba4e1be88a8c193b75b30e74c3bc3d",
-      "bytes": 7670,
-      "gitBlob": "f57d5f106ee5f504179b413744456208d264eaa8"
+      "sha256": "54cdd53b55290fe7439ebb9540725ad4e388fa788b43e4709f1b81082159c282",
+      "bytes": 8057,
+      "gitBlob": "01f195e55fa0bdbf96aed6109ad44f382588c038",
+      "upstream": {
+        "sha256": "ef5f301a8bd71e8ca170299d44bf37f083ba4e1be88a8c193b75b30e74c3bc3d",
+        "bytes": 7670,
+        "gitBlob": "f57d5f106ee5f504179b413744456208d264eaa8"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/audit_claims.py",
@@ -15849,15 +15897,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/validate_authorship.py",
-      "sha256": "7e1f44ac8ad7c232cf1c34f4c51d54190ffb24230a6a0b9ceeddf6d58a2ff89d",
-      "bytes": 11498,
-      "gitBlob": "ffa9f4961bc9a61c2796c4595d6c3f7a9f03cc42"
+      "sha256": "600344edb4263d43a75d7be272cd02fb8693981cb455c388620b7d52ed5c9a60",
+      "bytes": 11520,
+      "gitBlob": "22e56f278f030e0258bcbe7a5734742f70809129",
+      "upstream": {
+        "sha256": "7e1f44ac8ad7c232cf1c34f4c51d54190ffb24230a6a0b9ceeddf6d58a2ff89d",
+        "bytes": 11498,
+        "gitBlob": "ffa9f4961bc9a61c2796c4595d6c3f7a9f03cc42"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scientific-writing/scripts/validate_manifest.py",
-      "sha256": "06c827653a095455cbf7d8a80a7a818018ed55076d3421863cff3dcb5e031750",
-      "bytes": 14514,
-      "gitBlob": "088ea5f1a41b3f78fd87bbe5aa355a3d9455e8bc"
+      "sha256": "d7b5d5b5b0863f4508155dac0031fd098ba506630c3377c68eb0683086800ddd",
+      "bytes": 14405,
+      "gitBlob": "36121a1061bc34845a88b88ad897955f1b4fef89",
+      "upstream": {
+        "sha256": "06c827653a095455cbf7d8a80a7a818018ed55076d3421863cff3dcb5e031750",
+        "bytes": 14514,
+        "gitBlob": "088ea5f1a41b3f78fd87bbe5aa355a3d9455e8bc"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/scikit-bio/SKILL.md",
@@ -16665,9 +16725,9 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/SKILL.md",
-      "sha256": "26c8cd73938e753dd11edc8e4e6f87a0e1f17bbdcb6e859dd6644ba3286f2624",
-      "bytes": 17074,
-      "gitBlob": "2082f16029aa86adeb8693c02704965de18df78a",
+      "sha256": "cddaf9d97e646b5d7c94ea9aad98befc9a52069f7e3524b8d0888feb8490ca92",
+      "bytes": 17812,
+      "gitBlob": "c831b49154cb8c09ddc12edb72c97963a3a616a8",
       "upstream": {
         "sha256": "98c716a26c2afd653b503def3807128d2aa20cc34130622e4c8181ab0fae8116",
         "bytes": 16305,
@@ -16707,9 +16767,9 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/statistical-power/scripts/simulate_power.py",
-      "sha256": "0f392a9fdb0e07d7665f2bd95c9f03a4c169f3b893f507e45d0381f1733db10d",
-      "bytes": 8605,
-      "gitBlob": "571d160d43fa154cb836ae5710264fe5fd1845a9",
+      "sha256": "9c6694c69af2addd02a0e0db96c63271836fc65f92e26d221d81ad985895889c",
+      "bytes": 12603,
+      "gitBlob": "f4ee6d846ad3ae4f400c3310de8f73aaf9f7fb62",
       "upstream": {
         "sha256": "a3eb6fefe1af0aa9d67fe8762efab47df13a0ff57a35480a59c0fc4e18c404df",
         "bytes": 8009,
@@ -17595,9 +17655,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/SKILL.md",
-      "sha256": "87e5f522ba66622404f782cf243eaaacd6c08b316d66e90b896bbfc42866127f",
-      "bytes": 19176,
-      "gitBlob": "34f4539f2b532d4372007af4e3771547359a9be0"
+      "sha256": "e1321aad0f6e3602a154d8a81c9c60bdd23cdf34b58528ea62893c213746df72",
+      "bytes": 20737,
+      "gitBlob": "da21c9962ec767bcc6742e355867eea060b5c44c",
+      "upstream": {
+        "sha256": "87e5f522ba66622404f782cf243eaaacd6c08b316d66e90b896bbfc42866127f",
+        "bytes": 19176,
+        "gitBlob": "34f4539f2b532d4372007af4e3771547359a9be0"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/references/domain-conversions.md",
@@ -17607,9 +17673,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/references/gum-methodology.md",
-      "sha256": "9f7d22d21cbc7d7dded150f04372189c08b8d37c995b583f24cd8cf8935eed49",
-      "bytes": 10048,
-      "gitBlob": "043293bf65998179712664f537fc874ffa140b38"
+      "sha256": "95feaf9947a305883e682ea8055399038708ae3cc2552cc575eab7ee658442cd",
+      "bytes": 10012,
+      "gitBlob": "2a5059ea892fcfe1e8717ecfc7a3ea071d8be40a",
+      "upstream": {
+        "sha256": "9f7d22d21cbc7d7dded150f04372189c08b8d37c995b583f24cd8cf8935eed49",
+        "bytes": 10048,
+        "gitBlob": "043293bf65998179712664f537fc874ffa140b38"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/references/pint-recipes.md",
@@ -17637,9 +17709,15 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/_common.py",
-      "sha256": "8f931df6fb32aaaf50d2e0ac6dc1c2f484be6fd6977d5215ba5f382c29acff80",
-      "bytes": 21872,
-      "gitBlob": "af8f72dad83e638968f8d053fc9f201e73e908d5"
+      "sha256": "e8999b4f60a37879cce3e1e5c8d2b5032dbea38c1061e82331308cfded7595f5",
+      "bytes": 22508,
+      "gitBlob": "c7f0b3bd31eb64f203df233bb0c3366c62938b8c",
+      "upstream": {
+        "sha256": "8f931df6fb32aaaf50d2e0ac6dc1c2f484be6fd6977d5215ba5f382c29acff80",
+        "bytes": 21872,
+        "gitBlob": "af8f72dad83e638968f8d053fc9f201e73e908d5"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/audit_units.py",
@@ -17649,15 +17727,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/check_plausibility.py",
-      "sha256": "e17d3df0a5cc0e967aacf4ccb2966f7d99d26daa0ab6ed9733b30f6b3a3ab8c3",
-      "bytes": 34751,
-      "gitBlob": "1f7359223131fd57362fbf4906a0da797a3e3680"
+      "sha256": "96156cf416b30a99d7935ff34fc90a1fd53fb7d11a54a7db5b5aab8b920e517e",
+      "bytes": 35051,
+      "gitBlob": "789e4bdca1943a6f648dfb2492f067d2ee787646",
+      "upstream": {
+        "sha256": "e17d3df0a5cc0e967aacf4ccb2966f7d99d26daa0ab6ed9733b30f6b3a3ab8c3",
+        "bytes": 34751,
+        "gitBlob": "1f7359223131fd57362fbf4906a0da797a3e3680"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/convert_units.py",
-      "sha256": "c08723b92765d6d2bd96cde88d7ddcd5f3e15a54aad8e5289b15535e5c2df96e",
-      "bytes": 10353,
-      "gitBlob": "7fb2b94e22f32465ae3f72fed48411006d57cc61"
+      "sha256": "ff93d679b2233c798765ef7a21bc5a9ac4c3c2ffe44f9e528fd240923c48dddc",
+      "bytes": 10713,
+      "gitBlob": "47e02283e3eb7f1f159b1afb967ea9b7a0eb7264",
+      "upstream": {
+        "sha256": "c08723b92765d6d2bd96cde88d7ddcd5f3e15a54aad8e5289b15535e5c2df96e",
+        "bytes": 10353,
+        "gitBlob": "7fb2b94e22f32465ae3f72fed48411006d57cc61"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/format_result.py",
@@ -17667,15 +17757,27 @@
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/propagate_uncertainty.py",
-      "sha256": "55bfcdb2b5739109c537330b86d2c01c82867e3b539856b6f3ad6d15c0e595c7",
-      "bytes": 26346,
-      "gitBlob": "53e0920490ddb141952e28d2c0cc6272a8f3ae0e"
+      "sha256": "6ca02fa5a7cf5c46b5a7601f5eed9c8cce35da7f90502c5d4b277579dffac14b",
+      "bytes": 30107,
+      "gitBlob": "a4e3973c3919b210f18bc4b5a4b430bed8dfde1b",
+      "upstream": {
+        "sha256": "55bfcdb2b5739109c537330b86d2c01c82867e3b539856b6f3ad6d15c0e595c7",
+        "bytes": 26346,
+        "gitBlob": "53e0920490ddb141952e28d2c0cc6272a8f3ae0e"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/uncertainty-and-units/scripts/uncertainty_budget.py",
-      "sha256": "fc9bf5fbbed2f259a4f3348fad282399025fc9f51e23c6737302627f90487c36",
-      "bytes": 13396,
-      "gitBlob": "3882fa4eef087dc0792e5551611a7db013508ae0"
+      "sha256": "46146887b415dd7e77da11631ea08729600694e6af1165759eef66716390b0f5",
+      "bytes": 14121,
+      "gitBlob": "990bd1d6a23093c21314c14cf482b5da66dbe213",
+      "upstream": {
+        "sha256": "fc9bf5fbbed2f259a4f3348fad282399025fc9f51e23c6737302627f90487c36",
+        "bytes": 13396,
+        "gitBlob": "3882fa4eef087dc0792e5551611a7db013508ae0"
+      },
+      "patch": "patches/research-agent-skills/0006-research-quality-and-metrology.patch"
     },
     {
       "path": "vendor/research-agent-skills/skills/unslop-academic-writing/SKILL.md",

@@ -1,4 +1,5 @@
 # GUM methodology
+<!-- Modified by pi-workbench -->
 
 The *Guide to the Expression of Uncertainty in Measurement* (JCGM 100:2008, "the GUM")
 and its Supplement 1 (JCGM 101:2008, the Monte Carlo method) define how an uncertainty
@@ -83,12 +84,10 @@ The partial derivatives are the **sensitivity coefficients** c_i. They carry uni
 `c_i * u(x_i)` is the contribution of that input expressed in the units of the result.
 Comparing contributions, not raw uncertainties, is what tells you where to spend effort.
 
-Correlation is not exotic. It appears whenever two inputs were calibrated against the
-same standard, corrected with the same reference value, measured with the same
-instrument, or derived from a common fit. Ignoring a positive correlation understates
-u_c; ignoring a negative one overstates it. In a difference of two similar quantities
-measured the same way, the correlation is the whole point — it is what makes the
-difference more precise than either term.
+Check for common calibration standards, reference corrections, instruments and fit
+parameters. The sign of the covariance contribution depends on **both** the
+correlation and the sensitivity coefficients: a positive correlation increases
+uncertainty in a sum but reduces it in a difference.
 
 ## Degrees of freedom and the coverage factor
 
@@ -114,8 +113,9 @@ from a handful of readings can pull nu_eff low enough that k rises well above 2:
 | infinite | 1.96 |
 
 If the dominant component came from five readings, reporting k = 2 understates the
-interval by about a quarter. The formula assumes uncorrelated inputs; with correlation
-it is an approximation with no established validity.
+interval by about a quarter. Do not apply this independent-input formula to
+correlated inputs. The propagation CLI rejects nonzero correlations combined with
+any finite input degrees of freedom; use a justified joint model instead.
 
 ## When the GUM framework is not applicable
 
@@ -129,8 +129,8 @@ breaks down when:
   and k from a t-distribution does not deliver the claimed coverage;
 - the output distribution is asymmetric, which the symmetric interval y ± U cannot
   represent;
-- an input's relative uncertainty is large (above roughly 20-30%), where the second-order
-  terms the expansion drops are no longer negligible;
+- curvature makes second-order terms significant across the input range (large
+  relative uncertainty alone is not sufficient);
 - the model has a bound the interval crosses — a variance, a concentration, or a
   squared quantity whose GUM interval extends below zero.
 
@@ -147,19 +147,18 @@ deviations. The procedure is:
 
 Two intervals are defined and they differ for an asymmetric output. The
 **probabilistically symmetric** interval cuts (1-p)/2 from each tail. The **shortest**
-interval is the narrowest one containing the fraction p; it is the honest choice when
-the output is skewed, and identical to the other when it is not.
+interval is the narrowest one containing the fraction p. Choose and document the
+interval type; these need not coincide, especially for skewed output.
 
-M = 10^6 is the usual starting point for a 95% interval; JCGM 101 also defines an
-adaptive procedure that keeps drawing until the results are stable to within the
-numerical tolerance below. Fewer than 10^4 trials cannot resolve a 95% interval's
-endpoints reliably.
+M = 10^6 is a starting point, not a guarantee of stable estimates. The CLI draws
+from fixed distributions; input degrees of freedom affect GUM coverage only.
+Correlated sampling assumes a jointly normal model, not arbitrary marginals.
 
-## The validation test that decides which answer to report
+## Fixed-trial endpoint comparison versus validation
 
-JCGM 101 clause 8 is the reason to run both methods rather than choosing one. Write u_c
-from the GUM framework to n_dig significant digits (1 or 2) as c × 10^L. The numerical
-tolerance is half of that last digit:
+For the JCGM 101 clause 8 comparison, round the Monte Carlo standard uncertainty
+to n_dig significant digits (1 or 2) as c × 10^L, with c an integer containing
+n_dig digits. The numerical tolerance is half of the last retained digit:
 
 ```text
 delta = 0.5 * 10^L
@@ -172,15 +171,14 @@ d_low  = | (y - U)      - y_low_MC  |
 d_high = | (y + U)      - y_high_MC |
 ```
 
-If both are at or below delta, the linearization is validated and the GUM framework
-result may be reported. If either exceeds delta, the framework is not validated for
-this model, and the Monte Carlo result is what should be reported.
-
-`scripts/propagate_uncertainty.py` runs both methods and applies this test. Two
-outcomes worth understanding:
+`scripts/propagate_uncertainty.py` compares the equal-tail endpoints from one
+fixed run. Both gaps at or below delta mean agreement **at this trial count**,
+not validation. Check numerical stabilization (JCGM 101 7.9 and 8.2, tolerance
+delta/5 for validation), model assumptions and input distributions before
+choosing what to report. Disagreement can also reflect sampling noise.
 
 **Rectangular inputs, linear model.** A model dominated by rectangular contributions
-fails validation even though it is perfectly linear: the true output distribution is
+can show disagreement even though it is perfectly linear: the true output distribution is
 closer to trapezoidal than normal, and k = 1.96 over-covers. The GUM value and u_c are
 right; the interval is too wide.
 
