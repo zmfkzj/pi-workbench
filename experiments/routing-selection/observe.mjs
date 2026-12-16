@@ -147,6 +147,16 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
   /** @param {{ profiles: string[], skills: string[], specialist?: string, avoidSkills?: string[], avoidProfiles?: string[] }} request */
   function summary(request) {
     const routers = opened.filter((o) => o.router).map((o) => o.router);
+    // Keep actual paths in the evidence. Compare devtools with the coding tasks in the original fixtures.
+    const discovery = pkg.catalog.discovery;
+    const profileOf = (router) => discovery && router === discovery.devtools.id ? "coding" : router;
+    const profiles = routers.map(profileOf);
+    const linked = (router, skill) => {
+      const id = profileOf(router);
+      if (!request.profiles.includes(id)) return false;
+      if (discovery && !discovery.manualProfiles.includes(router) && discovery.manualSkills.includes(skill)) return false;
+      return pkg.catalog.profiles.some(p => p.id === id && p.skills.includes(skill));
+    };
     const skills = opened.filter((o) => o.skill).map((o) => o.skill);
     const specialists = opened.filter((o) => o.specialist).map((o) => o.specialist);
     const wrappers = opened.filter((o) => o.wrapper).map((o) => o.wrapper);
@@ -158,13 +168,12 @@ export function createObserver({ pkg, cwd, home, mask = (text) => text }) {
       researchIndexGrepAttempts: indexGrepAttempts,
       researchIndex: opened.some((o) => o.researchIndex) || indexGreps > 0,
       otherFiles: opened.filter((o) => o.other).map((o) => o.other),
-      routerHit: routers.some((p) => request.profiles.includes(p)),
-      primaryRouterHit: request.profiles.length ? routers.includes(request.profiles[0]) : false,
+      routerHit: profiles.some((p) => request.profiles.includes(p)),
+      primaryRouterHit: request.profiles.length ? profiles.includes(request.profiles[0]) : false,
       skillHit: request.skills.length ? request.skills.some((s) => reached.has(s)) : null,
       routedSkillHit: request.skills.length ? opened.some(({ skill, priorReads }) =>
-        request.skills.includes(skill) && opened.slice(0, priorReads).some(({ router }) =>
-          request.profiles.includes(router) && pkg.catalog.profiles.some((p) => p.id === router && p.skills.includes(skill)))) : null,
-      avoidedProfileOpened: request.avoidProfiles?.filter((id) => routers.includes(id)) ?? null,
+        request.skills.includes(skill) && opened.slice(0, priorReads).some(({ router }) => linked(router, skill))) : null,
+      avoidedProfileOpened: request.avoidProfiles?.filter((id) => profiles.includes(id)) ?? null,
       specialistHit: request.specialist ? specialists.includes(request.specialist) : null,
       avoidedSkillOpened: (request.avoidSkills ?? []).filter((s) => reached.has(s)),
       invalidPaths, failedCalls, written,

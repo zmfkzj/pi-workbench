@@ -14,7 +14,8 @@ Choose the route that matches the user's actual task, then read only its relevan
 | Causes, solutions, alternatives | [Analysis](skills/wb-analysis/SKILL.md) |
 | Vision AI data, model, evaluation and deployment issues | [Vision](skills/wb-vision/SKILL.md) |
 | Manufacturing software and quality problems | [Manufacturing](skills/wb-manufacturing/SKILL.md) |
-| Implementation, simplification, review, verification, modern web platform and Chrome extension guidance, architecture and flow diagrams | [Coding](skills/wb-coding/SKILL.md) |
+| Library docs, UI, modern web platform, Chrome extensions, structural search, property testing and diagrams | [Developer references](skills/wb-devtools/SKILL.md) |
+| Explicit implementation, simplification, review and verification workflow | [Coding](skills/wb-coding/SKILL.md) |
 | Promotional stills, banners and videos | [Promo](skills/wb-promo/SKILL.md) |
 | Research questions, literature, study design, statistics, papers, citations, peer review, domain science tools | [Research](skills/wb-research/SKILL.md) |
 

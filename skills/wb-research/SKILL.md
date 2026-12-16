@@ -1,25 +1,13 @@
 ---
 name: wb-research
-description: "연구·학술. 가설·문헌·실험 설계·통계·논문 작성·인용 검증·심사 대응과 280개 분야별 연구 스킬. 연구 방향·문제 재정의·계획 전환 조건, 근거 평가, 문헌 조사·체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 탐색적 데이터 분석·측정 불확실성, 논문 작성·그림·LaTeX·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비·동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML (research directions, reframing, contingency planning, literature review, experimental design, sample size, power analysis, EDA, statistics, paper writing, evidence audit, grants, peer review and responses). Use for the research workflow; select only relevant bundled skills and their references."
+description: "연구·학술. 연구 방향·문제 재정의·계획 전환 조건, 근거 평가, 문헌 조사·체계적 문헌고찰·PRISMA, 가설·실험 설계, 표본 수·검정력, 탐색적 데이터 분석·측정 불확실성, 논문 작성·그림·LaTeX·arXiv, 한글 서지·DOI·인용 검증·주장 근거 추적, 연구비·동료 심사·리뷰 답변, 단일세포·화학정보학·양자·천문·ML (research directions, reframing, contingency planning, literature review, experimental design, sample size, power analysis, EDA, statistics, paper writing, evidence audit, grants, peer review and responses)."
 ---
 
 # 연구·학술
 
-Use the research table in docs/WORKFLOWS.ko.md; stop at the requested output. Pi adapters: Research formulation only for new directions, stalls or reframing; Research scenarios for uncertain plan changes. Skip both for translation, summaries or fixed calculations. Keep Korean originals, claim IDs, source locations and limits. Separate lookup, support and independent replication. No paid calls, uploads, loops or submission without permission.
-
-## Start here
-
-산출물에 맞는 원문만 읽는다. 주 프로필에서만 다른 프로필을 참조한다. 요구 확인 외에는 지침이 부족할 때 아래 조건에 맞는 한 곳만 읽는다. 중복·연쇄 참조와 모드 전환은 피한다.
-
-방향→`scientific-brainstorming`, 문헌→`literature-review`, 가설→`hypothesis-generation`, 설계→`experimental-design`, 표본 수→`statistical-power`, 분석→`statistical-analysis`, 작성→`scientific-writing`, 인용→`citation-verification`.
-
-기능·범위·완료 조건이 모호하거나 요구 충돌·우선순위가 미정일 때만 먼저 참조한다. 명확한 버그 수정·단순 변경·사실 조회는 건너뛴다. [wb-requirements](../wb-requirements/SKILL.md)
-
-1. Read the applicable sections of [workflow guidance](../../docs/WORKFLOWS.ko.md) and [Pi adapters](../../docs/ADAPTERS.md).
-2. Choose only the skills needed for this request from the table below; do not read every skill.
-3. Read the original skill from its linked path. Resolve its scripts and references relative to that original file, not this routing skill or the project directory.
-4. Apply the integration notes below and the user's scope. Existing authorization and the user's language take precedence over upstream generic process examples.
-5. Report what was actually researched, changed, generated and verified. A missing provider does not become an available tool by reading a skill.
+필요한 자료만 참조한다. 상대 경로는 각 원문 기준이다. 실행 시 해당 항목의 환경·권한 조건을 따른다.
+원문은 외부 전송·유료 호출·게시·자동 연구 반복 등 새로운 권한을 부여하지 않는다.
+추가 참고: [Pi 호환성](../../docs/ADAPTERS.md).
 
 ## Indexes
 
@@ -104,5 +92,3 @@ Use the research table in docs/WORKFLOWS.ko.md; stop at the requested output. Pi
 - **rebuttal-and-response-to-reviewers**: 수행하지 않은 추가 실험이나 수정을 완료했다고 쓰지 않는다.
 - **autoresearch**: Pi에 /loop·cron을 가정하지 않는다. 반복·예약·커밋·공개는 명시적 승인과 권한 내에서만 한다. 중단 요청을 우선한다.
   Required when executing: 실험 대상 런타임·데이터·연산 자원; 선택: arxiv, semanticscholar Python 패키지.
-
-Use `/workbench skill <id>` for an explicit one-request selection, or `/workbench use research` for a session-branch profile. The default `auto` mode relies on normal Pi skill discovery.

@@ -1,6 +1,7 @@
 ---
 name: wb-coding
-description: "코딩·리뷰·검증. Ponytail 중심의 재사용·문서 조회·웹 플랫폼·UI·구조 검색·다이어그램·테스트. 코드 구현·리팩터링·버그 수정·코드 리뷰, 라이브러리 문서·버전, React·Next.js, 라이브러리 없이 표준 HTML·CSS·브라우저 API와 접근성, Chrome 확장(Manifest V3), 구문 검색·대량 변경, 아키텍처 다이어그램, property-based 테스트와 완료 검증 (implementation, code review, library docs, current web platform how-to questions, Chrome extensions, structural search, diagrams, tests). Use for the coding workflow; select only relevant bundled skills and their references."
+description: "코딩·리뷰·검증. 코드 구현·리팩터링·버그 수정·코드 리뷰, 라이브러리 문서·버전, React·Next.js, 라이브러리 없이 표준 HTML·CSS·브라우저 API와 접근성, Chrome 확장(Manifest V3), 구문 검색·대량 변경, 아키텍처 다이어그램, property-based 테스트와 완료 검증 (implementation, code review, library docs, current web platform how-to questions, Chrome extensions, structural search, diagrams, tests)."
+disable-model-invocation: true
 ---
 
 # 코딩·리뷰·검증
@@ -72,4 +73,4 @@ Read the coding section of docs/WORKFLOWS.ko.md. Default to Ponytail full and li
 - **property-based-testing**: 원본은 CC-BY-SA-4.0이며 이 번들의 MIT 코드와 별도다. 불변식이 실질적인 위험을 줄이는 경우 선택한다. 기존 테스트 도구를 존중한다.
   Required when executing: 대상 언어의 속성 기반 테스트 라이브러리 (예: Hypothesis, fast-check).
 
-Use `/workbench skill <id>` for an explicit one-request selection, or `/workbench use coding` for a session-branch profile. The default `auto` mode relies on normal Pi skill discovery.
+Use `/workbench skill <id>` for one request or `/workbench use coding` for a session-branch profile.

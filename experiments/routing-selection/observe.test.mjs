@@ -94,6 +94,23 @@ test("ordered routing requires a completed linked router before the target read 
   assert.equal(observer.summary({ profiles: ["research"], skills: [] }).routedSkillHit, null);
 });
 
+test("devtools reaches coding references but cannot supply manual methods", () => {
+  const catalog = {
+    discovery: { devtools: { id: "devtools" }, manualProfiles: ["coding"], manualSkills: ["ponytail"] },
+    profiles: [{ id: "coding", skills: ["archify", "ponytail"] }],
+    skills: [...pkg.catalog.skills, { id: "ponytail", path: "vendor/ponytail/SKILL.md" }],
+  };
+  const observer = createObserver({ pkg: { dir: pkgDir, catalog }, cwd, home });
+  for (const path of ["skills/wb-devtools/SKILL.md", "vendor/archify/archify/SKILL.md", "vendor/ponytail/SKILL.md"]) {
+    observer.handle({ type: "tool_execution_start", toolCallId: path, toolName: "read", args: { path: join(pkgDir, path) } });
+    observer.handle({ type: "tool_execution_end", toolCallId: path, isError: false });
+  }
+  const result = observer.summary({ profiles: ["coding"], skills: ["archify"] });
+  assert.deepEqual(result.routers, ["devtools"]);
+  assert(result.primaryRouterHit && result.routerHit && result.routedSkillHit);
+  assert.equal(observer.summary({ profiles: ["coding"], skills: ["ponytail"] }).routedSkillHit, false);
+});
+
 test("an unfinished call does not count as opened", () => {
   const summary = replay([["read", { path: INDEX }, { pending: true }]]);
   assert.equal(summary.researchIndexRead, false);

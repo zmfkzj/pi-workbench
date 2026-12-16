@@ -1,4 +1,4 @@
-// Routing metadata: the eight native routing skills carry request-oriented descriptions within Pi's limits, the four
+// Routing metadata: manual workflows and discoverable reference indexes stay within Pi's limits, the four
 // Quality-Engineering child skills (Is/Is-Not, 5-Why, Fishbone, 8D report writing) are catalog entries with the same
 // discovery and explicit-selection paths as the other bundled skills, and the representative requests in
 // tests/routing-requests.json map onto routing wording and catalog membership.
@@ -30,19 +30,19 @@ const route = async (id) => readFile(join(root, "skills", `wb-${id}`, "SKILL.md"
 test("routing descriptions are generated from the catalog, name requests and stay within Pi's limits", async () => {
   const catalog = await readCatalog(root);
   let total = 0;
-  for (const profile of catalog.profiles) {
+  for (const profile of [...catalog.profiles, catalog.discovery.devtools]) {
     assert(typeof profile.routing === "string" && profile.routing.trim().length > 40, `${profile.id} routing text`);
     const { name, description } = frontmatter(await route(profile.id));
     assert.equal(name, `wb-${profile.id}`);
-    assert.equal(description, `${profile.title}. ${profile.description}. ${profile.routing} Use for the ${profile.id} workflow; select only relevant bundled skills and their references.`);
+    assert.equal(description, `${profile.title}. ${profile.routing}`);
     assert(description.length <= 1024, `wb-${profile.id} description has ${description.length} characters`);
     total += description.length;
   }
-  // Every routing description is in every system prompt: keep the eight together small.
+  // Includes the three command-only descriptions.
   assert(total < 3_000, `routing descriptions total ${total} characters`);
 });
 
-test("native and pinned profiles share the conditional requirements check without self-reference", async () => {
+test("only explicitly requested workflows offer a conditional requirements check", async () => {
   const catalog = await readCatalog(root);
   const { description } = frontmatter(await route("requirements"));
   for (const phrase of ["기능 기획", "개선안 구체화", "출시까지 해야 할 일"]) assert(description.includes(phrase));
@@ -51,13 +51,15 @@ test("native and pinned profiles share the conditional requirements check withou
     const native = await route(id);
     const pinned = await profileGuidance(root, catalog, id);
     const expected = id !== "requirements";
-    for (const text of [native, pinned]) assert.equal(text.includes(catalog.requirementsCheck), expected, id);
-    assert.equal(native.includes("(../wb-requirements/SKILL.md)"), expected, id);
+    const manual = catalog.discovery.manualProfiles.includes(id);
+    assert.equal(pinned.includes(catalog.requirementsCheck), expected, id);
+    assert.equal(native.includes(catalog.requirementsCheck), manual && expected, id);
+    assert.equal(native.includes("(../wb-requirements/SKILL.md)"), manual && expected, id);
     assert.equal(pinned.includes(JSON.stringify(join(root, "skills/wb-requirements/SKILL.md"))), expected, id);
   }
 });
 
-test("task choices point to local skills and consultations link only direct profiles in both modes", async () => {
+test("only explicit workflows prescribe task choices and consultations", async () => {
   const catalog = await readCatalog(root);
   assert.match(catalog.selectionRule, /주 프로필에서만.*한 곳만.*연쇄 참조/);
   for (const profile of catalog.profiles) {
@@ -66,28 +68,50 @@ test("task choices point to local skills and consultations link only direct prof
     const choices = [...profile.focus.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
     assert(choices.length > 0, profile.id);
     for (const id of choices) assert(profile.skills.includes(id), `${profile.id}: unknown choice ${id}`);
-    for (const text of [native, pinned]) {
-      assert(text.includes(catalog.selectionRule) && text.includes(profile.focus), profile.id);
-    }
+    const manual = catalog.discovery.manualProfiles.includes(profile.id);
+    assert(pinned.includes(catalog.selectionRule) && pinned.includes(profile.focus), profile.id);
+    assert.equal(native.includes(catalog.selectionRule), manual, profile.id);
+    assert.equal(native.includes(profile.focus), manual, profile.id);
     assert(Buffer.byteLength(pinned) < 12_000, profile.id);
     for (const [target, condition] of Object.entries(profile.consult ?? {})) {
       assert.notEqual(target, profile.id);
       assert.notEqual(target, "requirements", "requirements has its own conditional check");
       const other = catalog.profiles.find((entry) => entry.id === target);
       assert(other && condition.trim(), `${profile.id}: ${target}`);
-      assert(native.includes(`${condition} → [wb-${target}](../wb-${target}/SKILL.md)`));
+      assert.equal(native.includes(`${condition} → [wb-${target}](../wb-${target}/SKILL.md)`), manual);
       assert(pinned.includes(`${condition} → ${JSON.stringify(join(root, `skills/wb-${target}/SKILL.md`))}`));
       for (const text of [native, pinned]) assert(!text.includes(other.focus), `do not inline ${target}`);
     }
   }
 });
 
-test("the native skill surface stays the eight routing skills", async () => {
+test("automatic indexes retain specialist access without indirect workflow or generic method imports", async () => {
   const manifest = await json("package.json");
   assert.deepEqual(manifest.pi.skills, ["./skills"]);
   const catalog = await readCatalog(root);
   const directories = (await readdir(join(root, "skills"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  assert.deepEqual(directories, catalog.profiles.map((profile) => `wb-${profile.id}`).sort(), "no direct wrapper or vendor skill under skills/");
+  const manual = ["wb-analysis", "wb-coding", "wb-requirements"];
+  const automatic = ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"];
+  assert.deepEqual(directories, [...manual, ...automatic].sort());
+  const references = new Set();
+  for (const name of directories) {
+    const text = await route(name.slice(3));
+    assert.equal(/^disable-model-invocation: true$/m.test(text), manual.includes(name), name);
+    if (manual.includes(name)) continue;
+    assert.doesNotMatch(text, /\.\.\/wb-|WORKFLOWS\.ko|Ponytail|search-first|verification-before-completion|structured-root-cause-research|requirements-elicitation|vendor\/problem-solving\//i);
+    for (const skill of catalog.skills) {
+      if (text.includes(`](../../${skill.path})`)) {
+        references.add(skill.id);
+        assert(text.includes(`- **${skill.id}**: ${skill.notes.join(" ")}`), `${name}: retain adapter and permission notes for ${skill.id}`);
+      }
+    }
+  }
+  assert.deepEqual(catalog.skills.filter(s => !references.has(s.id)).map(s => s.id).sort(),
+    ["ponytail", "ponytail-review", "problem-solving", "requirements-elicitation", "search-first", "structured-root-cause-research", "verification-before-completion"]);
+  const devtools = await route("devtools");
+  for (const id of ["archify", "modern-web-guidance", "chrome-extensions", "find-docs", "ast-grep", "property-based-testing"]) {
+    assert(devtools.includes(`- **${id}**:`), id);
+  }
 });
 
 test("the four Quality-Engineering child skills are catalog entries for their original SKILL.md at the locked commit", async () => {

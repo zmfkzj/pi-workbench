@@ -2,7 +2,7 @@
 
 **요구사항 도출, 게임 제작, 원인·솔루션·대안 비교, 비전 AI, 제조업 SW, 코딩, 홍보 제작, 연구·학술을 하나로 묶은 Pi extension 패키지.**
 
-8개 작업 프로필에서 59개 원본 스킬을 필요한 때 선택한다. Ponytail full을 기본 코딩 방식으로 두고, ECC Search First·Anthropic Frontend Design·UI UX Pro Max·Vercel React·Context7·ast-grep·Superpowers 검증·Trail of Bits 테스트와 함께 Google Chrome의 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)(최신 웹 플랫폼 가이드·Chrome Extensions)와 [Archify](https://github.com/tt-a1i/archify)(검증된 단독 HTML 다이어그램·설명 페이지)를 제공한다. 제조·원인 분석에는 Quality-Engineering의 8D·DMAIC와 Is/Is-Not·5-Why·Fishbone·8D 보고서 작성 스킬을 쓴다. `research` 프로필은 [Research Agent Skills](https://github.com/KalarisLabs/research-agent-skills)의 281개 스킬(전문 스킬 280개와 색인 1개)을 모두 포함하고, 그중 색인 1개와 전문 스킬 24개를 직접 선택할 수 있다.
+8개 작업 프로필에서 59개 원본 스킬을 필요한 때 선택한다. Ponytail full·ECC Search First는 직접 선택하는 개발 방법론이다. Anthropic Frontend Design·UI UX Pro Max·Vercel React·Context7·ast-grep·Superpowers 검증·Trail of Bits 테스트와 함께 Google Chrome의 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance)(최신 웹 플랫폼 가이드·Chrome Extensions)와 [Archify](https://github.com/tt-a1i/archify)(검증된 단독 HTML 다이어그램·설명 페이지)를 제공한다. 제조·원인 분석에는 Quality-Engineering의 8D·DMAIC와 Is/Is-Not·5-Why·Fishbone·8D 보고서 작성 스킬을 쓴다. `research` 프로필은 [Research Agent Skills](https://github.com/KalarisLabs/research-agent-skills)의 281개 스킬(전문 스킬 280개와 색인 1개)을 모두 포함하고, 그중 색인 1개와 전문 스킬 24개를 직접 선택할 수 있다.
 
 원본 스킬의 참고 문서·스크립트·데이터·라이선스도 포함한다. 설치 과정에서 외부 서비스를 연결하거나 생성 API를 호출하지 않는다. 이미지·음원·영상 제작에 필요한 도구는 해당 작업을 수행할 때 사용자의 환경에 연결해야 한다.
 
@@ -58,7 +58,11 @@ Pi 1.1.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했�
 
 ## 바로 사용하기
 
-기본값 `auto`에서는 일반 Pi 스킬 탐색을 통해 필요한 `wb-*` 프로필을 선택한다. 자연어로 요청하면 된다. Pi가 모델에 보여주는 것은 8개 `wb-*`의 이름과 설명뿐이므로, 각 설명에는 프로필이 다루는 요청과 산출물(예: 특정 로트 불량·고객 8D 보고서, Chrome 확장, 시퀀스 다이어그램, 단일세포 분석)을 적어 둔다. 이 문구는 `catalog.json`의 프로필 `routing` 필드에서 `scripts/build_catalog.py`가 생성한다(최대 1024자). 원본 스킬을 Pi 스킬로 직접 등록하지는 않는다. 자동 선택은 모델의 판단이므로 특정 경로를 확실히 쓰려면 프로필을 지정한다.
+기본값 `auto`는 일반 코딩·분석·요구사항 작업에 방법론을 지정하지 않는다. Pi가 모델에 보여주는 항목은 `wb-devtools`(개발 전문 자료), `wb-game`, `wb-vision`, `wb-manufacturing`, `wb-promo`, `wb-research`의 6개 색인이다. 색인에는 원문과 도구별 실행 조건이 있다. 원본 스킬을 Pi에 개별 등록하지 않는다.
+
+- 특정 절차가 필요하면 `/skill:wb-coding`, `/skill:wb-analysis`, `/skill:wb-requirements`를 직접 호출한다. 이 세 명령은 `disable-model-invocation: true`로 자동 목록에서만 제외한다.
+- 기존 프로필 지침을 분기 전체에 쓰려면 `/workbench use coding` 등으로 지정한다. `/workbench use auto`로 돌아올 수 있다. 이미 지정한 분기는 자동으로 바뀌지 않는다.
+- `/workbench skill ponytail`처럼 원본 하나만 다음 요청에 붙여도 된다. `wb-devtools`는 `coding`의 전문 자료만 제공하는 색인이며 별도의 `use` 프로필이 아니다.
 
 ```text
 /workbench use requirements
@@ -113,7 +117,7 @@ Pi 1.1.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했�
 이 저장소의 요청 처리 흐름을 시퀀스 다이어그램으로 만들어줘.
 ```
 
-Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 스킬은 `coding` 프로필에 들어 있어 `/workbench use coding`이나 자동 선택(`wb-coding`)으로도 쓰이며, Archify는 `analysis` 프로필에도 들어 있다. Modern Web Guidance의 원래 경로인 `npx modern-web-guidance@latest` CLI와 Archify의 브라우저 검사 조건은 [Pi 적용 지침](docs/ADAPTERS.md#modern-web-guidance-and-chrome-extensions)에 있다.
+Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 스킬은 `coding` 프로필에 들어 있어 `/workbench use coding`이나 자동 탐색(`wb-devtools`)으로도 쓰이며, Archify는 `analysis` 프로필에도 들어 있다. Modern Web Guidance의 원래 경로인 `npx modern-web-guidance@latest` CLI와 Archify의 브라우저 검사 조건은 [Pi 적용 지침](docs/ADAPTERS.md#modern-web-guidance-and-chrome-extensions)에 있다.
 
 선택한 스킬은 바로 다음 사용자 요청 한 번에 붙는다. 그 요청 앞에 Pi의 `/skill:` 형식 블록(대화 화면에서는 접힌 `[skill]` 항목)으로 원본 스킬·위치·주의사항을 넣고, 같은 메시지의 그 요청과 그 요청이 시작한 작업에만 적용하며 이후 요청에는 적용하지 않는다고 밝힌다. 이 텍스트는 대화 이력에 남지만 적용 범위는 그 요청 하나다. 모델 턴을 자동 시작하지 않고 프로필도 바꾸지 않는다.
 
@@ -143,6 +147,8 @@ Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 �
 | `/workbench skill analytical-method-validation` | 같은 제품의 두 정량 측정법 비교 | 평균 편향 동등성과 개별 일치 한계를 구분한다. |
 
 ## 프로필 구성
+
+아래는 `/workbench use <프로필>`의 전체 구성이다. 자동 색인에서는 범용 방법론 7개를 제외한다.
 
 | 프로필 | 목적 | 주요 스킬 |
 |---|---|---|
@@ -179,7 +185,7 @@ Game UI/UX는 플레이 화면의 HUD·메뉴·입력 설계용이라 `game`에�
 
 Pi 입력창에서 `/workbench ` 뒤에 Tab을 누르면 하위 명령을, `use `·`list `·`skill `·`cancel ` 뒤에서는 `catalog.json`의 프로필(`use`는 `auto`·`off` 포함)·스킬 ID·대기 중인 선택을 입력한 prefix에 맞춰 제안한다(예: `/workbench use co` → `use coding`, `/workbench skill ponytail-r` → `skill ponytail-review`). 후보 목록이 닫힌 상태에서 Tab을 눌러도(Pi의 강제 완성) 같은 후보가 나오며 파일 목록으로 빠지지 않는다. 확장이 세션 시작 때 `ctx.ui.addAutocompleteProvider`로 `/workbench` 인수 위치에만 작용하는 wrapper를 등록하고, 다른 명령·파일 경로·입력 중 자동 제안은 Pi의 기본 동작 그대로다. 후보가 하나면 Tab이 바로 적용하고, 목록이 열린 상태의 Enter는 고른 후보를 적용만 하며 실행은 다음 Enter로 한다. `ponytail`처럼 다른 ID(`ponytail-review`)의 prefix인 ID를 끝까지 입력하면 두 후보가 모두 나오고 Enter는 입력한 ID를 그대로 둔다. 완성은 catalog만 읽고 스킬 본문을 열거나 프로필·세션 상태를 바꾸지 않는다. 이미 완성된 인수 뒤나 인수가 없는 하위 명령 뒤에는 후보를 내지 않는다. print·JSON·RPC 모드에는 입력창 자동완성이 없다.
 
-설치된 Pi의 native skill 명령으로 `/skill:wb-requirements`, `/skill:wb-game`, `/skill:wb-analysis`, `/skill:wb-vision`, `/skill:wb-manufacturing`, `/skill:wb-coding`, `/skill:wb-promo`, `/skill:wb-research`를 직접 선택할 수도 있다.
+설치된 Pi의 native skill 명령으로 `/skill:wb-devtools`, `/skill:wb-requirements`, `/skill:wb-game`, `/skill:wb-analysis`, `/skill:wb-vision`, `/skill:wb-manufacturing`, `/skill:wb-coding`, `/skill:wb-promo`, `/skill:wb-research`를 직접 선택할 수도 있다.
 
 `list`·`status`·`doctor`·`install-deps`·도움말의 출력은 세션 기록(custom entry `pi-workbench.command-output`)으로 남긴다. 대화형(TUI)에서는 이 기록이 대화 화면에 표시되어 다음 알림에 덮이지 않고, 세션을 다시 열어도 보인다. 이 기록은 모델 요청과 압축 요약에 들어가지 않는다(Pi는 custom entry를 모델 컨텍스트에서 제외한다). 단, Pi는 사용자·assistant 메시지가 하나도 없는 세션을 파일로 저장하지 않으므로, 명령만 실행한 새 세션의 기록은 첫 대화가 생기기 전에는 디스크에 남지 않는다. 다른 모드(Pi 1.1.0 CLI로 확인): RPC(`--mode rpc`)는 `extension_ui_request`의 `notify` 알림과 `entry_appended` 이벤트를 모두 보내고, JSON 모드(`--mode json`)는 `entry_appended` 이벤트의 `entry.data.text`로만 보낸다. 텍스트 print 모드(`pi -p`)는 확장 알림과 세션 기록을 출력하지 않아 아무것도 보이지 않는다. 짧은 확인(`use`·`skill`·`cancel`)은 알림으로만 보여 준다. TUI 밖에서 `doctor`·`install-deps` 알림은 보고서 수준(info·warning·error)으로 보낸다.
 
@@ -197,7 +203,7 @@ pi remove /absolute/path/to/pi-workbench
 
 Git 설치본의 내려받은 디렉터리 경로는 등록된 source가 아니므로 `pi remove`에 쓸 수 없다. `pi -e`로 한 번 실행한 경우는 등록되지 않았으므로 제거할 것이 없다.
 
-## 작업에서 기대할 동작
+## 명시적으로 워크플로를 선택했을 때의 동작
 
 - **요구사항:** 기능·품질·제약·가정을 분리하고 출처와 상태를 기록한다. 합의하지 않은 성능·정확도 수치를 만들지 않는다. 기술 스택 선정은 별도 요청일 때 진행한다.
 - **레퍼런스:** 실제로 확인한 이미지·플레이·음원에서 채택할 요소와 피할 요소, 현재 작업에 맞는 이유를 제시한다. 검색 결과만 본 경우 확인 범위를 밝힌다.
@@ -268,9 +274,9 @@ node --test tests/runtime.test.mjs tests/dependencies.test.mjs tests/vendor-corr
 
 첫 명령은 구성, 프로필↔스킬 소속의 양방향 일치, 라이선스 포함 여부, 모든 vendor 파일의 Git blob/SHA-256, 별칭 파일, 교정 패치(역적용 시 upstream 원본 digest 재현), 로컬 Markdown 참조를 검사한다. `vendor-corrections.test.mjs`는 교정한 vendor CLI(TAO 누수·전처리 parity, asset_report)를 실제로 실행하고, Vercel 예제를 rules와 컴파일된 `AGENTS.md`에서 추출해 실행하며, DMAIC·8D 문서의 통계값을 입력값에서 다시 계산한다. 교정 전 원본(패치 역적용)으로 같은 오류가 재현되는 음성 대조도 포함한다. Python CLI 검사는 NumPy·Pillow가 있는 `python3`가 필요하며, 없으면 실패한다(`PI_WORKBENCH_SKIP_PYTHON_TESTS=1`이면 건너뜀으로 보고). `runtime.test.mjs`는 상태·명령·인수 자동완성(강제 Tab wrapper 포함)·요청별 프로필 안내·one-shot 선택(다음 사용자 입력 연결, 중복·취소·분기/reload, 대기열 `/skill:`·템플릿 취소, 읽기 중 경합)·명령 출력 기록과 렌더러·호스트 호환·doctor·install-deps 명령과 umbrella 채널 응답을 검증한다. `dependencies.test.mjs`는 의존성 계약(상태·형식), 정상·누락·패키지 손상 점검, 가짜 실행기로 설치 성공·실패·권한 없는 prefix·PATH 밖 설치·반복 실행·겹친 실행을 검사한다. `research-skills.test.mjs`는 Research Agent Skills 281개 디렉터리의 추적·이름, 색인이 280개 전문 스킬을 빠짐없이 가리키는지, research 프로필 등록과 안내 크기, 스킬이 경로로 언급한 참조 파일의 존재, 라이선스·출처 파일, `npm pack --dry-run`에 모든 vendor 파일이 들어가는지를 검사한다. `web-diagram-skills.test.mjs`는 Modern Web Guidance·Chrome Extensions·Archify의 프로필 등록과 one-shot 선택(기준 디렉터리·주의사항), 원본 README 가이드 색인이 번들 가이드 파일을 가리키는지, 스킬이 경로로 언급한 참조·스키마·예제 파일의 존재, 제외한 Archify 렌더링 예제가 스킬에서 참조되지 않는지, 라이선스·NOTICE 파일과 잠긴 commit을 검사하고, 번들 Archify CLI의 `doctor`와 `demo`를 실제로 실행한다(브라우저·네트워크 불필요, 업데이트 확인 꺼짐).
 
-`catalog.json`의 `focus`는 작업별 원문 스킬을, `consult`는 다른 전문 프로필이 필요한 조건을 지정한다. `auto`에서 읽는 라우팅 파일과 `/workbench use` 안내 모두 같은 기준을 사용한다. 주 프로필에서 조건이 맞는 전문 프로필 한 곳만 직접 참조하며, 범위가 모호할 때의 `requirements` 확인은 별도다. 안내문은 선택을 돕지만 모델의 읽기 동작을 강제하거나 세션 모드를 변경하지 않는다.
+`catalog.json`의 `discovery`는 자동 탐색에서 제외할 프로필·방법론과 개발 자료 색인을 정의한다. `scripts/build_catalog.py`로 네이티브 스킬을 재생성한다. `focus`(작업별 선택)·`consult`(다른 프로필 참조)·조건부 요구사항 확인은 명시적 워크플로에만 포함한다. 안내문은 모델의 읽기 동작을 강제하거나 세션 모드를 변경하지 않는다.
 
-`routing-skills.test.mjs`는 `wb-*` 설명문이 카탈로그에서 생성되고 1024자 이내인지, Pi에 노출되는 스킬이 라우팅 스킬 8개뿐인지, Quality-Engineering 하위 스킬 4개의 출처·소속·주의사항·선택 경로, 대표 요청(`tests/routing-requests.json`)과 라우팅 문구·카탈로그의 대응을 검사한다. 이것은 메타데이터 검사이며 모델의 실제 선택은 측정하지 않는다. 연구 색인이 라우팅 스킬 기준 상대 경로가 아니라 해석 가능한 링크와 패키지 경로로 적혀 있는지도 검사한다. 실제 모델 측정은 저장소의 `experiments/routing-selection/`(패키지 미포함)에 있고, 그 이벤트 집계는 저장소에서 `npm run test:measurement`로 검사한다. 2차 측정의 결론은 다음과 같다. 연구 색인 경로 명확화는 채택했다. statistical-power 직접 wrapper는 표본 수 요청 도달을 0/15에서 15/15로 올렸지만, 다른 요청의 회귀 기준을 넘지 못해 채택하지 않았다. 다이어그램 문구 변경은 현재 문구로도 단독 HTML 요청에서 Archify를 3/3 열어 필요가 없었다.
+`routing-skills.test.mjs`는 `wb-*` 설명문이 카탈로그에서 생성되고 1024자 이내인지, 자동 색인 6개와 명시 호출 전용 3개가 분리되고 전문 자료와 실행 조건이 보존되는지, Quality-Engineering 하위 스킬 4개의 출처·소속·주의사항·선택 경로, 대표 요청(`tests/routing-requests.json`)과 라우팅 문구·카탈로그의 대응을 검사한다. 이것은 메타데이터 검사이며 모델의 실제 선택은 측정하지 않는다. 연구 색인이 라우팅 스킬 기준 상대 경로가 아니라 해석 가능한 링크와 패키지 경로로 적혀 있는지도 검사한다. 실제 모델 측정은 저장소의 `experiments/routing-selection/`(패키지 미포함)에 있고, 그 이벤트 집계는 저장소에서 `npm run test:measurement`로 검사한다. 2차 측정의 결론은 다음과 같다. 연구 색인 경로 명확화는 채택했다. statistical-power 직접 wrapper는 표본 수 요청 도달을 0/15에서 15/15로 올렸지만, 다른 요청의 회귀 기준을 넘지 못해 채택하지 않았다. 다이어그램 문구 변경은 현재 문구로도 단독 HTML 요청에서 Archify를 3/3 열어 필요가 없었다.
 
 별도로 설치된 Pi로 실제 리소스 로딩과 세션·입력창 동작을 확인할 수 있다. `pi-session.mjs`는 스크립트 모델(faux)로 연속 요청·분기 전환·reload·auto/off, 다른 확장의 `triggerTurn` 실행 중 steering·follow-up에 붙는 선택, 대기열 `/skill:`·템플릿의 취소, 명령 출력 기록의 재열기에서 모델이 받는 내용을 검사하며 네트워크나 유료 모델을 쓰지 않는다. `pi-editor.mjs`는 Pi 입력창 편집기(pi-tui `Editor`)에 키를 입력해 Tab·Enter 동작을 확인한다(터미널 화면은 그리지 않음).
 

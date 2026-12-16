@@ -89,6 +89,24 @@ function userMessage(request, needle) {
 const all = (request) => request.map(textOf).join("\n");
 
 try {
+  // Inspect actual discovery after Pi builds the model request, not just the files on disk.
+  {
+    const { session, requests } = await makeSession();
+    for (const prompt of ["이 코드의 설계 문제를 분석해줘", "버그를 고쳐줘"]) {
+      await session.prompt(prompt);
+      const system = ai.getCurrentSystemPrompt(requests.at(-1));
+      assert.deepEqual([...system.matchAll(/<name>(wb-[a-z]+)<\/name>/g)].map(m => m[1]).sort(),
+        ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"]);
+      assert.doesNotMatch(system + all(requests.at(-1)), /Ponytail|search-first|wb-(analysis|coding|requirements)\b|Selected workbench profile:/i);
+      await session.reload();
+    }
+    for (const id of ["analysis", "requirements", "coding"]) {
+      const marker = `explicit-${id}`;
+      await session.prompt(`/skill:wb-${id} ${marker}`);
+      assert.equal(userMessage(requests.at(-1), marker).block?.name, `wb-${id}`);
+    }
+  }
+
   // 1. Profile guidance: one current copy per request across requests, a branch switch, a reload and auto/off; records kept out.
   {
     const s = await makeSession();

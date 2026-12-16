@@ -21,12 +21,20 @@ assert(!manifest.scripts.preinstall && !manifest.scripts.install && !manifest.sc
 assert.deepEqual(catalog.profiles.map((p) => p.id).sort(), [...PROFILE_IDS].sort());
 assert.equal(new Set(catalog.skills.map((s) => s.id)).size, catalog.skills.length);
 const ids = new Set(catalog.skills.map((s) => s.id));
-for (const profile of catalog.profiles) {
+const { manualProfiles, manualSkills, devtools } = catalog.discovery;
+assert(manualProfiles.every(id => PROFILE_IDS.includes(id)) && manualSkills.every(id => ids.has(id)));
+const coding = catalog.profiles.find(p => p.id === "coding");
+for (const profile of [...catalog.profiles, { ...devtools, skills: coding.skills }]) {
   assert(profile.skills.length > 0);
   assert(profile.skills.every((id) => ids.has(id)), `Unknown skill in ${profile.id}`);
   const route = await readFile(join(root, "skills", `wb-${profile.id}`, "SKILL.md"), "utf8");
   assert(route.startsWith(`---\nname: wb-${profile.id}\n`));
-  for (const id of profile.skills) assert(route.includes(catalog.skills.find((s) => s.id === id).path));
+  const manual = manualProfiles.includes(profile.id);
+  assert.equal(route.includes("disable-model-invocation: true"), manual, profile.id);
+  for (const skill of catalog.skills) {
+    const listed = profile.skills.includes(skill.id) && (manual || !manualSkills.includes(skill.id));
+    assert.equal(route.includes(`](../../${skill.path})`), listed, `${profile.id}: ${skill.id}`);
+  }
   for (const index of profile.indexes ?? []) {
     await resolveSkillPath(root, index.path);
     assert(route.includes(`](../../${index.path})`), `wb-${profile.id} links its index ${index.path}`);

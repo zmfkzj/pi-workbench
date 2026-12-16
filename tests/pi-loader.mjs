@@ -55,8 +55,10 @@ try {
   assert.equal(await complete("cancel "), null, "Nothing is pending in a fresh runtime.");
   const skills = loader.getSkills();
   assert.deepEqual(skills.diagnostics, []);
-  const expected = ["requirements", "game", "analysis", "vision", "manufacturing", "coding", "promo", "research"].map((id) => `wb-${id}`).sort();
-  assert.deepEqual(skills.skills.map((skill) => skill.name).sort(), expected, "Discover only the eight routing skills, not the bundled vendor or research specialist skills.");
+  const manual = ["wb-analysis", "wb-coding", "wb-requirements"];
+  const expected = [...manual, "wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"].sort();
+  assert.deepEqual(skills.skills.map((skill) => skill.name).sort(), expected, "Only native commands, not vendor skills");
+  assert.deepEqual(skills.skills.filter(s => s.disableModelInvocation).map(s => s.name).sort(), manual);
   assert(skills.skills.every((skill) => skill.filePath.startsWith(join(root, "skills"))));
   assert(!skills.skills.some((skill) => skill.filePath.includes(`${join(root, "vendor")}`)), "No vendor skill is discovered natively.");
   const research = skills.skills.find((skill) => skill.name === "wb-research");

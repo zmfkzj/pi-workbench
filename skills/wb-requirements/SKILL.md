@@ -1,6 +1,7 @@
 ---
 name: wb-requirements
-description: "요구사항 도출. 사용자의 목적에서 기능·비기능 요구사항과 수용 기준을 만든다. 서비스·기능 기획, 개선안 구체화, 출시까지 해야 할 일 정리, PRD·사용자 스토리, 범위·우선순위·완료 조건 명세 (requirements, user stories, acceptance criteria, scope). Use for the requirements workflow; select only relevant bundled skills and their references."
+description: "요구사항 도출. 서비스·기능 기획, 개선안 구체화, 출시까지 해야 할 일 정리, PRD·사용자 스토리, 범위·우선순위·완료 조건 명세 (requirements, user stories, acceptance criteria, scope)."
+disable-model-invocation: true
 ---
 
 # 요구사항 도출
@@ -36,4 +37,4 @@ Read the requirements section of docs/WORKFLOWS.ko.md. Elicit user outcomes, fun
 - **search-first**: 현재 호스트에 실제로 있는 검색·서브에이전트 도구와 경로만 사용한다. 작은 변경에는 가벼운 검색만 한다. 패키지 채택 시 유지보수·라이선스·추가 의존성을 함께 판단한다.
   Required when executing: 최신 외부 조사에는 웹/문서 검색 수단·네트워크.
 
-Use `/workbench skill <id>` for an explicit one-request selection, or `/workbench use requirements` for a session-branch profile. The default `auto` mode relies on normal Pi skill discovery.
+Use `/workbench skill <id>` for one request or `/workbench use requirements` for a session-branch profile.
