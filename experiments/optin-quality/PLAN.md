@@ -74,3 +74,14 @@
 - 2026-12-16, 모델 실행 전: 독립 fixture 검토 결과로 E 채점기에 250 ms 창 검사와 오답 6을 추가했다. F는 이름 없는 사용자 묶음을 앞·뒤 모두 허용하고(대안 해답으로 이동), 섞이는 경우를 오답 5로 바꿨다. 기본 응답 비교는 status·items·nextCursor로 좁혔고, keyset 해석의 이름 정렬 커서 구분 검사를 추가했다. `askedNoChange` 지표를 추가했다.
 - 2026-12-16, 실행 직전: 사용자가 옵션 1을 승인하면서 GPT 모델을 `gpt-6-astra` 대신 `gpt-6.3-astra`(thinking high)로 지정했다. 번들 provider가 오프라인에서 이 모델의 단가를 찾도록 models.dev 캐시를 실행 HOME에 복사했다(없으면 비용 0으로 등록되어 상한이 작동하지 않는다). 등록 단가는 boundary check로 확인했다($8/$40). main 총 상한은 $89(smoke 후).
 - 2026-12-16, 실행 후: 블라인드 평가 중 F·H 평가자의 JSON 출력이 전달 과정에서 잘려, 같은 지시로 새 평가자(F2·H2)를 다시 돌렸다. H의 첫 평가(일부 9점)와 재평가(전부 10점)가 달랐다. `askedNoChange` 판정에 "정해/골라 주시면"을 추가했다.
+
+## 추가 단계: C 원인 분리 (2026-12-17, 실행 전에 작성, 사용자 승인)
+
+- **목적:** 블라인드 rubric에서 C에만 나온 약한 하락 신호가 Workbench 색인 축소 때문인지, 전역 AGENTS.md 변경 때문인지 가른다. 결과로 `wb-manufacturing`에 점검 문장을 되살릴지 정한다.
+- **실행:** 과제 C × arm `wbprev-agcur`·`wbcur-agprev` × Opus 5.5 high·GPT-6.3 Astra high × 3회 = 12회. 나머지 조건은 main과 같다. 총 상한 $15.
+- **평가:** main의 C 12개와 이번 12개, 모두 24개를 새 평가자 1명이 다시 채점한다. (모델, 반복)마다 네 arm의 결과를 한 packet에 무작위 ID로 넣는다. rubric은 main의 C rubric(5항목 0–2)과 같다. 이렇게 하면 main C 신호도 두 번째 평가자로 재확인된다.
+- **판정(사전 고정):** 모델별로 Workbench 요인 평균(`prev`+`wbprev-agcur` 대 `cur`+`wbcur-agprev`)과 AGENTS 요인 평균(`prev`+`wbcur-agprev` 대 `cur`+`wbprev-agcur`)의 차이를 낸다.
+  - 두 모델 모두에서 Workbench 요인이 현재 쪽으로 0.5점 이상 낮고, 그 크기가 AGENTS 요인보다 크면 → 점검 문장 복원을 권고한다.
+  - 재채점에서 main C의 cur 하락(같은 짝)이 재현되지 않으면 → 신호를 평가자 잡음으로 보고 복원하지 않는다.
+  - 그 밖에는 "판별 불가"로 보고하고 현재 상태를 유지한다.
+- 코드 채점(`ms_judgment_strict`, 수용)과 원문 열람은 함께 보고한다.

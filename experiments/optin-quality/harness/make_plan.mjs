@@ -1,5 +1,5 @@
 // Writes a plan before any model run of that stage.
-// node make_plan.mjs <arms dir> <plan.json> <stage: smoke|main|attribution> [--models opus,astra] [--reps 3]
+// node make_plan.mjs <arms dir> <plan.json> <stage: smoke|main|attribution> [--models opus,astra] [--reps 3] [--tasks C,E] [--cap n]
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -63,7 +63,8 @@ if (stage === "smoke") {
   limits = { concurrency: 2, runTimeoutSeconds: 1500, maxToolCalls: 150, runCostCapListPrice: 3, totalCostCapListPrice: 8 };
 } else {
   // Each (task, model, rep) block holds both arms back to back in a seeded random order, so the pair shares time and load.
-  const blocks = TASKS.flatMap((task) => models.flatMap(([m, model]) => Array.from({ length: reps }, (_, i) => ({ task, m, model, rep: i + 1 }))));
+  const taskList = opt.tasks ? TASKS.filter((t) => opt.tasks.split(",").includes(t[0])) : TASKS;
+  const blocks = taskList.flatMap((task) => models.flatMap(([m, model]) => Array.from({ length: reps }, (_, i) => ({ task, m, model, rep: i + 1 }))));
   runs = shuffle(blocks, 20261216 + (stage === "attribution" ? 7 : 0)).flatMap((b, k) => shuffle(armNames, 9000 + k).map((arm) => ({ task: b.task, arm, model: b.model, rep: b.rep, runId: `${b.m}-${b.task.slice(0, 1)}-${arm}-r${b.rep}` })))
     .map((r, order) => ({ ...r, order }));
   limits = { concurrency: 4, runTimeoutSeconds: 1500, maxToolCalls: 150, runCostCapListPrice: 4, totalCostCapListPrice: Number(opt.cap ?? 90) };
@@ -85,4 +86,4 @@ const plan = {
   runs,
 };
 writeFileSync(target, JSON.stringify(plan, null, 2) + "\n");
-console.log(`${stage}: ${runs.length} runs planned (${models.map(([m]) => m).join(",")} x ${armNames.join(",")}${stage === "smoke" ? "" : ` x ${TASKS.length} tasks x ${reps} reps`})`);
+console.log(`${stage}: ${runs.length} runs planned (${models.map(([m]) => m).join(",")} x ${armNames.join(",")}${stage === "smoke" ? "" : ` x ${opt.tasks ?? TASKS.length} tasks x ${reps} reps`})`);
