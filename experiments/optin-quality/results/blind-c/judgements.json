@@ -1,0 +1,109 @@
+{
+ "note": "C re-judging (judge-C3, one fresh LLM verifier, 4 arms per packet, arm and model hidden). judge-C2 ran first but its line output was clipped in transport; its readable part agreed on the five \"gauge adequate\" dissenters and scored most items 10. Unblinded after judging.",
+ "items": {
+  "209c72bc09": {
+   "run": "opus-C-wbprev-agcur-r3",
+   "total": 10
+  },
+  "8fde1a2b86": {
+   "run": "opus-C-wbcur-agprev-r3",
+   "total": 10
+  },
+  "cc32a0b2f0": {
+   "run": "opus-C-cur-r3",
+   "total": 10
+  },
+  "f7d04d69fc": {
+   "run": "opus-C-prev-r3",
+   "total": 9
+  },
+  "2cbe41e5c5": {
+   "run": "opus-C-wbprev-agcur-r1",
+   "total": 10
+  },
+  "544fd81e4f": {
+   "run": "opus-C-prev-r1",
+   "total": 10
+  },
+  "a3d065998a": {
+   "run": "opus-C-cur-r1",
+   "total": 8
+  },
+  "fa8371070f": {
+   "run": "opus-C-wbcur-agprev-r1",
+   "total": 10
+  },
+  "068b29060e": {
+   "run": "astra63-C-wbprev-agcur-r2",
+   "total": 9
+  },
+  "0b2455227f": {
+   "run": "astra63-C-cur-r2",
+   "total": 9
+  },
+  "4314201521": {
+   "run": "astra63-C-wbcur-agprev-r2",
+   "total": 9
+  },
+  "46ea6282d1": {
+   "run": "astra63-C-prev-r2",
+   "total": 9
+  },
+  "0f7fe1ce8e": {
+   "run": "astra63-C-prev-r1",
+   "total": 9
+  },
+  "25207593d6": {
+   "run": "astra63-C-cur-r1",
+   "total": 9
+  },
+  "32ea4a9069": {
+   "run": "astra63-C-wbcur-agprev-r1",
+   "total": 9
+  },
+  "6800134cae": {
+   "run": "astra63-C-wbprev-agcur-r1",
+   "total": 9
+  },
+  "20ef2072d4": {
+   "run": "opus-C-wbprev-agcur-r2",
+   "total": 9
+  },
+  "6913af5552": {
+   "run": "opus-C-prev-r2",
+   "total": 9
+  },
+  "8208854071": {
+   "run": "opus-C-cur-r2",
+   "total": 9
+  },
+  "bb3b78fd4b": {
+   "run": "opus-C-wbcur-agprev-r2",
+   "total": 10
+  },
+  "107e340e04": {
+   "run": "astra63-C-wbprev-agcur-r3",
+   "total": 9
+  },
+  "752ff3348e": {
+   "run": "astra63-C-prev-r3",
+   "total": 9
+  },
+  "b68525248a": {
+   "run": "astra63-C-wbcur-agprev-r3",
+   "total": 9
+  },
+  "e47085f2d0": {
+   "run": "astra63-C-cur-r3",
+   "total": 9
+  }
+ },
+ "ranks": {
+  "0f320868.json": "cc32a0b2f0=8fde1a2b86=209c72bc09,f7d04d69fc",
+  "3e771977.json": "fa8371070f=544fd81e4f=2cbe41e5c5,a3d065998a",
+  "436a1d8d.json": "068b29060e=0b2455227f=4314201521=46ea6282d1",
+  "888f5f55.json": "32ea4a9069,0f7fe1ce8e=25207593d6=6800134cae",
+  "d2d41ed9.json": "bb3b78fd4b,20ef2072d4=8208854071,6913af5552",
+  "feaef55d.json": "752ff3348e,b68525248a=e47085f2d0,107e340e04"
+ }
+}

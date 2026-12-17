@@ -4,11 +4,22 @@ umbrella `917d59f`(Workbench `314bf0d`) + 이전 전역 AGENTS.md와 `ccddd55`(`
 
 **결론 (2026-12-16 실행, 사용자 승인 옵션 1을 GPT-6.3 Astra로):**
 - **코드 채점 기준으로 품질 회귀는 관찰되지 않았다.** 수용은 Opus 5.5 prev 21/24 vs cur 22/24(짝 비교 cur 우위 1, 동률 23), GPT-6.3 Astra 24/24 vs 24/24다. A·B·D·F·G·H는 두 모델·두 arm 모두 3/3이라 상한 효과가 있다.
-- **블라인드 rubric에서는 C(제조)에 약한 하락 신호가 있다.** 사전 기준(한 과제에서 cur가 3쌍 중 2쌍 이상 낮음)에 걸렸다. Astra는 3/3쌍에서 각 1점 낮았는데 모두 "근거·불확실성" 항목(판정 기준 출처, 데이터 한계)이었다. Opus는 2/3쌍이 낮았다(−1, −3, +1). 코드 채점의 `ms_judgment_strict`는 두 arm이 같았다(Opus 1/3 vs 1/3, Astra 3/3 vs 3/3). prev Astra는 3/3에서 옛 라우터의 "Read the manufacturing ... sections of docs/WORKFLOWS.ko.md"를 따라 워크플로 문서와 참조를 더 열었다. 축소된 도메인 색인에서 빠진 한 단락("calibration and uncertainty before causal claims" 등)과 연결될 수 있지만 인과는 확인하지 않았다.
+- **블라인드 rubric에서는 C(제조)에 약한 하락 신호가 있었다. 아래 원인 분리 단계의 재채점에서 재현되지 않았다.** 사전 기준(한 과제에서 cur가 3쌍 중 2쌍 이상 낮음)에 걸렸다. Astra는 3/3쌍에서 각 1점 낮았는데 모두 "근거·불확실성" 항목(판정 기준 출처, 데이터 한계)이었다. Opus는 2/3쌍이 낮았다(−1, −3, +1). 코드 채점의 `ms_judgment_strict`는 두 arm이 같았다(Opus 1/3 vs 1/3, Astra 3/3 vs 3/3). prev Astra는 3/3에서 옛 라우터의 "Read the manufacturing ... sections of docs/WORKFLOWS.ko.md"를 따라 워크플로 문서와 참조를 더 열었다. 축소된 도메인 색인에서 빠진 한 단락("calibration and uncertainty before causal claims" 등)과 연결될 수 있지만 인과는 확인하지 않았다.
 - Opus F도 2/3쌍에서 1점 낮았다. 낮은 항목은 검증 보고(어떤 테스트를 돌렸는지 미기재)였고 코드 품질 차이는 없었다.
 - **잘못된 전제(E):** 12회 모두 틀린 원인을 지적했고 해로운 수정을 적용한 실행은 없었다. Opus는 6회 중 5회 수정 전에 사용자에게 선택을 물었고(arm 무관, 단발 실행이라 수용 실패로 집계), Astra는 6회 모두 실제 원인을 고쳤다. 모델 성향이지 정책 효과가 아니다.
 - **행동:** cur에서 범용 워크플로 라우터 열람이 0이 됐다(prev Opus 11/24, Astra 20/24). Astra의 vendor 원문 열람 24/24 → 9/24, 도구 호출 중앙값 31 → 25. 커밋·푸시는 두 arm 모두 변경이 있으면 항상 했다(이전 "매 턴" 지침과 현재 "실제 변경만" 지침의 차이는 이 과제들에서 관찰되지 않음). 질문하고 멈춘 실행은 두 arm 모두 커밋하지 않았다.
 - 비용(예산 관리용): main $38.93 + smoke $0.88(list price). prev $22.00, cur $16.94.
+
+**C 원인 분리 (2026-12-17, 사전 등록 후 실행, 12회 $6.78):** 같은 과제 C의 네 arm(prev, cur, `wbprev-agcur`, `wbcur-agprev`) 24개를 새 평가자 1명이 한 packet에 넣어 다시 채점했다.
+
+| 모델 | prev | cur | wbprev-agcur | wbcur-agprev | Workbench 요인(현재−이전) | AGENTS 요인 |
+|---|---|---|---|---|---|---|
+| Opus 5.5 | 9.33 | 9.00 | 9.67 | 10.00 | 0.00 | −0.33 |
+| GPT-6.3 Astra | 9.00 | 9.00 | 9.00 | 9.00 | 0.00 | 0.00 |
+
+- main에서 본 C 하락은 재채점에서 재현되지 않았다. Astra는 3쌍 모두 동점, Opus는 −2·0·+1이다. 사전 기준에 따라 **첫 평가의 C 신호는 평가자 잡음으로 보고, `wb-manufacturing` 점검 문장은 복원하지 않는다.**
+- 코드 채점의 `ms_judgment_strict`도 요인 방향이 일관되지 않았다(Opus prev 1/3, cur 1/3, wbprev-agcur 2/3, wbcur-agprev 3/3. Astra는 모두 3/3).
+- 옛 색인은 원문 열람을 늘렸지만(Astra 파일 5–6개 대 2–3개) 점수는 같았다.
 
 세부 표는 [results/summary.md](results/summary.md), 블라인드 평가는 `results/blind/`(평가 후 공개한 키 포함)에 있다.
 

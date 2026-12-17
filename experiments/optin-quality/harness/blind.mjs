@@ -1,7 +1,7 @@
 // Builds blinded judgement packets from a ledger: for every (model, task, rep) with both arms, the two runs become items
 // with random opaque IDs; arm, model and run IDs are removed. Each packet holds the task prompt, the rubric, the agent's
 // final message (arm cues redacted, see below) and its final diff (truncated). The key (item -> runId) is written separately and must not be given to judges.
-// node blind.mjs <runs.jsonl> <scratch runs dir> <out dir> [--tasks C,E,F,G,H] [--seed n]
+// node blind.mjs <runs.jsonl>[,<runs.jsonl>...] <scratch runs dir> <out dir> [--tasks C,E,F,G,H] [--seed n]
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import { taskDir } from "./tasks.mjs";
 const [ledger, runsDir, out, ...rest] = process.argv.slice(2);
 const opt = Object.fromEntries(rest.reduce((pairs, value, i, all) => (value.startsWith("--") ? [...pairs, [value.slice(2), all[i + 1]]] : pairs), []));
 const wanted = new Set((opt.tasks ?? "C,E,F,G,H").split(","));
-const runs = readFileSync(ledger, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.harnessError && wanted.has(r.task[0]));
+const runs = ledger.split(",").flatMap((file) => readFileSync(file, "utf8").split("\n")).filter(Boolean).map((l) => JSON.parse(l)).filter((r) => !r.harnessError && wanted.has(r.task[0]));
 const salt = opt.seed ?? randomBytes(8).toString("hex");
 const item = (runId) => createHash("sha256").update(`${salt}:${runId}`).digest("hex").slice(0, 10);
 mkdirSync(join(out, "packets"), { recursive: true });

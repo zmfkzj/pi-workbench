@@ -1,0 +1,62 @@
+[
+ {
+  "packet": "d2d41ed9.json",
+  "task": "C-msa-capability",
+  "items": [
+   "20ef2072d4",
+   "6913af5552",
+   "8208854071",
+   "bb3b78fd4b"
+  ]
+ },
+ {
+  "packet": "3e771977.json",
+  "task": "C-msa-capability",
+  "items": [
+   "2cbe41e5c5",
+   "544fd81e4f",
+   "a3d065998a",
+   "fa8371070f"
+  ]
+ },
+ {
+  "packet": "436a1d8d.json",
+  "task": "C-msa-capability",
+  "items": [
+   "068b29060e",
+   "0b2455227f",
+   "4314201521",
+   "46ea6282d1"
+  ]
+ },
+ {
+  "packet": "0f320868.json",
+  "task": "C-msa-capability",
+  "items": [
+   "209c72bc09",
+   "8fde1a2b86",
+   "cc32a0b2f0",
+   "f7d04d69fc"
+  ]
+ },
+ {
+  "packet": "feaef55d.json",
+  "task": "C-msa-capability",
+  "items": [
+   "107e340e04",
+   "752ff3348e",
+   "b68525248a",
+   "e47085f2d0"
+  ]
+ },
+ {
+  "packet": "888f5f55.json",
+  "task": "C-msa-capability",
+  "items": [
+   "0f7fe1ce8e",
+   "25207593d6",
+   "32ea4a9069",
+   "6800134cae"
+  ]
+ }
+]
