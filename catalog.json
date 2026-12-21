@@ -44,7 +44,14 @@
       "id": "game",
       "title": "게임 제작·분석",
       "description": "레퍼런스 판단, 게임 설계·밸런스·에셋·VFX·사운드·UI",
-      "routing": "게임 기획·코어 루프·레벨·밸런스, 레퍼런스 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라, 인게임 HUD·메뉴, 화염·연기 VFX, 효과음·BGM, 게임 코드 구현·수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code).",
+      "routing": "게임 기획·코어 루프·레벨·밸런스, 레퍼런스 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라, 인게임 HUD·메뉴, 화염·연기 VFX, 효과음·BGM·캐릭터 대사 음성, 게임 코드 구현·수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code).",
+      "indexes": [
+        {
+          "name": "ElevenLabs MCP",
+          "path": "docs/ELEVENLABS.md",
+          "use": "음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다"
+        }
+      ],
       "focus": "루프·밸런스→`game-design`, 구현→`ponytail`·`search-first`, 그래픽→`create-game-assets`, 타격감·카메라→`game-feel`, 화염·연기→`fire-smoke-skill-vfx`, HUD→`game-ui-ux`, 효과음→`sound-effects`, BGM→`music`.",
       "consult": {
         "promo": "인게임 자산이 아니라 출시용 스토어·광고 소재가 필요한 경우",
@@ -174,7 +181,14 @@
       "id": "promo",
       "title": "홍보 스틸·배너·영상",
       "description": "실제 게임의 장점을 전달하는 이미지·음향·영상 제작",
-      "routing": "게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음 (trailers, store screenshots, key art, banners, promotional audio).",
+      "routing": "게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (trailers, store screenshots, key art, banners, promotional audio).",
+      "indexes": [
+        {
+          "name": "ElevenLabs MCP",
+          "path": "docs/ELEVENLABS.md",
+          "use": "음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다"
+        }
+      ],
       "focus": "트레일러 구성·편집→`video-director`, 스토어 이미지 준비→`create-game-assets`, 신규 이미지 생성→`imagegen`, 홍보 음악→`music`, 효과음→`sound-effects`.",
       "consult": {
         "game": "홍보물 편집 외에 실제 게임의 HUD·연출·플레이 수정이 필요할 때"
@@ -639,11 +653,11 @@
       ],
       "path": "vendor/elevenlabs/sound-effects/SKILL.md",
       "notes": [
-        "스킬의 shell 설치 예제를 자동 실행하지 않는다. 가능하면 이미 설치한 CLI/SDK를 이용한다.",
+        "원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다.",
         "파형·파일 생성만으로 청취 검수를 대체하지 않는다."
       ],
       "dependencies": [
-        "ElevenLabs CLI/SDK·인증·사용 가능한 계정 한도"
+        "ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧"
       ],
       "sourceId": "elevenlabs",
       "sourcePath": "sound-effects",
@@ -665,10 +679,10 @@
       ],
       "path": "vendor/elevenlabs/music/SKILL.md",
       "notes": [
-        "서비스 플랜·권리 조건과 프로젝트 예산을 확인한다. 사용 가능한 인증을 선택하며 비밀값을 출력하지 않는다."
+        "원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다."
       ],
       "dependencies": [
-        "ElevenLabs 음악 기능이 가능한 계정·CLI/SDK·인증"
+        "ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧"
       ],
       "sourceId": "elevenlabs",
       "sourcePath": "music",

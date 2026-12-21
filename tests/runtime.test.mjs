@@ -837,7 +837,6 @@ test("doctor checks presence without running binaries, contacting services, or e
   if (process.platform !== "win32") assert.equal(found.get("python3"), false);
   assert.deepEqual(result.environment, [
     { name: "OPENAI_API_KEY", present: true },
-    { name: "ELEVENLABS_API_KEY", present: true },
     { name: "SCENARIO_API_KEY", present: false },
     { name: "CONTEXT7_API_KEY", present: false },
     { name: "LAYER_API_KEY", present: false },

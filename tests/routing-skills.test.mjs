@@ -202,7 +202,26 @@ test("the research index is named by a resolvable link and package path, not a r
   assert(guidance.includes(`- Research Agent Skills index: ${JSON.stringify(join(root, indexPath))}`), "/workbench use research names the absolute index path");
   const workflows = await readFile(join(root, "docs/WORKFLOWS.ko.md"), "utf8");
   assert(workflows.includes(`](../${indexPath})`), "WORKFLOWS links the index");
-  for (const profile of catalog.profiles.filter((item) => item.id !== "research")) assert.equal(profile.indexes, undefined, profile.id);
+  for (const profile of catalog.profiles.filter((item) => item.id !== "research")) {
+    assert(!profile.indexes?.some((index) => index.path === indexPath), profile.id);
+  }
+});
+
+test("ElevenLabs routes use hosted MCP and distinguish speech from SFX and music", async () => {
+  const catalog = await readCatalog(root);
+  for (const id of ["game", "promo"]) {
+    for (const text of [await route(id), await profileGuidance(root, catalog, id)]) {
+      assert.match(text, /docs\/ELEVENLABS\.md/);
+      assert.match(text, /eleven_v4.*v3로 자동 대체하지 않는다/);
+    }
+  }
+  for (const id of ["sound-effects", "music"]) {
+    const selection = await readSkill(root, catalog.skills.find((skill) => skill.id === id));
+    const [instructions] = skillSelectionText([selection], root).split("--- BEGIN BUNDLED SKILL.md ---");
+    assert.match(instructions, /tool_search.*elevenlabs MCP.*Flow/);
+    assert.match(instructions, /ElevenLabs MCP·OAuth/);
+    assert.doesNotMatch(instructions, /ELEVENLABS_API_KEY|eleven_v4/);
+  }
 });
 
 test("representative requests map onto routing wording and catalog membership (structural, not model selection)", async () => {

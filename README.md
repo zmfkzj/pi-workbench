@@ -222,7 +222,7 @@ Git 설치본의 내려받은 디렉터리 경로는 등록된 source가 아니�
 |---|---|
 | 요구사항·설계·원인·대안 분석 | Pi 모델과 필요한 자료; 최신 외부 근거에는 검색·문서 조회 수단 |
 | 이미지·스프라이트·스틸컷·배너 | 연결된 이미지 생성 도구 또는 선택한 OpenAI API 경로 |
-| 효과음·음악 | ElevenLabs 도구/CLI/SDK, 인증, 해당 기능을 지원하는 계정 |
+| 음성·효과음·음악 | [ElevenLabs 호스팅 MCP 설정과 모델 선택](docs/ELEVENLABS.md), OAuth, 생성 권한·크레딧. 음성은 `eleven_v4` 우선, 효과음·음악은 별도 모델 |
 | 영상 편집·렌더링 | 실제 footage, Node 22+, FFmpeg/ffprobe, Python 패키지, 별도 HyperFrames 환경 |
 | 3D 에셋 | 사용자가 연결한 3D 생성 도구·Blender·엔진 등; 이 패키지에 3D 생성 서비스가 내장되지는 않음 |
 | 웹·게임 UI | 대상 프로젝트 런타임, 실제 화면을 확인할 환경 |
@@ -241,7 +241,7 @@ Workbench 자체는 Pi와 Node.js 내장 모듈만 쓰므로 npm 설치가 필�
 - 필수: `catalog.json`을 읽을 수 있고 모든 번들 SKILL.md가 패키지 안에 있는지(`bundled catalog and skills`). 깨졌으면 `error`와 재설치(`pi update --extensions`) 또는 git checkout 복원 명령을 안내한다.
 - 선택(PATH에 있는지만): `git`, `rg`, `node`, `python3`/`python`(둘 중 하나면 충분), `uv`, `ffmpeg`, `ffprobe`, `blender`, `godot`, `ast-grep`. 없으면 어떤 스킬·프로필에 필요한지와 플랫폼별 설치 명령(Linux: apt/dnf, macOS: brew, Windows: winget 등)을 보여 준다.
 - 선택(Archify 브라우저, `Chrome/Chromium for Archify`): Archify의 `findChrome`과 같은 순서로 찾는다. `ARCHIFY_CHROME`이 설정돼 있으면 그 값만 쓰고(비었거나 실행 파일이 아니면 Archify는 다른 브라우저로 넘어가지 않으므로 `warn`), 아니면 macOS·Windows 설치 위치, PATH의 `google-chrome`·`google-chrome-stable`·`chromium`·`chromium-browser`(Windows는 `chrome`도), 마지막으로 Microsoft Edge다. 브라우저를 실행하지 않으므로 `ok`는 browser gate 통과가 아니다. 찾은 브라우저가 snap(`/snap/bin/…` 또는 그것을 실행하는 Ubuntu wrapper)이고 임시 디렉터리(`TMPDIR`, 기본 `/tmp`)가 홈 아래가 아니면 `warn`이다. snap은 비공개 `/tmp`와 홈의 숨김이 아닌 파일만 보므로 Archify가 임시 디렉터리에 두는 브라우저 프로필과 페이지를 열지 못한다(이 저장소에서 TMPDIR=`/tmp`·`/var/tmp/...`는 실패, `~/snap/chromium/common/archify-tmp`는 통과로 확인). 조치는 Archify 명령 앞에 `TMPDIR="$HOME/snap/chromium/common/archify-tmp"`를 붙이는 것이고, Workbench의 Archify 주의사항도 같은 안내를 담는다. `ARCHIFY_CHROME_NO_SANDBOX`는 권하지 않는다.
-- 선택(비어 있지 않은지만, 값은 표시하지 않음): `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `SCENARIO_API_KEY`, `CONTEXT7_API_KEY`, `LAYER_API_KEY`. 없으면 Pi를 시작하는 환경에 설정하는 방법과 키 발급 위치를 안내한다.
+- 선택(비어 있지 않은지만, 값은 표시하지 않음): `OPENAI_API_KEY`, `SCENARIO_API_KEY`, `CONTEXT7_API_KEY`, `LAYER_API_KEY`. 없으면 Pi를 시작하는 환경에 설정하는 방법과 키 발급 위치를 안내한다.
 - 버전·인증·구독·MCP·Python 모듈(NumPy·Pillow·fonttools·brotli·openai·fiftyone)·생성 성공 여부는 검증하지 않으며, 보고서 첫 줄(note)에 Python 모듈을 직접 확인·설치하는 명령을 적는다. 생성 도구가 없으면 브리프·프롬프트·스토리보드·검증 계획까지 작성하고 실제 제작은 미완료로 구분한다.
 
 `/workbench install-deps`가 자동으로 설치하는 것은 권한 없이 확실한 방법이 있는 두 가지뿐이다.

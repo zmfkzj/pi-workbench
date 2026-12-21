@@ -23,7 +23,7 @@ import { findChrome } from "../vendor/archify/archify/bin/visual-check.mjs";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const TOOL_NAMES = ["git", "rg", "node", "python3", "python", "uv", "ffmpeg", "ffprobe", "blender", "godot", "ast-grep"];
-const VARIABLE_NAMES = ["OPENAI_API_KEY", "ELEVENLABS_API_KEY", "SCENARIO_API_KEY", "CONTEXT7_API_KEY", "LAYER_API_KEY"];
+const VARIABLE_NAMES = ["OPENAI_API_KEY", "SCENARIO_API_KEY", "CONTEXT7_API_KEY", "LAYER_API_KEY"];
 const SECRET = "DO-NOT-LEAK-SENTINEL";
 
 async function temporaryDirectory(t) {
@@ -136,7 +136,7 @@ test("missing tools and variables are optional warnings with the concrete step p
   assert.match(items.get("rg").action, /sudo apt install ripgrep/);
   assert.equal(items.get("OPENAI_API_KEY").status, "warn", "A blank value is not set.");
   assert.match(items.get("OPENAI_API_KEY").action, /export OPENAI_API_KEY=<your key>.*platform\.openai\.com\/api-keys/);
-  assert.equal(items.get("ELEVENLABS_API_KEY").detail, "set");
+  assert.equal(items.has("ELEVENLABS_API_KEY"), false, "Hosted ElevenLabs MCP uses OAuth, not a local key.");
   assert.doesNotMatch(JSON.stringify(linux), /SENTINEL/);
   // Every tool and variable doctor probes has a purpose and a step for every platform.
   for (const name of TOOL_NAMES.filter((item) => item !== "python3")) {

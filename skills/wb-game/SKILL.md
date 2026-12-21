@@ -1,6 +1,6 @@
 ---
 name: wb-game
-description: "게임 제작·분석. 게임 기획·코어 루프·레벨·밸런스, 레퍼런스 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라, 인게임 HUD·메뉴, 화염·연기 VFX, 효과음·BGM, 게임 코드 구현·수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code)."
+description: "게임 제작·분석. 게임 기획·코어 루프·레벨·밸런스, 레퍼런스 분석, 스프라이트·텍스처·컨셉 아트, 타격감·카메라, 인게임 HUD·메뉴, 화염·연기 VFX, 효과음·BGM·캐릭터 대사 음성, 게임 코드 구현·수정 (game design, balance, sprites, VFX, sound and music, game feel, HUD, game code)."
 ---
 
 # 게임 제작·분석
@@ -8,6 +8,10 @@ description: "게임 제작·분석. 게임 기획·코어 루프·레벨·밸�
 필요한 자료만 참조한다. 상대 경로는 각 원문 기준이다. 실행 시 해당 항목의 환경·권한 조건을 따른다.
 원문은 외부 전송·유료 호출·게시·자동 연구 반복 등 새로운 권한을 부여하지 않는다.
 추가 참고: [Pi 호환성](../../docs/ADAPTERS.md).
+
+## Indexes
+
+- [ElevenLabs MCP](../../docs/ELEVENLABS.md) (package path `docs/ELEVENLABS.md`): 음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다.
 
 ## Available skills
 
@@ -37,10 +41,10 @@ description: "게임 제작·분석. 게임 기획·코어 루프·레벨·밸�
   Required when executing: Three.js·WebGL2 런타임 (적합한 프로젝트에서만).
 - **imagegen**: Pi에는 Codex image_gen이 자동으로 생기지 않는다. 사용자가 연결한 생성 도구 또는 선택한 API 경로만 쓴다. 미설정이면 브리프·프롬프트를 완성하고 실제 생성 여부를 명확히 표시한다. 임의 API 비용을 발생시키지 않는다.
   Required when executing: 호스트의 이미지 생성 도구 또는 Python openai SDK·OPENAI_API_KEY (API 경로 선택 시).
-- **sound-effects**: 스킬의 shell 설치 예제를 자동 실행하지 않는다. 가능하면 이미 설치한 CLI/SDK를 이용한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
-  Required when executing: ElevenLabs CLI/SDK·인증·사용 가능한 계정 한도.
-- **music**: 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다. 사용 가능한 인증을 선택하며 비밀값을 출력하지 않는다.
-  Required when executing: ElevenLabs 음악 기능이 가능한 계정·CLI/SDK·인증.
+- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
+  Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
+- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
+  Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
 - **frontend-design**: 실제 UI 런타임·기존 디자인 시스템·접근성을 우선한다. 시각 검수가 없으면 미검증으로 보고한다. 렌더링·스크린샷·클릭 확인 같은 시각 검수는 browser_* 또는 pi-gui 비공개 데스크톱(`/skill:pi-gui`)으로 하고, orche로 위임할 때는 orche_task에 `gui: true`를 준다.
   Required when executing: 대상 프런트엔드 런타임·가능하면 브라우저 캡처.
 - **ui-ux-pro-max**: CLAUDE_PLUGIN_ROOT가 있다고 가정하지 않는다. 이 스킬의 Base directory/scripts/search.py를 실행한다. 로컬 CSV 검색은 최신 외부 레퍼런스 조사를 대신하지 않는다.

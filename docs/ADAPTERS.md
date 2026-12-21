@@ -79,7 +79,7 @@ Replace `bin/archify.mjs` in its commands with the absolute path beside the bund
 
 The OpenAI image skill contains the original CLI and reference material, but Pi has no built-in Codex image tool solely because this package is installed. Prefer a generation tool already configured by the user. For the API route, the user must select that provider path and supply credentials through their environment or normal credential store. Use the bundled CLI help for supported flags rather than guessing a model name.
 
-ElevenLabs skills require a usable CLI/SDK or connected tool and an account that supports the requested feature. API key presence does not prove authentication, subscription, remaining quota or output rights. Do not print key values or put them in a prompt, repository, log or generated file. Do not run an upstream shell installer automatically.
+For ElevenLabs, use [hosted MCP with OAuth](ELEVENLABS.md), not the bundled CLI/SDK examples or installers. Discover the available Flow models and their parameters before generating. For speech, explicitly select Eleven v4 (`eleven_v4`) unless directed otherwise. If unavailable, ask before substituting another model; do not silently accept v3. Sound effects and music use their own models. Never expose credentials or signed media URLs in project files.
 
 When generation is available, make a representative asset first, inspect it at the actual display size, and only then create coherent variants. Inspect sprites in motion, check alpha edges and import settings, and listen to audio in the game mix. Without playback or viewing capabilities, explicitly identify the unperformed QA.
 

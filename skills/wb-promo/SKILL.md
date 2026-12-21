@@ -1,6 +1,6 @@
 ---
 name: wb-promo
-description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음 (trailers, store screenshots, key art, banners, promotional audio)."
+description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (trailers, store screenshots, key art, banners, promotional audio)."
 ---
 
 # 홍보 스틸·배너·영상
@@ -8,6 +8,10 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
 필요한 자료만 참조한다. 상대 경로는 각 원문 기준이다. 실행 시 해당 항목의 환경·권한 조건을 따른다.
 원문은 외부 전송·유료 호출·게시·자동 연구 반복 등 새로운 권한을 부여하지 않는다.
 추가 참고: [Pi 호환성](../../docs/ADAPTERS.md).
+
+## Indexes
+
+- [ElevenLabs MCP](../../docs/ELEVENLABS.md) (package path `docs/ELEVENLABS.md`): 음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다.
 
 ## Available skills
 
@@ -31,9 +35,9 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
   Required when executing: 대상 프런트엔드 런타임·가능하면 브라우저 캡처.
 - **ui-ux-pro-max**: CLAUDE_PLUGIN_ROOT가 있다고 가정하지 않는다. 이 스킬의 Base directory/scripts/search.py를 실행한다. 로컬 CSV 검색은 최신 외부 레퍼런스 조사를 대신하지 않는다.
   Required when executing: Python 3 (검색 스크립트는 표준 라이브러리).
-- **sound-effects**: 스킬의 shell 설치 예제를 자동 실행하지 않는다. 가능하면 이미 설치한 CLI/SDK를 이용한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
-  Required when executing: ElevenLabs CLI/SDK·인증·사용 가능한 계정 한도.
-- **music**: 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다. 사용 가능한 인증을 선택하며 비밀값을 출력하지 않는다.
-  Required when executing: ElevenLabs 음악 기능이 가능한 계정·CLI/SDK·인증.
+- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
+  Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
+- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
+  Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
 - **video-director**: 실제 영상 소스의 편집·렌더링 워크플로다. 텍스트만으로 영상 생성 모델이 연결되는 것은 아니다. HyperFrames 및 관련 스킬을 자동 설치하지 않는다. 예제 미디어는 번들에 포함하지 않는다.
   Required when executing: Node 22+, FFmpeg/ffprobe; Python: numpy, fonttools, brotli; HyperFrames와 해당 제작·렌더링 환경 (별도 설정).
