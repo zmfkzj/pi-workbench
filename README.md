@@ -54,7 +54,7 @@ Oh My Pi용 manifest도 제공한다.
 omp plugin link /absolute/path/to/pi-workbench
 ```
 
-Pi 1.1.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했다. OMP는 공통 API 계약과 배열형 system prompt를 테스트했으며 실제 OMP 설치·실행 검증은 수행하지 않았다.
+Pi 1.12.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했다. OMP는 공통 API 계약과 배열형 system prompt를 테스트했으며 실제 OMP 설치·실행 검증은 수행하지 않았다.
 
 ## 바로 사용하기
 
