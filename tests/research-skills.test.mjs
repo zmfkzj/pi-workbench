@@ -231,5 +231,6 @@ test("npm packs every tracked vendor file and preserved notice", { timeout: 120_
   const packed = new Set(JSON.parse(output)[0].files.map((file) => file.path));
   const missing = (await json("vendor-integrity.json")).files.map((file) => file.path).filter((path) => !packed.has(path));
   assert.deepEqual(missing, []);
-  for (const path of ["skills/wb-research/SKILL.md", "catalog.json", "THIRD_PARTY_NOTICES.md", "scripts/markdown_links.mjs", "docs/WORKFLOWS.ko.md", "docs/RESEARCH_FORMULATION.ko.md", "docs/RESEARCH_EVIDENCE.ko.md", "docs/RESEARCH_SCENARIOS.ko.md", "scripts/test_research.py", "tests/research-environments.toml"]) assert(packed.has(path), path);
+  for (const skill of (await json("catalog.json")).skills) assert(packed.has(skill.path), skill.path);
+  for (const path of ["skills/wb-video/SKILL.md", "docs/video/HYPERFRAMES.md", "skills/wb-research/SKILL.md", "catalog.json", "THIRD_PARTY_NOTICES.md", "scripts/markdown_links.mjs", "docs/WORKFLOWS.ko.md", "docs/RESEARCH_FORMULATION.ko.md", "docs/RESEARCH_EVIDENCE.ko.md", "docs/RESEARCH_SCENARIOS.ko.md", "scripts/test_research.py", "tests/research-environments.toml"]) assert(packed.has(path), path);
 });

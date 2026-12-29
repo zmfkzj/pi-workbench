@@ -91,6 +91,11 @@
       "branch": "main",
       "commit": "1d08a4a250cff67cc8056ec31587c031ecb06d2f"
     },
+    "hyperframes": {
+      "repository": "heygen-com/hyperframes",
+      "branch": "main",
+      "commit": "01c6f6004a00ecfa6e77ab4025b47a46a5e925fc"
+    },
     "video-director": {
       "repository": "DotanVG/video-director-skill",
       "branch": "main",

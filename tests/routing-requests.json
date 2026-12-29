@@ -541,6 +541,34 @@
       "cues": ["인게임 HUD"]
     },
     {
+      "id": "video-runway-plan-only",
+      "lang": "ko",
+      "request": "열쇠를 주고받는 8초 단편의 스토리보드와 Runway 프롬프트를 써줘. 세 컷의 조명과 소품이 이어지게 하고 생성은 하지 마.",
+      "profiles": ["video"],
+      "avoidProfiles": ["promo", "game"],
+      "skills": ["storyboard", "cinematography", "visual-continuity", "runway-video"],
+      "cues": ["스토리보드", "조명", "Runway"]
+    },
+    {
+      "id": "video-shorts-qc",
+      "lang": "ko",
+      "request": "이미 만든 쇼츠 mp4의 자막이 가리거나 말소리가 밀리는 구간을 찾아줘. 렌더링과 업로드는 하지 마.",
+      "profiles": ["video"],
+      "avoidProfiles": ["promo", "vision"],
+      "skills": ["video-qa"],
+      "avoidSkills": ["runway-video"],
+      "cues": ["쇼츠", "자막", "음향 동기"]
+    },
+    {
+      "id": "video-react-batch",
+      "lang": "ko",
+      "request": "기존 Remotion 컴포지션에 표 데이터를 넣어 릴스 3종을 내보낼 수 있게 해줘.",
+      "profiles": ["video"],
+      "avoidProfiles": ["promo"],
+      "skills": ["remotion", "short-form"],
+      "cues": ["Remotion", "릴스"]
+    },
+    {
       "id": "fishing-trailer",
       "lang": "ko",
       "request": "모바일 낚시 게임의 출시 광고에 쓸 15초 세로 영상의 컷별 구성과 자막을 짜줘. 이미 촬영한 낚시 장면만 쓸 거야.",

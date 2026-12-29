@@ -43,8 +43,14 @@ for (const profile of [...catalog.profiles, { ...devtools, skills: coding.skills
 const profileIds = new Set(catalog.profiles.map((p) => p.id));
 for (const skill of catalog.skills) {
   await resolveSkillPath(root, skill.path);
-  assert.match(skill.source.commit, /^[0-9a-f]{40}$/);
-  assert.equal(skill.source.commit, locks.sources[skill.sourceId].commit);
+  if (skill.sourceId === "pi-workbench") {
+    assert.equal(skill.path, `docs/video/${skill.id}/SKILL.md`);
+    assert.deepEqual(skill.source, { path: skill.path, license: "MIT" });
+    assert(manifest.files.includes("docs"));
+  } else {
+    assert.match(skill.source.commit, /^[0-9a-f]{40}$/);
+    assert.equal(skill.source.commit, locks.sources[skill.sourceId].commit);
+  }
   assert(skill.notes.length > 0 && Array.isArray(skill.dependencies));
   assert(Array.isArray(skill.profiles) && skill.profiles.length > 0, `Missing profiles for ${skill.id}`);
   for (const id of skill.profiles) assert(profileIds.has(id), `Unknown profile ${id} declared by ${skill.id}`);

@@ -91,7 +91,7 @@ test("automatic indexes retain specialist access without indirect workflow or ge
   const catalog = await readCatalog(root);
   const directories = (await readdir(join(root, "skills"), { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   const manual = ["wb-analysis", "wb-coding", "wb-requirements"];
-  const automatic = ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"];
+  const automatic = ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-video", "wb-vision"];
   assert.deepEqual(directories, [...manual, ...automatic].sort());
   const references = new Set();
   for (const name of directories) {
@@ -220,9 +220,37 @@ test("promo routes new clips to Runway MCP and existing footage edits to Video D
   assert.match(guide, /프롬프트·견적만 요청받았다면 생성하지 않는다/);
 });
 
+test("video exposes authoring, render and QC skills without registering helper guides as commands", async () => {
+  const catalog = await readCatalog(root);
+  const video = catalog.profiles.find(p => p.id === "video");
+  const pinned = await profileGuidance(root, catalog, "video");
+  const native = await route("video");
+  for (const text of [pinned, native]) {
+    assert.match(text, /docs\/RUNWAY\.md.*편집·검수·프롬프트 작성만 요청받으면 생성하지 않는다/);
+    assert.match(text, /docs\/video\/HYPERFRAMES\.md.*자동 설치·업그레이드·피드백 전송/);
+  }
+  for (const id of ["storyboard", "cinematography", "visual-continuity", "runway-video", "short-form", "video-qa", "remotion"]) {
+    const skill = catalog.skills.find(s => s.id === id);
+    assert.deepEqual(skill.profiles, ["video"]);
+    assert.equal(skill.sourceId, "pi-workbench");
+    const selection = await readSkill(root, skill);
+    assert.equal(frontmatter(selection.raw).name, id);
+    assert(pinned.includes(JSON.stringify(selection.path)));
+    assert(skillSelectionText([selection], root).includes(selection.raw));
+  }
+  const hfFiles = (await json("vendor-integrity.json")).files.filter(f => f.path.startsWith("vendor/hyperframes/"));
+  assert(hfFiles.every(f => f.path.endsWith(".md") || f.path === "vendor/hyperframes/LICENSE"));
+  const guide = await readFile(join(root, "docs/video/HYPERFRAMES.md"), "utf8");
+  for (const id of ["hyperframes", "media-use", "general-video", "hyperframes-core", "hyperframes-keyframes", "hyperframes-animation", "hyperframes-audio", "hyperframes-cli", "hyperframes-registry"]) {
+    const path = `vendor/hyperframes/skills/${id}/SKILL.md`;
+    assert(guide.includes(`](../../${path})`) && hfFiles.some(f => f.path === path), id);
+    assert.equal(video.skills.includes(id), ["hyperframes", "media-use"].includes(id));
+  }
+});
+
 test("ElevenLabs routes use hosted MCP and distinguish speech from SFX and music", async () => {
   const catalog = await readCatalog(root);
-  for (const id of ["game", "promo"]) {
+  for (const id of ["game", "promo", "video"]) {
     for (const text of [await route(id), await profileGuidance(root, catalog, id)]) {
       assert.match(text, /docs\/ELEVENLABS\.md/);
       assert.match(text, /eleven_v4.*v3로 자동 대체하지 않는다/);

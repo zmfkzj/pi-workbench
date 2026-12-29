@@ -96,7 +96,7 @@ try {
       await session.prompt(prompt);
       const system = ai.getCurrentSystemPrompt(requests.at(-1));
       assert.deepEqual([...system.matchAll(/<name>(wb-[a-z]+)<\/name>/g)].map(m => m[1]).sort(),
-        ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"]);
+        ["wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-video", "wb-vision"]);
       assert.doesNotMatch(system + all(requests.at(-1)), /Ponytail|search-first|wb-(analysis|coding|requirements)\b|Selected workbench profile:/i);
       await session.reload();
     }
@@ -105,6 +105,19 @@ try {
       await session.prompt(`/skill:wb-${id} ${marker}`);
       assert.equal(userMessage(requests.at(-1), marker).block?.name, `wb-${id}`);
     }
+  }
+
+  // Video planning and one-shot QC should not insert unrelated provider or rendering skill bodies.
+  {
+    const { session, requests } = await makeSession();
+    await session.prompt("/workbench use video");
+    await session.prompt("8초 단편의 숏 목록만 작성해줘");
+    assert.match(all(requests.at(-1)), /Selected workbench profile: .*\(video\)/);
+    assert(all(requests.at(-1)).includes(join(root, "docs/video/storyboard/SKILL.md")));
+    await session.prompt("/workbench skill video-qa");
+    await session.prompt("납품본을 검수해줘");
+    assert.match(all(requests.at(-1)), /ffprobe -v error -protocol_whitelist file/);
+    assert.doesNotMatch(all(requests.at(-1)), /# Runway 숏 연출|# HyperFrames entry point/);
   }
 
   // 1. Profile guidance: one current copy per request across requests, a branch switch, a reload and auto/off; records kept out.

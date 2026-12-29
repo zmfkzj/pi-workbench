@@ -44,6 +44,8 @@ try {
   assert.deepEqual(await values("skill 5w"), ["skill 5why-root-cause"]);
   assert.deepEqual(await values("skill 8d-r"), ["skill 8d-report-writing"]);
   assert.deepEqual(await values("use res"), ["use research"]);
+  assert.deepEqual(await values("use vid"), ["use video"]);
+  assert.deepEqual(await values("skill runway"), ["skill runway-video"]);
   assert.deepEqual(await values("list res"), ["list research"]);
   assert.deepEqual(await values("skill hypothesis-g"), ["skill hypothesis-generation"]);
   for (const id of ['exploratory-data-analysis', 'uncertainty-and-units', 'analytical-method-validation']) {
@@ -56,7 +58,7 @@ try {
   const skills = loader.getSkills();
   assert.deepEqual(skills.diagnostics, []);
   const manual = ["wb-analysis", "wb-coding", "wb-requirements"];
-  const expected = [...manual, "wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-vision"].sort();
+  const expected = [...manual, "wb-devtools", "wb-game", "wb-manufacturing", "wb-promo", "wb-research", "wb-video", "wb-vision"].sort();
   assert.deepEqual(skills.skills.map((skill) => skill.name).sort(), expected, "Only native commands, not vendor skills");
   assert.deepEqual(skills.skills.filter(s => s.disableModelInvocation).map(s => s.name).sort(), manual);
   assert(skills.skills.every((skill) => skill.filePath.startsWith(join(root, "skills"))));

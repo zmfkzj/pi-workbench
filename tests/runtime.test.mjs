@@ -395,7 +395,7 @@ test("one-shot text keeps the exact raw instructions, the canonical base directo
   assert.match(content, /whole session do not apply to this one-shot selection/);
   // Provenance without claiming that every bundled file is the unmodified upstream original.
   assert.doesNotMatch(content, /ORIGINAL SKILL\.md/);
-  const provenance = `Bundled skill files are based on locked upstream commits and may include reviewed corrections; a file noted "Modified by pi-workbench" carries them, listed in ${JSON.stringify(join(f.root, "THIRD_PARTY_NOTICES.md"))}.`;
+  const provenance = `Third-party skill files are based on locked upstream commits and may include reviewed corrections; a file noted "Modified by pi-workbench" carries them, listed in ${JSON.stringify(join(f.root, "THIRD_PARTY_NOTICES.md"))}.`;
   assert.ok(content.includes(provenance));
   // The same block and wording for a corrected file, whose text is also passed on byte for byte.
   const corrected = { ...selection, raw: "---\nname: corrected\n---\n<!-- Modified by pi-workbench: example. -->\nBody\r\n  trailing  \n" };
@@ -1001,8 +1001,8 @@ test("the shipped catalog supplies every profile and skill id as a candidate", a
   assert.deepEqual(values(completeWorkbenchArguments("skill ponytail", catalog)), ["skill ponytail", "skill ponytail-review"],
     "An id that prefixes another stays offered next to it.");
   assert.equal(completeWorkbenchArguments("skill ponytail-review", catalog), null);
-  assert.equal(catalog.skills.length, 59);
-  assert.equal(catalog.profiles.length, 8);
+  assert.equal(catalog.skills.length, 68);
+  assert.equal(catalog.profiles.length, 9);
 });
 
 test("the umbrella's dependency request gets the provider synchronously; doctor and install-deps show its formatted report", async (t) => {

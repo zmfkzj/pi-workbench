@@ -206,6 +206,34 @@
       ]
     },
     {
+      "id": "hyperframes",
+      "repository": "heygen-com/hyperframes",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "include": [
+        "skills/hyperframes",
+        "skills/hyperframes-core",
+        "skills/hyperframes-cli",
+        "skills/hyperframes-animation",
+        "skills/hyperframes-audio",
+        "skills/hyperframes-keyframes",
+        "skills/hyperframes-registry",
+        "skills/general-video",
+        "skills/media-use/SKILL.md",
+        "skills/media-use/references",
+        "skills/media-use/audio/references"
+      ],
+      "licenseFiles": ["LICENSE"],
+      "exclude": [
+        { "path": "skills/hyperframes/scripts", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." },
+        { "path": "skills/hyperframes-animation/scripts", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." },
+        { "path": "skills/hyperframes-animation/examples", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." },
+        { "path": "skills/hyperframes-audio/scripts", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." },
+        { "path": "skills/hyperframes-keyframes/agents", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." },
+        { "path": "skills/general-video/scripts", "reason": "Documentation only; no plugin scripts, agent metadata or rendered examples." }
+      ]
+    },
+    {
       "id": "video-director",
       "repository": "DotanVG/video-director-skill",
       "branch": "main",

@@ -13,6 +13,7 @@
 - [manufacturing — 제조업 SW 분석](#manufacturing--제조업-sw-분석)
 - [coding — 일반 코딩](#coding--일반-코딩)
 - [promo — 홍보 이미지와 영상](#promo--홍보-이미지와-영상)
+- [video — 영상 제작과 검수](#video--영상-제작과-검수)
 - [research — 연구·학술](#research--연구학술)
 
 ## 공통 운용
@@ -160,6 +161,14 @@ GPU·모델 교체는 가능한 후보 중 하나다. 센서·소프트웨어·�
 8. 생성·렌더링·청취 도구가 없으면 브리프·스토리보드·편집표·제작 프롬프트를 완성하고 실제 파일 제작·검증과 구분한다.
 
 게시 작업은 제작과 구분하고 현재 요청과 권한 범위에 따른다. 자동으로 외부 채널에 업로드하지 않는다.
+
+## video — 영상 제작과 검수
+
+1. 산출물부터 구분한다. 콘티만 요청하면 편집 시간표까지만, 검수만 요청하면 기존 파일에서 문제 구간과 근거만 낸다. 게임 출시 광고와 스토어 소재 중심이면 `promo`가 주 프로필이다.
+2. [스토리보드](video/storyboard/SKILL.md)의 숏 ID와 시간표를 [촬영 설계](video/cinematography/SKILL.md)·[연속성](video/visual-continuity/SKILL.md)·편집·검수에 같이 쓴다. 실제 촬영분과 생성분은 구분한다.
+3. 새 클립이 필요한 경우에만 [Runway 연출](video/runway-video/SKILL.md)을 적용한다. 음성·음악·효과음 생성은 [ElevenLabs](ELEVENLABS.md)를 따른다. 입력 전송 범위와 비용을 확인하고 기존 소스 편집을 생성 허가로 해석하지 않는다.
+4. 기존 프로젝트를 우선한다. HTML 타임라인은 [HyperFrames](video/HYPERFRAMES.md), React 템플릿은 [Remotion](video/remotion/SKILL.md)으로 작업한다. 단순 자르기나 재인코딩에 새 프레임워크를 도입하지 않는다.
+5. [숏폼](video/short-form/SKILL.md)은 버전별로 구도를 다시 잡고 [납품본 검수](video/video-qa/SKILL.md)에서 측정·시청·청취 결과와 미실시 항목을 분리한다. 별도 요청 없이 게시하지 않는다.
 
 ## research — 연구·학술
 

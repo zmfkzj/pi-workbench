@@ -24,7 +24,7 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
 | [UI UX Pro Max](../../vendor/ui-ux-pro-max/.claude/skills/ui-ux-pro-max/SKILL.md) | 로컬 디자인 데이터에서 스타일·색상·폰트·UX 가이드를 검색 |
 | [ElevenLabs Sound Effects](../../vendor/elevenlabs/sound-effects/SKILL.md) | 타격음·환경음·UI 음향·루프 SFX 제작 |
 | [ElevenLabs Music](../../vendor/elevenlabs/music/SKILL.md) | 게임 BGM·루프·구간별 구성·홍보 음악 제작 |
-| [Video Director](../../vendor/video-director/video-director/SKILL.md) | 게임 footage를 트레일러·가로/세로 홍보 영상으로 편집·렌더링 |
+| [Video Director](../../vendor/video-director/video-director/SKILL.md) | 기존 촬영·생성 클립을 트레일러·가로/세로 영상으로 편집·렌더링 |
 
 ## Integration notes
 
@@ -40,5 +40,5 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
   Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
 - **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
   Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
-- **video-director**: 실제 영상 소스의 편집·렌더링 워크플로다. 텍스트만으로 영상 생성 모델이 연결되는 것은 아니다. HyperFrames 및 관련 스킬을 자동 설치하지 않는다. 예제 미디어는 번들에 포함하지 않는다.
+- **video-director**: 실제 영상 소스의 편집·렌더링 워크플로다. 텍스트만으로 영상 생성 모델이 연결되는 것은 아니다. docs/video/HYPERFRAMES.md의 번들 가이드를 사용한다. 자동 설치·갱신·피드백 전송은 하지 않는다. 예제 미디어는 포함하지 않는다.
   Required when executing: Node 22+, FFmpeg/ffprobe; Python: numpy, fonttools, brotli; HyperFrames와 해당 제작·렌더링 환경 (별도 설정).
