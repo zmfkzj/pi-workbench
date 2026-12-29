@@ -207,6 +207,19 @@ test("the research index is named by a resolvable link and package path, not a r
   }
 });
 
+test("promo routes new clips to Runway MCP and existing footage edits to Video Director", async () => {
+  const catalog = await readCatalog(root);
+  const native = await route("promo");
+  assert.match(native, /description: .*Runway 영상 생성.*text-to-video.*image-to-video/);
+  for (const text of [native, await profileGuidance(root, catalog, "promo")]) {
+    assert.match(text, /Runway MCP.*docs\/RUNWAY\.md.*기존 영상 편집.*Video Director/);
+  }
+  const guide = await readFile(join(root, "docs/RUNWAY.md"), "utf8");
+  assert(guide.includes("pi mcp add runway --url https://mcp.runwayml.com/mcp --exposure deferred"));
+  assert.match(guide, /pi mcp login runway/);
+  assert.match(guide, /프롬프트·견적만 요청받았다면 생성하지 않는다/);
+});
+
 test("ElevenLabs routes use hosted MCP and distinguish speech from SFX and music", async () => {
   const catalog = await readCatalog(root);
   for (const id of ["game", "promo"]) {

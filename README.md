@@ -223,6 +223,7 @@ Git 설치본의 내려받은 디렉터리 경로는 등록된 source가 아니�
 | 요구사항·설계·원인·대안 분석 | Pi 모델과 필요한 자료; 최신 외부 근거에는 검색·문서 조회 수단 |
 | 이미지·스프라이트·스틸컷·배너 | 연결된 이미지 생성 도구 또는 선택한 OpenAI API 경로 |
 | 음성·효과음·음악 | [ElevenLabs 호스팅 MCP 설정과 모델 선택](docs/ELEVENLABS.md), OAuth, 생성 권한·크레딧. 음성은 `eleven_v4` 우선, 효과음·음악은 별도 모델 |
+| 텍스트·이미지로 영상 생성 | [Runway 호스팅 MCP 설정과 사용법](docs/RUNWAY.md), OAuth, 생성 권한·크레딧 |
 | 영상 편집·렌더링 | 실제 footage, Node 22+, FFmpeg/ffprobe, Python 패키지, 별도 HyperFrames 환경 |
 | 3D 에셋 | 사용자가 연결한 3D 생성 도구·Blender·엔진 등; 이 패키지에 3D 생성 서비스가 내장되지는 않음 |
 | 웹·게임 UI | 대상 프로젝트 런타임, 실제 화면을 확인할 환경 |

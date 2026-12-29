@@ -87,7 +87,7 @@ If a provider is unavailable, complete the art direction, asset manifest, genera
 
 ## Video Director and VFX
 
-Video Director edits and renders supplied footage with HyperFrames and local media tools. Node 22+, FFmpeg/ffprobe, Python packages and the appropriate HyperFrames workflow must be available when those paths are used. HyperFrames and its related skills are not included in this collection. Inspect the bundled guide to choose the required setup; do not silently run its update/install commands. A model-based text-to-video provider is a separate integration.
+Video Director edits and renders supplied footage with HyperFrames and local media tools. Node 22+, FFmpeg/ffprobe, Python packages and the appropriate HyperFrames workflow must be available when those paths are used. HyperFrames and its related skills are not included in this collection. Inspect the bundled guide to choose the required setup; do not silently run its update/install commands. For new clips from text or images, see [Runway MCP](RUNWAY.md). Editing existing footage does not require Runway or authorize uploads or credit use.
 
 Repository-root Video Director example media is excluded from this package. Use footage and audio whose provenance and rights are known. Verify render dimensions, frame rate, safe areas, actual playback, title readability and audio mix. A still contact sheet cannot verify playback or sound.
 

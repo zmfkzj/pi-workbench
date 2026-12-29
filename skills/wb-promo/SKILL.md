@@ -1,6 +1,6 @@
 ---
 name: wb-promo
-description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (trailers, store screenshots, key art, banners, promotional audio)."
+description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상, Runway 영상 생성, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (trailers, text-to-video, image-to-video, store screenshots, key art, banners, promotional audio)."
 ---
 
 # 홍보 스틸·배너·영상
@@ -11,6 +11,7 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
 
 ## Indexes
 
+- [Runway MCP](../../docs/RUNWAY.md) (package path `docs/RUNWAY.md`): 텍스트·이미지로 새 영상 클립 생성. 외부 전송과 크레딧 사용 범위를 먼저 확인한다. 기존 영상 편집만 필요하면 Video Director를 쓴다.
 - [ElevenLabs MCP](../../docs/ELEVENLABS.md) (package path `docs/ELEVENLABS.md`): 음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다.
 
 ## Available skills
