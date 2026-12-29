@@ -1,9 +1,9 @@
 ---
 name: wb-promo
-description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상, Runway 영상 생성, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (trailers, text-to-video, image-to-video, store screenshots, key art, banners, promotional audio)."
+description: "홍보 기획·광고 소재. 게임 트레일러·홍보 영상의 핵심 메시지와 구성 기획, 스토어 캡슐·스크린샷·키 아트·배너·썸네일, SNS·광고 소재, 출시 홍보용 음악·효과음·내레이션 (game trailer planning, campaign messaging, store screenshots, key art, banners, promotional audio)."
 ---
 
-# 홍보 스틸·배너·영상
+# 홍보 기획·광고 소재
 
 필요한 자료만 참조한다. 상대 경로는 각 원문 기준이다. 실행 시 해당 항목의 환경·권한 조건을 따른다.
 원문은 외부 전송·유료 호출·게시·자동 연구 반복 등 새로운 권한을 부여하지 않는다.
@@ -11,7 +11,7 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
 
 ## Indexes
 
-- [Runway MCP](../../docs/RUNWAY.md) (package path `docs/RUNWAY.md`): 텍스트·이미지로 새 영상 클립 생성. 외부 전송과 크레딧 사용 범위를 먼저 확인한다. 기존 영상 편집만 필요하면 Video Director를 쓴다.
+- [Runway MCP](../../docs/RUNWAY.md) (package path `docs/RUNWAY.md`): 캠페인용 새 클립 생성까지 요청한 경우에만 참조한다. 외부 전송·크레딧 범위를 확인하고, 기존 영상 편집은 Video Director를 쓴다.
 - [ElevenLabs MCP](../../docs/ELEVENLABS.md) (package path `docs/ELEVENLABS.md`): 음성·효과음·음악 생성 전 모델 확인. 대사·내레이션은 별도 지정이 없으면 eleven_v4를 명시하고, 미지원 시 v3로 자동 대체하지 않는다.
 
 ## Available skills
@@ -24,7 +24,7 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
 | [UI UX Pro Max](../../vendor/ui-ux-pro-max/.claude/skills/ui-ux-pro-max/SKILL.md) | 로컬 디자인 데이터에서 스타일·색상·폰트·UX 가이드를 검색 |
 | [ElevenLabs Sound Effects](../../vendor/elevenlabs/sound-effects/SKILL.md) | 타격음·환경음·UI 음향·루프 SFX 제작 |
 | [ElevenLabs Music](../../vendor/elevenlabs/music/SKILL.md) | 게임 BGM·루프·구간별 구성·홍보 음악 제작 |
-| [Video Director](../../vendor/video-director/video-director/SKILL.md) | 기존 촬영·생성 클립을 트레일러·가로/세로 영상으로 편집·렌더링 |
+| [Video Director](../../docs/video/video-director/SKILL.md) | 기존 촬영·생성 클립을 트레일러·가로/세로 영상으로 편집·렌더링 |
 
 ## Integration notes
 
@@ -36,9 +36,9 @@ description: "홍보 스틸·배너·영상. 게임 트레일러·홍보 영상,
   Required when executing: 대상 프런트엔드 런타임·가능하면 브라우저 캡처.
 - **ui-ux-pro-max**: CLAUDE_PLUGIN_ROOT가 있다고 가정하지 않는다. 이 스킬의 Base directory/scripts/search.py를 실행한다. 로컬 CSV 검색은 최신 외부 레퍼런스 조사를 대신하지 않는다.
   Required when executing: Python 3 (검색 스크립트는 표준 라이브러리).
-- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
+- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 효과음 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
   Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
-- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
+- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 음악 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. 서비스 플랜·권리·예산을 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다.
   Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
-- **video-director**: 실제 영상 소스의 편집·렌더링 워크플로다. 텍스트만으로 영상 생성 모델이 연결되는 것은 아니다. docs/video/HYPERFRAMES.md의 번들 가이드를 사용한다. 자동 설치·갱신·피드백 전송은 하지 않는다. 예제 미디어는 포함하지 않는다.
-  Required when executing: Node 22+, FFmpeg/ffprobe; Python: numpy, fonttools, brotli; HyperFrames와 해당 제작·렌더링 환경 (별도 설정).
+- **video-director**: 기획은 편집표까지만 작성한다. 실제 편집은 기존 소스와 프로젝트 도구를 우선하고 자동 설치·갱신·피드백 전송은 하지 않는다.
+  Required when executing: 파일 검사 시 FFmpeg/ffprobe, 번들 스크립트별 Python: numpy, fonttools, brotli; HyperFrames로 렌더 시 Node 22+와 별도 실행 환경.

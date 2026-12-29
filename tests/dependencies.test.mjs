@@ -175,6 +175,26 @@ test("a broken package is abnormal with a restore action; install-deps reports i
   assert.match(unreadable.detail, /^catalog\.json unreadable:/);
 });
 
+test("doctor and install-deps include missing local video skills in Git restore advice", async (t) => {
+  const root = await temporaryDirectory(t);
+  const catalog = JSON.parse(await readFile(join(packageRoot, "catalog.json"), "utf8"));
+  const skills = catalog.skills.filter(s => s.sourceId === "pi-workbench");
+  assert(skills.some(s => s.id === "video-qa"));
+  await writeFile(join(root, "catalog.json"), JSON.stringify({ ...catalog, skills }));
+  const { calls, run } = recorder();
+  const options = { env: { PATH: "" }, run };
+  for (const [check, status] of [[checkWorkbenchDependencies, "error"], [installWorkbenchDependencies, "manual"]]) {
+    const core = byName(await check(root, options)).get("bundled catalog and skills");
+    assert.equal(core.status, status);
+    const paths = core.action.split("checkout -- ")[1].split(" ");
+    for (const skill of skills) {
+      assert(core.detail.includes(skill.id));
+      assert(paths.some(path => skill.path.startsWith(`${path}/`)), skill.path);
+    }
+  }
+  assert(!calls.some(([bin]) => bin === "git"), "recovery is advice, not a checkout");
+});
+
 /** A machine with every tool but ast-grep and uv, npm and pipx on PATH, and an npm prefix and pipx bin dir under `temporary`. */
 async function installMachine(t, { pipxBinOnPath = true } = {}) {
   const temporary = await temporaryDirectory(t);

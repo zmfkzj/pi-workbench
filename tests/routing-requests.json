@@ -569,12 +569,23 @@
       "cues": ["Remotion", "릴스"]
     },
     {
+      "id": "fishing-trailer-qc",
+      "lang": "ko",
+      "request": "낚시 게임의 출시 광고는 이미 완성됐어. 마지막 3초의 자막과 효과음 싱크만 검수해줘. 새 영상은 만들지 마.",
+      "profiles": ["video"],
+      "avoidProfiles": ["promo", "game"],
+      "skills": ["video-qa"],
+      "avoidSkills": ["runway-video"],
+      "cues": ["자막", "음향 동기", "납품 검수"]
+    },
+    {
       "id": "fishing-trailer",
       "lang": "ko",
       "request": "모바일 낚시 게임의 출시 광고에 쓸 15초 세로 영상의 컷별 구성과 자막을 짜줘. 이미 촬영한 낚시 장면만 쓸 거야.",
       "profiles": ["promo"],
-      "avoidProfiles": ["game"],
+      "avoidProfiles": ["game", "video"],
       "skills": ["video-director"],
+      "avoidSkills": ["runway-video"],
       "cues": ["홍보 영상", "광고 소재"]
     },
     {

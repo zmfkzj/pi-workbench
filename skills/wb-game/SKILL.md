@@ -41,9 +41,9 @@ description: "게임 제작·분석. 게임 기획·코어 루프·레벨·밸�
   Required when executing: Three.js·WebGL2 런타임 (적합한 프로젝트에서만).
 - **imagegen**: Pi에는 Codex image_gen이 자동으로 생기지 않는다. 사용자가 연결한 생성 도구 또는 선택한 API 경로만 쓴다. 미설정이면 브리프·프롬프트를 완성하고 실제 생성 여부를 명확히 표시한다. 임의 API 비용을 발생시키지 않는다.
   Required when executing: 호스트의 이미지 생성 도구 또는 Python openai SDK·OPENAI_API_KEY (API 경로 선택 시).
-- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
+- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 효과음 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
   Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
-- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
+- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 음악 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. 서비스 플랜·권리·예산을 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다.
   Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
 - **frontend-design**: 실제 UI 런타임·기존 디자인 시스템·접근성을 우선한다. 시각 검수가 없으면 미검증으로 보고한다. 렌더링·스크린샷·클릭 확인 같은 시각 검수는 browser_* 또는 pi-gui 비공개 데스크톱(`/skill:pi-gui`)으로 하고, orche로 위임할 때는 orche_task에 `gui: true`를 준다.
   Required when executing: 대상 프런트엔드 런타임·가능하면 브라우저 캡처.

@@ -21,6 +21,8 @@ Use the original `SKILL.md` location as the base directory for its references, a
 
 Do not assume `${CLAUDE_PLUGIN_ROOT}`, `~/.claude/skills`, `.codex` paths, Claude hooks, `Agent(...)`, Codex `image_gen`, browser tools or a particular MCP server exist in Pi. Use only capabilities actually exposed by the current host. Follow an available official documentation or CLI path when appropriate; otherwise describe the concrete missing capability and complete any independent work.
 
+Orche workers receive skill metadata, not the main session's tools or MCP credentials. Keep Runway and ElevenLabs queries, estimates and generation in the main session, subject to tool availability and authorization. Workers return the shot or audio brief, input IDs and outstanding checks in the task result and continue permitted local work. Do not register providers, request keys, or substitute a CLI or direct API in a worker.
+
 Reading or installing this extension does not run upstream scripts, install provider software, start servers, connect accounts or call a paid generation API. There are no install hooks or bundled API credentials. Later task execution follows the user's request and host controls.
 
 ## Requirements and analysis
@@ -87,7 +89,7 @@ If a provider is unavailable, complete the art direction, asset manifest, genera
 
 ## Video Director and VFX
 
-Video Director edits and renders supplied footage with HyperFrames and local media tools. Node 22+, FFmpeg/ffprobe, Python packages and the appropriate HyperFrames workflow must be available when those paths are used. Use the [bundled HyperFrames and Media Use documentation](video/HYPERFRAMES.md), not automatic setup, upgrade, sign-in, telemetry, feedback or publishing instructions in the originals. The CLI, helper scripts and third-party media are not bundled. Keep React compositions on the [Remotion path](video/remotion/SKILL.md); its official skills are separate. For new clips from text or images, see [Runway MCP](RUNWAY.md). Editing existing footage does not require Runway or authorize uploads or credit use.
+[Video Director](video/video-director/SKILL.md), [HyperFrames](video/hyperframes/SKILL.md) and [Media Use](video/media-use/SKILL.md) use Workbench entry guides even for one-shot selections. Read only the [relevant technical references](video/HYPERFRAMES.md), not the upstream setup, upgrade, sign-in, telemetry, feedback or publishing procedures. Keep the existing editor; Node 22+, FFmpeg/ffprobe, Python packages and HyperFrames are needed only for the paths that use them. The CLI, helper scripts and third-party media are not bundled. Keep React compositions on the [Remotion path](video/remotion/SKILL.md); its official skills are separate. For new clips from text or images, see [Runway MCP](RUNWAY.md). Editing existing footage does not require Runway or authorize uploads or credit use.
 
 Repository-root Video Director example media is excluded from this package. Use footage and audio whose provenance and rights are known. Verify render dimensions, frame rate, safe areas, actual playback, title readability and audio mix. A still contact sheet cannot verify playback or sound.
 

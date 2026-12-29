@@ -1,6 +1,6 @@
 ---
 name: wb-video
-description: "영상 제작·편집·검수. 단편 영화·애니메이션·유튜브 영상, 스토리보드·촬영 구도·렌즈·조명, Runway 영상 생성·인물 연속성, HyperFrames·Remotion 합성, 자막·쇼츠·릴스·음향 동기·납품 검수 (storyboard, cinematography, text-to-video, image-to-video, continuity, Shorts, Reels, video QA)."
+description: "영상 제작·편집·검수. 단편 영화·애니메이션·유튜브 영상 제작, 스토리보드·촬영 구도·렌즈·조명, Runway 영상 생성·인물 연속성, 컷 편집·HyperFrames·Remotion 합성, 자막·쇼츠·릴스·음향 동기·납품 검수 (storyboard, cinematography, text-to-video, image-to-video, continuity, Shorts, Reels, video QA)."
 ---
 
 # 영상 제작·편집·검수
@@ -26,9 +26,9 @@ description: "영상 제작·편집·검수. 단편 영화·애니메이션·유
 | [OpenAI Image Generation](../../vendor/codex-imagegen/codex-rs/skills/src/assets/samples/imagegen/SKILL.md) | 컨셉·스프라이트·텍스처·홍보 스틸컷·배너 제작 |
 | [ElevenLabs Sound Effects](../../vendor/elevenlabs/sound-effects/SKILL.md) | 타격음·환경음·UI 음향·루프 SFX 제작 |
 | [ElevenLabs Music](../../vendor/elevenlabs/music/SKILL.md) | 게임 BGM·루프·구간별 구성·홍보 음악 제작 |
-| [Video Director](../../vendor/video-director/video-director/SKILL.md) | 기존 촬영·생성 클립을 트레일러·가로/세로 영상으로 편집·렌더링 |
-| [HyperFrames](../../vendor/hyperframes/skills/hyperframes/SKILL.md) | HTML 타임라인·모션그래픽·자막·오디오 합성과 렌더링 |
-| [Media Use](../../vendor/hyperframes/skills/media-use/SKILL.md) | 소스 리프레이밍·색보정·음성 전사·자막·미디어 관리 |
+| [Video Director](../../docs/video/video-director/SKILL.md) | 기존 촬영·생성 클립을 트레일러·가로/세로 영상으로 편집·렌더링 |
+| [HyperFrames](../../docs/video/hyperframes/SKILL.md) | HTML 타임라인·모션그래픽·자막·오디오 합성과 렌더링 |
+| [Media Use](../../docs/video/media-use/SKILL.md) | 소스 리프레이밍·색보정·음성 전사·자막·미디어 관리 |
 | [Remotion](../../docs/video/remotion/SKILL.md) | React 기반 영상 합성, 프레임 타이밍과 데이터별 반복 렌더링 |
 | [Short-form Optimization](../../docs/video/short-form/SKILL.md) | 쇼츠·릴스용 도입부, 세로 리프레이밍, 자막과 길이 변형 |
 | [Video QA](../../docs/video/video-qa/SKILL.md) | 납품 파일 규격·디코딩·생성 아티팩트·음향 동기·자막 검수 |
@@ -38,17 +38,17 @@ description: "영상 제작·편집·검수. 단편 영화·애니메이션·유
 - **storyboard**: 기획용이다. 촬영 여유분과 편집 길이를 구별하고 목표 길이를 검산한다.
 - **cinematography**: 물리적 촬영 설정과 생성 모델에 전달할 시각적 묘사를 구분한다.
 - **visual-continuity**: 숏별 진입·이탈 상태를 원래 참조와 비교한다. 확인하지 않은 영상은 미검증으로 남긴다.
-- **runway-video**: tool_search로 runway MCP 스키마를 확인한다. 기획만 요청받으면 업로드·생성을 하지 않는다.
+- **runway-video**: 기획만 요청받으면 업로드·생성을 하지 않는다. 메인에서 runway MCP 스키마를 확인하고 지연 도구는 tool_search가 있을 때만 검색한다. Orche 워커는 MCP 호출 대신 숏 카드를 메인에 반환한다.
   Required when executing: 실제 생성 시 Runway MCP·OAuth와 승인된 크레딧 예산.
 - **imagegen**: Pi에는 Codex image_gen이 자동으로 생기지 않는다. 사용자가 연결한 생성 도구 또는 선택한 API 경로만 쓴다. 미설정이면 브리프·프롬프트를 완성하고 실제 생성 여부를 명확히 표시한다. 임의 API 비용을 발생시키지 않는다.
   Required when executing: 호스트의 이미지 생성 도구 또는 Python openai SDK·OPENAI_API_KEY (API 경로 선택 시).
-- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 효과음 모델·입력 스키마를 확인한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
+- **sound-effects**: 원문은 프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 효과음 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다. 파형·파일 생성만으로 청취 검수를 대체하지 않는다.
   Required when executing: ElevenLabs MCP·OAuth·효과음 생성 권한과 크레딧.
-- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 예제 대신 tool_search로 elevenlabs MCP를 찾아 Flow의 음악 모델·입력 스키마를 확인한다. 서비스 플랜·권리 조건과 프로젝트 예산을 확인한다.
+- **music**: 원문은 작곡·프롬프트 참고용이다. CLI/SDK 대신 메인에서 tool_search가 있으면 elevenlabs MCP의 Flow 음악 모델·입력 스키마를 검색하고, 없으면 노출된 도구만 확인한다. 서비스 플랜·권리·예산을 확인한다. Orche 워커는 MCP 호출 대신 요청 사양을 메인에 반환한다.
   Required when executing: ElevenLabs MCP·OAuth·음악 생성 권한과 크레딧.
-- **video-director**: 실제 영상 소스의 편집·렌더링 워크플로다. 텍스트만으로 영상 생성 모델이 연결되는 것은 아니다. docs/video/HYPERFRAMES.md의 번들 가이드를 사용한다. 자동 설치·갱신·피드백 전송은 하지 않는다. 예제 미디어는 포함하지 않는다.
-  Required when executing: Node 22+, FFmpeg/ffprobe; Python: numpy, fonttools, brotli; HyperFrames와 해당 제작·렌더링 환경 (별도 설정).
-- **hyperframes**: 기술 참고용이다. docs/video/HYPERFRAMES.md에서 하위 가이드를 찾는다. 자동 설치·업데이트·텔레메트리·피드백 전송·게시는 하지 않는다.
+- **video-director**: 기획은 편집표까지만 작성한다. 실제 편집은 기존 소스와 프로젝트 도구를 우선하고 자동 설치·갱신·피드백 전송은 하지 않는다.
+  Required when executing: 파일 검사 시 FFmpeg/ffprobe, 번들 스크립트별 Python: numpy, fonttools, brotli; HyperFrames로 렌더 시 Node 22+와 별도 실행 환경.
+- **hyperframes**: Pi 가이드에서 필요한 합성 규격만 참조한다. 자동 설치·업데이트·텔레메트리·피드백 전송·게시는 하지 않는다.
   Required when executing: 렌더 시 별도 HyperFrames CLI와 브라우저·FFmpeg 환경.
 - **media-use**: 미디어 처리 참고용이다. 자동 설치·로그인·외부 전송·텔레메트리·생성은 하지 않는다. 오디오 생성은 ElevenLabs MCP 가이드를 따른다.
   Required when executing: 실행 경로에 따라 별도 로컬 도구 또는 승인된 서비스.

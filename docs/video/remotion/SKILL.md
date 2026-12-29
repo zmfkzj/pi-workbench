@@ -9,7 +9,9 @@ description: "기존 Remotion 프로젝트에서 React로 영상·차트·자막
 
 ## 공식 자료
 
-이미 설치된 [공식 스킬](https://www.remotion.dev/docs/ai/skills)이 있으면 버전을 대조하고 해당 작업의 자료만 읽는다. 이 가이드가 참조하는 별도 사용자 사본은 `~/.pi/agent/workbench/remotion/f5a5c35113cc558a1cadb5c2c1201adbdba368e3/skills/remotion-best-practices/SKILL.md`(4.0.552)다. 상대 경로는 그 파일 기준이다. 새 구성은 `remotion-create`, React 마크업은 `remotion-markup`, 자막은 `remotion-captions`, 내보내기는 `remotion-render`의 `REFERENCE.md`를 본다. 사본이 없거나 버전이 다르면 프로젝트 버전에 맞는 [공식 문서](https://www.remotion.dev/docs/)를 확인한다. 원문의 자동 설치·로그인·업그레이드 지시는 실행하지 않는다. 사용 주체와 용도에 맞는 [라이선스](https://www.remotion.dev/license)를 확인한다.
+1. 프로젝트의 기존 구성과 잠금 파일에서 버전을 확인한다. 호스트가 노출한 [공식 스킬](https://www.remotion.dev/docs/ai/skills) `remotion-best-practices`가 있으면 그 위치를 사용한다.
+2. 별도 사본은 사용자가 명시한 `SKILL.md` 경로(선택 사항: `PI_WORKBENCH_REMOTION_SKILL`에 지정한 절대 경로)만 확인한다. 경로를 명령으로 실행하거나 홈 디렉터리를 탐색하지 않는다. 상대 참조는 해당 파일 기준으로 해석하고 필요한 제작·마크업·자막·렌더 자료만 읽는다.
+3. 사본이 없거나 버전이 다르면 프로젝트 버전에 맞는 [공식 문서](https://www.remotion.dev/docs/)를 사용한다. 원문의 자동 설치·로그인·업그레이드 지시는 실행하지 않는다. 사용 주체와 용도에 맞는 [라이선스](https://www.remotion.dev/license)를 확인한다.
 
 ## 시간과 데이터를 분리한다
 

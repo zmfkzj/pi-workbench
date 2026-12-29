@@ -117,7 +117,17 @@ try {
     await session.prompt("/workbench skill video-qa");
     await session.prompt("납품본을 검수해줘");
     assert.match(all(requests.at(-1)), /ffprobe -v error -protocol_whitelist file/);
-    assert.doesNotMatch(all(requests.at(-1)), /# Runway 숏 연출|# HyperFrames entry point/);
+    assert.doesNotMatch(all(requests.at(-1)), /# Runway 숏 연출|# HyperFrames (?:entry point|— Pi용)/);
+    for (const id of ["hyperframes", "media-use", "video-director"]) {
+      await session.prompt(`/workbench skill ${id}`);
+      const marker = `local-edit-${id}`;
+      await session.prompt(marker);
+      const { block } = userMessage(requests.at(-1), marker);
+      assert.equal(block?.name, id);
+      assert.equal(block.location, join(root, `docs/video/${id}/SKILL.md`));
+      assert.match(all(requests.at(-1)), /HYPERFRAMES_NO_TELEMETRY=1/);
+      assert.doesNotMatch(all(requests.at(-1)), /npx hyperframes|First run: install and sign in/);
+    }
   }
 
   // 1. Profile guidance: one current copy per request across requests, a branch switch, a reload and auto/off; records kept out.

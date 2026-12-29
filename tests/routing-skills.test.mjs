@@ -207,10 +207,17 @@ test("the research index is named by a resolvable link and package path, not a r
   }
 });
 
-test("promo routes new clips to Runway MCP and existing footage edits to Video Director", async () => {
+test("only video advertises generic generation; promo retains campaign-specific access", async () => {
   const catalog = await readCatalog(root);
   const native = await route("promo");
-  assert.match(native, /description: .*Runway 영상 생성.*text-to-video.*image-to-video/);
+  const promo = frontmatter(native).description;
+  const video = frontmatter(await route("video")).description;
+  for (const cue of ["Runway", "text-to-video", "image-to-video", "컷 편집", "납품 검수"]) {
+    assert(video.includes(cue) && !promo.includes(cue), cue);
+  }
+  for (const cue of ["핵심 메시지", "게임 트레일러", "스토어 캡슐", "광고 소재"]) {
+    assert(promo.includes(cue) && !video.includes(cue), cue);
+  }
   for (const text of [native, await profileGuidance(root, catalog, "promo")]) {
     assert.match(text, /Runway MCP.*docs\/RUNWAY\.md.*기존 영상 편집.*Video Director/);
   }
@@ -243,8 +250,48 @@ test("video exposes authoring, render and QC skills without registering helper g
   const guide = await readFile(join(root, "docs/video/HYPERFRAMES.md"), "utf8");
   for (const id of ["hyperframes", "media-use", "general-video", "hyperframes-core", "hyperframes-keyframes", "hyperframes-animation", "hyperframes-audio", "hyperframes-cli", "hyperframes-registry"]) {
     const path = `vendor/hyperframes/skills/${id}/SKILL.md`;
-    assert(guide.includes(`](../../${path})`) && hfFiles.some(f => f.path === path), id);
+    assert(hfFiles.some(f => f.path === path), `preserve the locked ${id} original`);
+    assert(!guide.includes(`](../../${path})`), `do not route through upstream ${id} instructions`);
     assert.equal(video.skills.includes(id), ["hyperframes", "media-use"].includes(id));
+  }
+});
+
+test("native, pinned and one-shot video editing paths use Pi guides, not upstream setup instructions", async () => {
+  const catalog = await readCatalog(root);
+  for (const id of ["hyperframes", "media-use", "video-director"]) {
+    const skill = catalog.skills.find(s => s.id === id);
+    const path = `docs/video/${id}/SKILL.md`;
+    assert.equal(skill.path, path);
+    assert.equal(skill.sourceId, "pi-workbench");
+    for (const profile of skill.profiles) {
+      assert((await route(profile)).includes(`](../../${path})`));
+      assert((await profileGuidance(root, catalog, profile)).includes(JSON.stringify(join(root, path))));
+    }
+    const selection = await readSkill(root, skill);
+    assert.equal(frontmatter(selection.raw).name, id);
+    for (const placement of ["embedded", "after"]) {
+      const text = skillSelectionText([selection], root, placement);
+      assert.match(text, /HYPERFRAMES_NO_TELEMETRY=1/);
+      assert.match(text, /설치.*업데이트.*피드백 전송/);
+      assert.doesNotMatch(text, /npx hyperframes|install and sign in|\/vendor\/.*\/SKILL\.md/);
+    }
+  }
+});
+
+test("Remotion references are portable and provider requests stay with the main session", async () => {
+  const catalog = await readCatalog(root);
+  const select = async id => readSkill(root, catalog.skills.find(s => s.id === id));
+  const { raw } = await select("remotion");
+  assert.doesNotMatch(raw, /~\/|\/home\/|\.pi\/agent|[a-f0-9]{40}/);
+  assert.match(raw, /remotion-best-practices[\s\S]*PI_WORKBENCH_REMOTION_SKILL[\s\S]*https:\/\/www\.remotion\.dev\/docs\//);
+  for (const id of ["runway-video", "sound-effects", "music"]) {
+    const text = skillSelectionText([await select(id)], root).split("--- BEGIN BUNDLED SKILL.md ---")[0];
+    assert.match(text, /Orche 워커는 MCP 호출 대신 .*메인에 반환/);
+  }
+  for (const guide of ["RUNWAY", "ELEVENLABS"]) {
+    const text = await readFile(join(root, `docs/${guide}.md`), "utf8");
+    assert.match(text, /Orche 워커는 메인의 MCP나 `tool_search`를 상속하지 않는다/);
+    assert.match(text, /서버를 등록하거나 로그인·직접 API 호출을 하지 않는다/);
   }
 });
 

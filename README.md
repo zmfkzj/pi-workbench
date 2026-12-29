@@ -89,6 +89,8 @@ Pi 1.12.0의 실제 리소스 로더에서 확장과 스킬 발견을 검증했�
 열쇠를 건네는 8초 단편을 세 컷으로 나눠 콘티와 Runway 프롬프트를 작성해줘. 실제 생성은 하지 마.
 ```
 
+같은 게임 출시 광고라도 **전달할 메시지·트레일러 구성**은 `promo`, **실제 클립 생성·컷 편집·자막 동기 검수**는 `video`가 담당한다. Orche 워커는 메인 세션의 MCP를 상속하지 않는다. Runway·ElevenLabs 호출은 메인에서 담당하고 워커는 숏 카드, 음향 사양, 로컬 작업 결과를 반환한다.
+
 `/workbench list video`로 영상 스킬 13개를 확인한다. 기획은 `storyboard`, `cinematography`, `visual-continuity`, 생성은 `runway-video`와 이미지·오디오 스킬, 편집은 `video-director`, `hyperframes`, `media-use`, `remotion`을 사용한다. `/workbench skill short-form`은 세로 재편집, `/workbench skill video-qa`는 납품본 검수를 다음 요청 한 번에 적용한다. [영상 작업 지침](docs/WORKFLOWS.ko.md#video--영상-제작과-검수) 참고.
 
 ```text
@@ -165,7 +167,7 @@ Chrome 확장 작업은 `/workbench skill chrome-extensions`로 고른다. 세 �
 | `vision` | 촬영·라벨·분할·전처리·모델·평가·배포 분석 | NVIDIA TAO Recipe Transfer, FiftyOne Model Evaluation, Context7, Property-Based Testing, 공통 데이터·측정 도구 |
 | `manufacturing` | 발생 원인과 검출 실패, 측정 신뢰성, 개선·관리 | 8D Problem Solving, Is/Is-Not Scoping, 5-Why Root Cause, Fishbone Analysis, 8D Report Writing(고객 제출용 초안), DMAIC, 공통 원인 분석, 공통 데이터·측정 도구 |
 | `coding` | 구현·리뷰·재사용·문서 조회·웹 플랫폼·UI·구조 검색·다이어그램·검증 | Ponytail/Review, ECC, Frontend Design, UI UX Pro Max, Modern Web Guidance, Chrome Extensions, Vercel React, Context7, ast-grep/Outline, Archify, Superpowers, Trail of Bits |
-| `promo` | 홍보 스틸컷·배너·음향·영상 | Imagegen, Create Game Assets, Frontend Design, UI UX Pro Max, ElevenLabs, Video Director |
+| `promo` | 출시 메시지·트레일러 기획·광고 소재 | Imagegen, Create Game Assets, Frontend Design, UI UX Pro Max, ElevenLabs, Video Director |
 | `video` | 영상 기획·촬영·생성·편집·숏폼·검수 | Storyboard, Cinematography, Visual Continuity, Runway, Imagegen, ElevenLabs, Video Director, HyperFrames, Media Use, Remotion, Short-form, Video QA |
 | `research` | 가설·문헌고찰·실험 설계·통계·논문 작성·인용 검증·투고·심사 대응, 분야별 연구 도구 | Research Agent Skills 색인, Hypothesis Generation, Literature Review, Paper Lookup, PRISMA, Experimental Design, Statistical Power/Analysis, Scientific Writing, Citation Verification, Venue Templates, Peer Review, Autoresearch 등 25개 |
 
@@ -298,6 +300,8 @@ PI_WORKBENCH_HOST_MODULE=/path/to/pi/dist/index.js node tests/pi-editor.mjs
 ```
 
 실제 확인 범위와 미검증 항목은 [검증 기록](docs/VALIDATION.md)에 있다. API 비용이 드는 이미지·음악 생성이나 모델 학습을 테스트 과정에서 호출하지 않았다.
+
+`hyperframes`, `media-use`, `video-director`는 자동 색인·프로필·단일 선택 모두 Pi 전용 가이드에서 시작한다. 외부 원문의 설치·전송 지침을 사용자 요청에 첨부하지 않으며, 관련 기술 문서만 필요할 때 참조한다. Remotion 공식 스킬은 호스트가 노출한 사본을 우선하며, 별도 사본은 사용자 지정 경로나 선택 환경변수 `PI_WORKBENCH_REMOTION_SKILL`로 `SKILL.md` 절대 경로를 안내할 수 있다. 확장이 외부 파일을 자동 로드하지 않는다.
 
 `docs/video/`의 자체 스킬은 `catalog.json`에 `sourceId: pi-workbench`로 명시하고 외부 출처와 구분한다. 외부 원본 버전은 `sources.lock.json`으로 고정한다. 업데이트할 때는 해당 commit과 라이선스·참조를 먼저 검토하고, `python3 scripts/vendor_sources.py`, `python3 scripts/build_catalog.py`, 위 검증을 순서대로 실행한다. 스크립트는 선택한 원본을 다운로드하며 실행하지 않는다. 다운로드한 파일의 Git blob을 확인한 뒤 `sources.json`의 `patches`(검증된 오류 교정, `patches/`의 unified diff)를 오차 없이 엄격 적용하고, 교정 파일은 `vendor-integrity.json`에 배포 digest와 upstream digest를 함께 기록한다. lock을 올려 패치가 맞지 않으면 실패하므로 upstream 수정 여부를 확인해 패치를 다시 만들거나 제거한다. 교정 파일과 그 사유는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#corrected-upstream-files)에 있다. 제거한 source의 잔여 파일은 무결성 검사에서 검출되므로 검토 후 삭제한다.
 
